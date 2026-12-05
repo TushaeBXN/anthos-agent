@@ -684,10 +684,12 @@ _BUILTIN_SKINS: Dict[str, Dict[str, Any]] = {
         },
         "branding": {
             "agent_name": "Anthos Agent",
+            "org_name": "Anthos Intelligence",
             "welcome": "✦⚕✦ Anthos Agent — ready.",
             "goodbye": "✦⚕✦ Goodbye!",
             "response_label": " ✦⚕✦ Anthos ",
             "prompt_symbol": "✦⚕✦",
+            "brand_icon": "✦⚕✦",
             "help_header": "✦⚕✦ Available Commands",
         },
         "tool_prefix": "✦",

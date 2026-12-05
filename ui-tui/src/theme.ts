@@ -36,6 +36,7 @@ export interface ThemeColors {
 
 export interface ThemeBrand {
   name: string
+  orgName: string
   icon: string
   prompt: string
   welcome: string
@@ -238,6 +239,7 @@ function normalizeAnsiForeground(color: string): string {
 
 const BRAND: ThemeBrand = {
   name: 'Anthos Agent',
+  orgName: 'Nous Research',
   icon: '⚕',
   prompt: '❯',
   welcome: 'Type your message or /help for commands.',
@@ -575,7 +577,8 @@ export function fromSkin(
 
     brand: {
       name: branding.agent_name ?? d.brand.name,
-      icon: d.brand.icon,
+      orgName: (branding as Record<string, string | undefined>).org_name ?? d.brand.orgName,
+      icon: (branding as Record<string, string | undefined>).brand_icon ?? d.brand.icon,
       prompt: cleanPromptSymbol(branding.prompt_symbol, d.brand.prompt),
       welcome: branding.welcome ?? d.brand.welcome,
       goodbye: branding.goodbye ?? d.brand.goodbye,
