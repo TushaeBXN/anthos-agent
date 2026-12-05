@@ -137,9 +137,13 @@ Anthos Agent stores its configuration in `~/.anthos/` (or `%LOCALAPPDATA%\anthos
 - `skills/` — learned skills
 - `sessions/` — conversation history
 
-## Credits
+## Built by Anthos Intelligence
 
-Anthos Agent is a fork of [Anthos Agent](https://github.com/TushaeBXN/anthos-agent) by Anthos Intelligence, released under the MIT License. Full credit to the Anthos Intelligence team for the incredible foundation.
+Anthos Agent is an original project by [Tushae Thomas](https://github.com/TushaeBXN) under **Anthos Intelligence Company**. It is independently developed and maintained — not a wrapper around any third-party agent framework.
+
+The codebase shares some architectural DNA with the broader open-source AI agent ecosystem, but the design, skill system, skin engine, TUI, gateway, and learning loop are Anthos Intelligence's own work.
+
+> *Think in Streams.*
 
 ## License
 
