@@ -27,6 +27,30 @@ pip install -e ".[all]"
 anthos
 ```
 
+### macOS (Homebrew Python)
+
+macOS ships Python 3.14+ via Homebrew, but anthos-agent requires Python 3.11–3.13. Use Python 3.12 explicitly:
+
+```bash
+# Install Python 3.12 if needed
+brew install python@3.12
+
+# Install anthos-agent with Python 3.12
+python3.12 -m pip install -e ".[all]" --user
+
+# Add user bin to PATH (add this to your ~/.zshrc to make it permanent)
+export PATH="$HOME/Library/Python/3.12/bin:$PATH"
+
+anthos
+```
+
+> **Note:** The `--user` flag avoids conflicts with Homebrew-managed system packages. If you get a Rust compiler error during install (`cbor2` build failure), install Rust first:
+> ```bash
+> curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+> source "$HOME/.cargo/env"
+> ```
+> Then re-run the pip install command above.
+
 ## Usage
 
 ```bash
