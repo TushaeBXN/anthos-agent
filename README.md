@@ -23,11 +23,11 @@ Use any model you want — OpenRouter (200+ models), OpenAI, Anthropic, or your 
 ```bash
 git clone https://github.com/TushaeBXN/anthos-agent.git
 cd anthos-agent
-pip install -e ".[all]"
+pip install -e ".[all,anthropic]"
 anthos
 ```
 
-### macOS (Homebrew Python)
+### macOS — Apple Silicon (M1/M2/M3/M4)
 
 macOS ships Python 3.14+ via Homebrew, but anthos-agent requires Python 3.11–3.13. Use Python 3.12 explicitly:
 
@@ -36,7 +36,8 @@ macOS ships Python 3.14+ via Homebrew, but anthos-agent requires Python 3.11–3
 brew install python@3.12
 
 # Install anthos-agent with Python 3.12
-python3.12 -m pip install -e ".[all]" --user
+# Include [anthropic] if you plan to use Anthropic/Claude models directly
+python3.12 -m pip install -e ".[all,anthropic]" --user
 
 # Add user bin to PATH (add this to your ~/.zshrc to make it permanent)
 export PATH="$HOME/Library/Python/3.12/bin:$PATH"
@@ -50,6 +51,37 @@ anthos
 > source "$HOME/.cargo/env"
 > ```
 > Then re-run the pip install command above.
+
+### Provider setup
+
+**Anthropic (Claude) — recommended for Apple Silicon:**
+```bash
+# Add your API key
+echo "ANTHROPIC_API_KEY=sk-ant-..." >> ~/.anthos/.env
+```
+
+Then set your config (`~/.anthos/config.yaml`):
+```yaml
+model:
+  default: claude-haiku-4-5
+  provider: anthropic
+```
+
+**Local Ollama (small/test models):**
+```yaml
+model:
+  default: your-model-name
+  provider: custom
+  base_url: http://localhost:11434/v1
+  ollama_num_ctx: 65536
+  context_length: 65536
+```
+
+> **Context file tip:** For large-context models (Anthropic, OpenAI, OpenRouter), use the full reference:
+> ```yaml
+> context_file: AGENTS-full.md
+> ```
+> The default `AGENTS.md` is a slim version (≤30K chars) for small-context local models.
 
 ## Usage
 
