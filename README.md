@@ -86,15 +86,47 @@ model:
 ## Usage
 
 ```bash
-# Start the CLI
+# Start the CLI (launches with Anthos Intelligence gold theme)
 anthos
+
+# Start the TUI (terminal UI with full banner and logo)
+anthos --tui
 
 # Start the agent directly
 anthos-agent
 
 # Switch models
 anthos model
+
+# Switch themes
+/skin anthos-star      # Anthos Intelligence gold theme (default)
+/skin default          # Standard theme
 ```
+
+### TUI Setup
+
+The terminal UI requires a one-time build step after cloning:
+
+```bash
+cd ui-tui
+npm install
+npm run build
+cd ..
+anthos --tui
+```
+
+## Branding
+
+Anthos Agent ships with the **anthos-star** skin active by default — the official Anthos Intelligence gold theme featuring:
+
+- ✦⚕✦ gold prompt symbol
+- Anthos Intelligence leaf/arrow logo in braille dot art
+- "Think in Streams" tagline
+- Full gold color palette throughout the UI
+
+To switch skins, use `/skin <name>` inside the agent. Available built-in skins: `anthos-star`, `ares`, `charizard`, `daylight`, `default`, `mono`, `poseidon`, `sisyphus`, `slate`, `warm-lightmode`.
+
+Custom skins can be dropped into `~/.anthos/skins/<name>.yaml`.
 
 ## Configuration
 
