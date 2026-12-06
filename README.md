@@ -146,14 +146,31 @@ Anthos Agent stores its configuration in `~/.anthos/` (or `%LOCALAPPDATA%\anthos
 - `skills/` — learned skills
 - `sessions/` — conversation history
 
+## What Anthos Intelligence Added
+
+This repo is maintained by [Anthos Intelligence Company](https://anthosintelligence.com). Here's what distinguishes it from the upstream open-source base:
+
+| Area | What changed |
+|---|---|
+| **Branding & identity** | `anthos-star` skin with the official gold palette, ✦⚕✦ prompt symbol, braille logo art, and "Think in Streams" tagline set as the default theme |
+| **Internal naming** | All internal `hermes`-prefixed symbols renamed to `anthos` throughout Python, TypeScript, i18n, tests, and docs — 80 files, clean codebase |
+| **Operating principles** | "Called Before You Say I Can't" skill — Anthos Intelligence's core operating doctrine baked in as an always-available agent skill |
+| **Org-aware UI** | Skin engine wired to show Anthos Intelligence name and icon instead of upstream placeholder branding |
+| **License** | Updated to Anthos Intelligence Company LLC 2026 — Source Available with "Think in Streams" trademark protection |
+| **Docs site** | GitHub Pages deployment updated; installer links and org references point to Anthos Intelligence |
+| **Apple Silicon install guide** | Python 3.12 path, Homebrew, `--user` install, and Rust prerequisite documented for M-series Macs |
+| **AGENTS.md split** | Slim `AGENTS.md` (≤30K chars) for local small-context models + full `AGENTS-full.md` for large-context cloud models |
+| **TUI screenshot** | Real in-product preview in the README showing `anthos --tui` with `anthos-star` skin |
+| **CI badges** | Tests, Lint, and Typecheck status badges in the README header |
+
+---
+
 ## Built by Anthos Intelligence
 
-Anthos Agent is an original project by [Tushae Thomas](https://github.com/TushaeBXN) under **Anthos Intelligence Company**. It is independently developed and maintained — not a wrapper around any third-party agent framework.
-
-The codebase shares some architectural DNA with the broader open-source AI agent ecosystem, but the design, skill system, skin engine, TUI, gateway, and learning loop are Anthos Intelligence's own work.
+Anthos Agent is built and maintained by [Tushae Thomas](https://github.com/TushaeBXN) under **Anthos Intelligence Company**.
 
 > *Think in Streams.*
 
 ## License
 
-MIT — see [LICENSE](LICENSE) for details.
+Source Available — see [LICENSE](LICENSE) for details.
