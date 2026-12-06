@@ -1512,14 +1512,14 @@ def list_authenticated_providers(
     # Build reverse mapping: models.dev ID → Anthos provider ID.
     # ANTHOS_OVERLAYS keys may be models.dev IDs (e.g. "github-copilot")
     # while _PROVIDER_MODELS and config.yaml use Anthos IDs ("copilot").
-    _mdev_to_hermes = {v: k for k, v in PROVIDER_TO_MODELS_DEV.items()}
+    _mdev_to_anthos = {v: k for k, v in PROVIDER_TO_MODELS_DEV.items()}
 
     for pid, overlay in ANTHOS_OVERLAYS.items():
         if pid.lower() in seen_slugs:
             continue
 
         # Resolve Anthos slug — e.g. "github-copilot" → "copilot"
-        anthos_slug = _mdev_to_hermes.get(pid, pid)
+        anthos_slug = _mdev_to_anthos.get(pid, pid)
         if anthos_slug.lower() in seen_slugs:
             continue
 

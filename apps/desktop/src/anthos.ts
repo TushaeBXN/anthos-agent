@@ -723,7 +723,7 @@ export function restartGateway(): Promise<ActionResponse> {
   })
 }
 
-export function updateHermes(): Promise<ActionResponse> {
+export function updateAnthos(): Promise<ActionResponse> {
   return window.anthosDesktop.api<ActionResponse>({
     path: '/api/anthos/update',
     method: 'POST'
