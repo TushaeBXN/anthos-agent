@@ -1,5 +1,9 @@
 # Anthos Agent
 
+![Anthos Agent TUI Preview](docs/design/anthos-agent-tui-preview.png)
+
+> *The gold terminal. `anthos --tui` with the `anthos-star` skin — showing the full tool palette and skill library on first launch.*
+
 **The self-improving AI agent built by [Brian Tushae Thomas](https://github.com/TushaeBXN).** Built on top of the open-source Anthos Agent framework (MIT licensed, by Anthos Intelligence), Anthos Agent features a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions.
 
 Use any model you want — OpenRouter (200+ models), OpenAI, Anthropic, or your own endpoint. Switch with `anthos model` — no code changes, no lock-in.
