@@ -551,7 +551,7 @@ requires-dist = [
     { name = "boto3", marker = "extra == 'bedrock'", specifier = "==1.42.89" },
     { name = "brotlicffi", marker = "extra == 'messaging'", specifier = "==1.2.1.0" },
     { name = "cbor2", specifier = ">=5.9.0" },
-    { name = "certifi", specifier = "==2026.10.18" },
+    { name = "certifi", specifier = ">=2024.2.2" },
     { name = "concurrent-log-handler", marker = "sys_platform == 'win32'", specifier = "==0.9.29" },
     { name = "croniter", specifier = "==6.0.0" },
     { name = "cryptography", specifier = ">=50.0.0" },

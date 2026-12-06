@@ -1,5 +1,10 @@
 # Anthos Agent
 
+[![Tests](https://github.com/TushaeBXN/anthos-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/tests.yml)
+[![Lint](https://github.com/TushaeBXN/anthos-agent/actions/workflows/lint.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/lint.yml)
+[![Typecheck](https://github.com/TushaeBXN/anthos-agent/actions/workflows/typecheck.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/typecheck.yml)
+[![License: Source Available](https://img.shields.io/badge/License-Source%20Available-blue.svg)](LICENSE)
+
 ![Anthos Agent TUI Preview](docs/design/anthos-agent-tui-preview.png)
 
 > *The gold terminal. `anthos --tui` with the `anthos-star` skin — showing the full tool palette and skill library on first launch.*
