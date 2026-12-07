@@ -559,24 +559,6 @@ export interface Translations {
     failedToUpdate: (name: string) => string
   }
 
-  security: {
-    title: string
-    subtitle: string
-    tracksHeading: string
-    phasesHeading: string
-    phase1: string
-    phase2: string
-    phase3: string
-    phase4: string
-    phase5: string
-    startScan: string
-    scanning: string
-    startScanHint: string
-    outputHeading: string
-    outputHint: string
-    scanStarted: string
-  }
-
   agents: {
     close: string
     title: string
@@ -636,7 +618,7 @@ export interface Translations {
     archivedChats: string
     sections: Record<'sessions' | 'system' | 'usage', string>
     sectionDescriptions: Record<'sessions' | 'system' | 'usage', string>
-    nav: Record<'newChat' | 'settings' | 'skills' | 'messaging' | 'artifacts' | 'security', { title: string; detail: string }>
+    nav: Record<'newChat' | 'settings' | 'skills' | 'messaging' | 'artifacts', { title: string; detail: string }>
     sectionEntries: Record<'sessions' | 'system' | 'usage', { title: string; detail: string }>
     providerNavigate: string
     providerSessions: string
