@@ -85,7 +85,7 @@ _ANTHOS_MODEL_WARNING = (
 # Negative examples it must NOT match:
 #   anthos-brain:qwen3-14b-ctx16k, qwen3:14b, claude-opus-4-6
 _NOUS_ANTHOS_NON_AGENTIC_RE = re.compile(
-    r"(?:^|[/:])anthos[-_ ]?[34](?:[-_.:]|$)",
+    r"(?:^|[/:])(?:anthos|hermes)[-_ ]?[34](?:[-_.:]|$)",
     re.IGNORECASE,
 )
 
@@ -1382,7 +1382,7 @@ def list_authenticated_providers(
     curated: dict[str, list[str]] = dict(_PROVIDER_MODELS)
     curated["openrouter"] = [mid for mid, _ in OPENROUTER_MODELS]
     # "nous" pulls from the remote model-catalog manifest published at
-    # https://anthos-agent.nousresearch.com/docs/api/model-catalog.json so
+    # DEFAULT_CATALOG_URL in model_catalog.py, so
     # newly added Portal models surface in the /model picker without
     # requiring a Anthos release. Falls back to the in-repo
     # _PROVIDER_MODELS["nous"] snapshot when the manifest is unreachable.

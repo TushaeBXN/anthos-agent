@@ -6,17 +6,17 @@ description: 远程托管的清单文件，驱动 OpenRouter 和 Nous Portal 的
 
 # 模型目录
 
-Anthos 从托管于文档站点旁的 JSON 清单中获取 **OpenRouter** 和 **Nous Portal** 的精选模型列表。这样维护者无需发布新的 `anthos-agent` 版本即可更新选择器列表。
+Anthos 从仓库中的 JSON 清单中获取 **OpenRouter** 和 **Nous Portal** 的精选模型列表。这样维护者无需发布新的 `anthos-agent` 版本即可更新选择器列表。
 
 当清单不可达时（离线、网络受阻、托管故障），Anthos 会静默回退到随 CLI 一同发布的仓库内置快照。清单永远不会导致选择器崩溃——最坏情况下，你看到的是与已安装版本捆绑的列表。
 
 ## 线上清单 URL
 
 ```
-https://anthos-agent.anthosai.com/docs/api/model-catalog.json
+https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/website/static/api/model-catalog.json
 ```
 
-每次合并到 `main` 时，通过现有的 `deploy-site.yml` GitHub Pages 流水线发布。真实来源位于仓库的 `website/static/api/model-catalog.json`。
+清单直接从 `main` 分支读取，因此合并后的变更无需发版即可生效。真实来源位于仓库的 `website/static/api/model-catalog.json`。
 
 ## Schema（模式）
 
@@ -68,7 +68,7 @@ https://anthos-agent.anthosai.com/docs/api/model-catalog.json
 ```yaml
 model_catalog:
   enabled: true
-  url: https://anthos-agent.anthosai.com/docs/api/model-catalog.json
+  url: https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/website/static/api/model-catalog.json
   ttl_hours: 1
   providers: {}
 ```
@@ -98,6 +98,6 @@ model_catalog:
 python scripts/build_model_catalog.py
 ```
 
-然后将 `website/static/api/model-catalog.json` 的变更提交 PR 到 `main`。文档站点在合并后自动部署，新清单将在几分钟内生效。
+然后将 `website/static/api/model-catalog.json` 的变更提交 PR 到 `main`。合并后新清单即生效。
 
 你也可以直接手动编辑 JSON，用于不适合放入仓库内置快照的细粒度元数据变更——生成脚本只是便捷工具，并非唯一的真实来源。

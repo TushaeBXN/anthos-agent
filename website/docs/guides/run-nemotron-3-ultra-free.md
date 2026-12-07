@@ -6,7 +6,7 @@ description: "Try NVIDIA Nemotron 3 Ultra on Nous Portal — free June 4–18 �
 
 # Run Nemotron 3 Ultra free in Anthos Agent
 
-Anthos Intelligence has been inducted into the **Nemotron Coalition** of leading AI labs working with **NVIDIA** to advance open frontier foundation models. In honor of this, we've partnered with **Nebius** to provide **Nemotron 3 Ultra** free on [Nous Portal](https://portal.anthosai.com) for two weeks (**June 4th – June 18th**). Follow the instructions below to try the model in your Anthos Agent today.
+Anthos Intelligence has been inducted into the **Nemotron Coalition** of leading AI labs working with **NVIDIA** to advance open frontier foundation models. In honor of this, we've partnered with **Nebius** to provide **Nemotron 3 Ultra** free on [Nous Portal](https://portal.nousresearch.com) for two weeks (**June 4th – June 18th**). Follow the instructions below to try the model in your Anthos Agent today.
 
 :::info Limited-time offer
 The `nvidia/nemotron-3-ultra:free` tier is available from **June 4th to June 18th**. The `:free` tag is what keeps it on the no-cost plan — pick that exact variant.
@@ -14,17 +14,17 @@ The `nvidia/nemotron-3-ultra:free` tier is available from **June 4th to June 18t
 
 Pick whichever install fits you. The **desktop app** is the easiest — no terminal required. If you live in a terminal, the **command-line** install is right below it.
 
-## Option A — Desktop app (recommended)
+## Option A — Desktop app
 
-The simplest path: a one-click installer with a guided, point-and-click setup. No terminal needed.
+A guided, point-and-click setup once the app is running.
 
-### 1. Download and install
+### 1. Install and launch
 
-[Download the Anthos Desktop installer](https://anthos-agent.anthosai.com/) for macOS or Windows, then open it. On first launch it finishes setting itself up (usually under a minute).
+No prebuilt desktop installer is published yet. [Install Anthos Agent](https://tushaebxn.github.io/anthos-agent/docs/getting-started/installation), then run `anthos desktop` to build and launch the app.
 
 ### 2. Connect Nous Portal
 
-When the app opens, you'll see a "Let's get you set up" screen. Click **Nous Portal** (marked **Recommended**). Your browser opens — create a [Nous Portal](https://portal.anthosai.com) account (or sign in), choose the **Free** plan, and authorize Anthos. The app connects automatically.
+When the app opens, you'll see a "Let's get you set up" screen. Click **Nous Portal** (marked **Recommended**). Your browser opens — create a [Nous Portal](https://portal.nousresearch.com) account (or sign in), choose the **Free** plan, and authorize Anthos. The app connects automatically.
 
 ### 3. Pick the free Nemotron 3 Ultra model
 
@@ -49,16 +49,16 @@ Prefer the terminal?
 On macOS/Linux/WSL2/Android, run
 
 ```bash
-curl -fsSL https://anthos-agent.anthosai.com/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/scripts/install.sh | bash
 ```
 
 On Windows, run
 
 ```powershell
-iex (irm https://anthos-agent.anthosai.com/install.ps1)
+iex (irm https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/scripts/install.ps1)
 ```
 
-Prefer to review first? Download [`install.sh`](https://anthos-agent.anthosai.com/install.sh), inspect it, then run it.
+Prefer to review first? Download [`install.sh`](https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/scripts/install.sh), inspect it, then run it.
 
 After it finishes, reload your shell:
 
@@ -76,7 +76,7 @@ Select **Quick Setup**. Anthos opens a browser tab and waits for you to finish t
 
 ### 3. Create a Nous Portal account
 
-In the browser, create a [Nous Portal](https://portal.anthosai.com) account (or sign in) and choose the **Free** plan.
+In the browser, create a [Nous Portal](https://portal.nousresearch.com) account (or sign in) and choose the **Free** plan.
 
 ### 4. Connect your account
 

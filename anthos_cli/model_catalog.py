@@ -62,17 +62,12 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 DEFAULT_CATALOG_URL = (
-    "https://anthos-agent.nousresearch.com/docs/api/model-catalog.json"
+    "https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/website/static/api/model-catalog.json"
 )
-# Fallback fetch chain. The Docusaurus site is served through Vercel, which
-# occasionally returns HTTP 403 + x-vercel-mitigated: challenge for non-
-# browser clients (urllib, curl). When that happens the disk cache goes
-# stale and new model releases never reach the picker. The raw GitHub URL
-# is the same manifest published from the same repo and is not bot-gated,
-# so we fall through to it whenever the primary URL fails.
-DEFAULT_CATALOG_FALLBACK_URLS: tuple[str, ...] = (
-    "https://raw.githubusercontent.com/NousResearch/anthos-agent/main/website/static/api/model-catalog.json",
-)
+# Tried when the configured URL fails. Configs written by earlier versions
+# still name a docs host that does not exist, so they land here. Skipped when
+# the configured URL is already this one.
+DEFAULT_CATALOG_FALLBACK_URLS: tuple[str, ...] = (DEFAULT_CATALOG_URL,)
 DEFAULT_TTL_HOURS = 1
 DEFAULT_FETCH_TIMEOUT = 8.0
 SUPPORTED_SCHEMA_VERSION = 1

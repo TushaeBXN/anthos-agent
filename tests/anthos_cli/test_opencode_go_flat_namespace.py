@@ -126,9 +126,17 @@ def _run_switch(raw_input: str, **extra):
         # For other providers, return empty so tests don't depend on them.
         return []
 
+    # validate_requested_model() reads the live catalog through anthos_cli.models,
+    # and fuzzy-corrects names that upstream has since retired.
     with patch(
         "anthos_cli.model_switch.list_provider_models",
         side_effect=fake_list_provider_models,
+    ), patch(
+        "anthos_cli.models.provider_model_ids",
+        side_effect=lambda provider, **_: fake_list_provider_models(provider),
+    ), patch(
+        "anthos_cli.models.fetch_api_models",
+        return_value=list(_OPENCODE_GO_LIVE),
     ):
         return switch_model(raw_input=raw_input, **defaults)
 
