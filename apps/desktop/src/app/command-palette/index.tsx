@@ -24,6 +24,7 @@ import {
   type IconComponent,
   Info,
   KeyRound,
+  Lock,
   MessageCircle,
   Monitor,
   Moon,
@@ -55,6 +56,7 @@ import {
   MESSAGING_ROUTE,
   NEW_CHAT_ROUTE,
   PROFILES_ROUTE,
+  SECURITY_ROUTE,
   sessionRoute,
   SETTINGS_ROUTE,
   SKILLS_ROUTE
@@ -336,7 +338,15 @@ export function CommandPalette() {
             run: go(CRON_ROUTE)
           },
           { action: 'nav.profiles', icon: Users, id: 'nav-profiles', label: t.profiles.title, run: go(PROFILES_ROUTE) },
-          { action: 'nav.agents', icon: Cpu, id: 'nav-agents', label: t.agents.title, run: go(AGENTS_ROUTE) }
+          { action: 'nav.agents', icon: Cpu, id: 'nav-agents', label: t.agents.title, run: go(AGENTS_ROUTE) },
+          {
+            action: 'nav.security',
+            icon: Lock,
+            id: 'nav-security',
+            keywords: ['scan', 'vulnerability', 'SAST', 'CVE', 'exploit', 'SARIF'],
+            label: cc.nav.security.title,
+            run: go(SECURITY_ROUTE)
+          }
         ]
       },
       {

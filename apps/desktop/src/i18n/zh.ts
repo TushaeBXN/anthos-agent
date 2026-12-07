@@ -189,6 +189,7 @@ export const zh: Translations = {
       'nav.artifacts': '打开制品',
       'nav.cron': '打开定时任务',
       'nav.agents': '打开智能体',
+      'nav.security': 'Open security',
       'session.new': '新建会话',
       'session.newWindow': '在新窗口中新建会话',
       'session.next': '下一个会话',
@@ -871,6 +872,25 @@ export const zh: Translations = {
     failedToUpdate: name => `更新 ${name} 失败`
   },
 
+  security: {
+    title: 'Security',
+    subtitle: 'Scan your codebase for vulnerabilities using the Hermes Security plugin.',
+    tracksHeading: 'Vulnerability tracks',
+    phasesHeading: 'Scan phases',
+    phase1: 'Surface mapping — entry points, sinks, trust boundaries',
+    phase2: 'Parallel analysis — five subagents across vulnerability classes',
+    phase3: 'Exploitability — trace attacker-controlled data flows',
+    phase4: 'Repro testing — minimal sandbox reproductions',
+    phase5: 'SARIF export — structured findings for GitHub Code Scanning',
+    startScan: 'Start security scan',
+    scanning: 'Starting…',
+    startScanHint: 'Opens a new session pre-loaded with the security skill.',
+    outputHeading: 'Output',
+    outputHint:
+      'Run a scan to see findings here. Results are exported as SARIF 2.1.0 and shown in the chat transcript.',
+    scanStarted: 'Security scan started'
+  },
+
   agents: {
     close: '关闭代理',
     title: '派生树',
@@ -939,7 +959,8 @@ export const zh: Translations = {
       settings: { title: '设置', detail: '配置 Anthos 桌面端' },
       skills: { title: '技能与工具', detail: '启用技能、工具集与提供方' },
       messaging: { title: '消息平台', detail: '配置 Telegram、Slack、Discord 等' },
-      artifacts: { title: '产物', detail: '浏览生成的输出' }
+      artifacts: { title: '产物', detail: '浏览生成的输出' },
+      security: { title: 'Security', detail: 'Scan your codebase for vulnerabilities' }
     },
     sectionEntries: {
       sessions: { title: '会话面板', detail: '搜索、置顶与管理会话' },
@@ -1344,7 +1365,8 @@ export const zh: Translations = {
       'new-session': '新建会话',
       skills: '技能与工具',
       messaging: '消息平台',
-      artifacts: '产物'
+      artifacts: '产物',
+      security: 'Security'
     },
     searchAria: '搜索会话',
     searchPlaceholder: '搜索会话…',

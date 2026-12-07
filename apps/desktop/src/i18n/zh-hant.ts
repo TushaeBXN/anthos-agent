@@ -774,6 +774,25 @@ export const zhHant = defineLocale({
     failedToUpdate: name => `更新 ${name} 失敗`
   },
 
+  security: {
+    title: 'Security',
+    subtitle: 'Scan your codebase for vulnerabilities using the Hermes Security plugin.',
+    tracksHeading: 'Vulnerability tracks',
+    phasesHeading: 'Scan phases',
+    phase1: 'Surface mapping — entry points, sinks, trust boundaries',
+    phase2: 'Parallel analysis — five subagents across vulnerability classes',
+    phase3: 'Exploitability — trace attacker-controlled data flows',
+    phase4: 'Repro testing — minimal sandbox reproductions',
+    phase5: 'SARIF export — structured findings for GitHub Code Scanning',
+    startScan: 'Start security scan',
+    scanning: 'Starting…',
+    startScanHint: 'Opens a new session pre-loaded with the security skill.',
+    outputHeading: 'Output',
+    outputHint:
+      'Run a scan to see findings here. Results are exported as SARIF 2.1.0 and shown in the chat transcript.',
+    scanStarted: 'Security scan started'
+  },
+
   agents: {
     close: '關閉代理',
     title: '派生樹',
@@ -842,7 +861,8 @@ export const zhHant = defineLocale({
       settings: { title: '設定', detail: '設定 Anthos 桌面端' },
       skills: { title: '技能與工具', detail: '啟用技能、工具集和提供方' },
       messaging: { title: '訊息平台', detail: '設定 Telegram、Slack、Discord 等' },
-      artifacts: { title: '成品', detail: '瀏覽產生的輸出' }
+      artifacts: { title: '成品', detail: '瀏覽產生的輸出' },
+      security: { title: 'Security', detail: 'Scan your codebase for vulnerabilities' }
     },
     sectionEntries: {
       sessions: { title: '工作階段面板', detail: '搜尋、釘選和管理工作階段' },
@@ -1240,7 +1260,8 @@ export const zhHant = defineLocale({
       'new-session': '新工作階段',
       skills: '技能與工具',
       messaging: '訊息平台',
-      artifacts: '成品'
+      artifacts: '成品',
+      security: 'Security'
     },
     searchAria: '搜尋工作階段',
     searchPlaceholder: '搜尋工作階段…',

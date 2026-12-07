@@ -194,6 +194,7 @@ export const en: Translations = {
       'nav.artifacts': 'Open artifacts',
       'nav.cron': 'Open scheduled jobs',
       'nav.agents': 'Open agents',
+      'nav.security': 'Open security',
       'session.new': 'New session',
       'session.newWindow': 'New session in window',
       'session.next': 'Next session',
@@ -682,6 +683,24 @@ export const en: Translations = {
     failedToUpdate: name => `Failed to update ${name}`
   },
 
+  security: {
+    title: 'Security',
+    subtitle: 'Scan your codebase for vulnerabilities using the Hermes Security plugin.',
+    tracksHeading: 'Vulnerability tracks',
+    phasesHeading: 'Scan phases',
+    phase1: 'Surface mapping — entry points, sinks, trust boundaries',
+    phase2: 'Parallel analysis — five subagents across vulnerability classes',
+    phase3: 'Exploitability — trace attacker-controlled data flows',
+    phase4: 'Repro testing — minimal sandbox reproductions',
+    phase5: 'SARIF export — structured findings for GitHub Code Scanning',
+    startScan: 'Start security scan',
+    scanning: 'Starting…',
+    startScanHint: 'Opens a new session pre-loaded with the security skill.',
+    outputHeading: 'Output',
+    outputHint: 'Run a scan to see findings here. Results are exported as SARIF 2.1.0 and shown in the chat transcript.',
+    scanStarted: 'Security scan started'
+  },
+
   agents: {
     close: 'Close agents',
     title: 'Spawn tree',
@@ -750,7 +769,8 @@ export const en: Translations = {
       settings: { title: 'Settings', detail: 'Configure Anthos desktop' },
       skills: { title: 'Skills & Tools', detail: 'Enable skills, toolsets, and providers' },
       messaging: { title: 'Messaging', detail: 'Set up Telegram, Slack, Discord, and more' },
-      artifacts: { title: 'Artifacts', detail: 'Browse generated outputs' }
+      artifacts: { title: 'Artifacts', detail: 'Browse generated outputs' },
+      security: { title: 'Security', detail: 'Scan your codebase for vulnerabilities' }
     },
     sectionEntries: {
       sessions: { title: 'Sessions panel', detail: 'Search, pin, and manage sessions' },
@@ -1158,7 +1178,8 @@ export const en: Translations = {
       'new-session': 'New session',
       skills: 'Skills & Tools',
       messaging: 'Messaging',
-      artifacts: 'Artifacts'
+      artifacts: 'Artifacts',
+      security: 'Security'
     },
     searchAria: 'Search sessions',
     searchPlaceholder: 'Search sessions…',
