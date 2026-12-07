@@ -232,7 +232,7 @@
     },
     "linux": {
       "category": "Development",
-      "maintainer": "Anthos Intelligence <support@anthosai.com>",
+      "maintainer": "Anthos Intelligence <TushaeBXN@users.noreply.github.com>",
       "synopsis": "Native desktop shell for Anthos Agent.",
       "target": [
         "AppImage",

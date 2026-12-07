@@ -47,22 +47,22 @@ Pick the row that matches your goal:
 ---
 
 ## 1. Install Anthos Agent
-### With the Anthos Desktop installer on macOS or Windows (recommended)
-To easily install the command-line and desktop applications, [download the Anthos Desktop installer](https://anthos-agent.anthosai.com/) from our website and run it.
+### Anthos Desktop on macOS or Windows
+No prebuilt desktop installer is published yet. Install the command-line app below, then run `anthos desktop` to build and launch the desktop app.
 
 ### Without Anthos Desktop:
 For a command-line only install without Anthos Desktop, run:
 
 #### Linux / macOS / WSL2 / Android (Termux)
 ```bash
-curl -fsSL https://anthos-agent.anthosai.com/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/scripts/install.sh | bash
 ```
 
 #### Windows (native)
 
 Run in powershell:
 ```powershell
-iex (irm https://anthos-agent.anthosai.com/install.ps1) 
+iex (irm https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/scripts/install.ps1) 
 ```
 
 :::tip Android / Termux
