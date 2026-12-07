@@ -126,9 +126,15 @@ def _run_switch(raw_input: str, **extra):
         # For other providers, return empty so tests don't depend on them.
         return []
 
+    def fake_validate(model: str, provider: str, **kwargs):
+        return {"accepted": True, "persist": True, "recognized": True}
+
     with patch(
         "anthos_cli.model_switch.list_provider_models",
         side_effect=fake_list_provider_models,
+    ), patch(
+        "anthos_cli.models.validate_requested_model",
+        side_effect=fake_validate,
     ):
         return switch_model(raw_input=raw_input, **defaults)
 
