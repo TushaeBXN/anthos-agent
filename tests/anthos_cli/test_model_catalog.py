@@ -180,9 +180,10 @@ class TestFallbackChain:
     releases (opus 4.8, etc.) never reach the picker.
     """
 
+    # A URL persisted in config by an earlier version.
     PRIMARY = "https://anthos-agent.nousresearch.com/docs/api/model-catalog.json"
     FALLBACK = (
-        "https://raw.githubusercontent.com/NousResearch/anthos-agent"
+        "https://raw.githubusercontent.com/TushaeBXN/anthos-agent"
         "/main/website/static/api/model-catalog.json"
     )
 
