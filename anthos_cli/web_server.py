@@ -1917,7 +1917,7 @@ async def get_status(profile: Optional[str] = None):
             "release_date": __release_date__,
             "config_version": current_ver,
             "latest_config_version": latest_ver,
-            "can_update_hermes": not _dashboard_local_update_managed_externally(),
+            "can_update_anthos": not _dashboard_local_update_managed_externally(),
             "gateway_running": gateway_running,
             "gateway_state": gateway_state,
             "gateway_platforms": gateway_platforms,
@@ -2488,7 +2488,7 @@ async def restart_gateway(profile: Optional[str] = None):
 
 
 @app.post("/api/anthos/update")
-async def update_hermes():
+async def update_anthos():
     """Kick off ``anthos update`` in the background."""
     if _dashboard_local_update_managed_externally():
         message = (

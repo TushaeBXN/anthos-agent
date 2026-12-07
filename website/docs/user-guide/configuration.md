@@ -188,7 +188,7 @@ prefer `ANTHOS_HOME` for Anthos data and `ANTHOS_REAL_HOME` for the account home
 from pathlib import Path
 import os
 
-hermes_home = Path(os.environ["ANTHOS_HOME"])
+anthos_home = Path(os.environ["ANTHOS_HOME"])
 real_home = Path(os.environ.get("ANTHOS_REAL_HOME", os.environ["HOME"]))
 ```
 

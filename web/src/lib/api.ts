@@ -839,7 +839,7 @@ export const api = {
   // Gateway / update actions
   restartGateway: () =>
     fetchJSON<ActionResponse>("/api/gateway/restart", { method: "POST" }),
-  updateHermes: () =>
+  updateAnthos: () =>
     fetchJSON<ActionResponse>("/api/anthos/update", { method: "POST" }),
   checkAnthosUpdate: (force = false) =>
     fetchJSON<UpdateCheckResponse>(
@@ -1609,7 +1609,7 @@ export interface StatusResponse {
   auth_providers?: string[];
   /** False when the dashboard is running in a hosted/managed layout where
    * updates are handled by the outer launcher instead of ``anthos update``. */
-  can_update_hermes?: boolean;
+  can_update_anthos?: boolean;
   config_path: string;
   config_version: number;
   env_path: string;
