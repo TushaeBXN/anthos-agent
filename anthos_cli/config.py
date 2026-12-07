@@ -1613,7 +1613,7 @@ DEFAULT_CONFIG = {
         # failure isn't silent from the UI's perspective.  Set false to suppress.
         "turn_completion_explainer": True,
         "show_cost": False,       # Show $ cost in the status bar (off by default)
-        "skin": "default",
+        "skin": "anthos-star",
         # UI language for static user-facing messages (approval prompts, a
         # handful of gateway slash-command replies).  Does NOT affect agent
         # responses, log lines, tool outputs, or slash-command descriptions.
@@ -2441,10 +2441,10 @@ DEFAULT_CONFIG = {
     # curated model lists for OpenRouter and Nous Portal from this URL,
     # falling back to the in-repo snapshot on network failure.  Lets us
     # update model picker lists without shipping a anthos-agent release.
-    # The default URL is served by the docs site GitHub Pages deploy.
+    # The default URL is the manifest on the repository's main branch.
     "model_catalog": {
         "enabled": True,
-        "url": "https://anthos-agent.nousresearch.com/docs/api/model-catalog.json",
+        "url": "https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/website/static/api/model-catalog.json",
         # Disk cache TTL in hours.  Beyond this, the CLI refetches on the
         # next /model or `anthos model` invocation; network failures
         # silently fall back to the stale cache.

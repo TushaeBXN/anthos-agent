@@ -49,7 +49,7 @@ development environment on the same layout the CLI, updater, lazy dependency
 installer, gateway, and docs assume.
 
 ```bash
-curl -fsSL https://anthos-agent.anthosai.com/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/scripts/install.sh | bash
 cd "${ANTHOS_HOME:-$HOME/.anthos}/anthos-agent"
 
 # Add dev/test extras on top of the standard install.
@@ -128,7 +128,7 @@ scripts/run_tests.sh
 - **Comments**: Only when explaining non-obvious intent, trade-offs, or API quirks
 - **Error handling**: Catch specific exceptions. Use `logger.warning()`/`logger.error()` with `exc_info=True` for unexpected errors
 - **Cross-platform**: Never assume Unix (see below)
-- **Profile-safe paths**: Never hardcode `~/.anthos` — use `get_hermes_home()` from `anthos_constants` for code paths and `display_hermes_home()` for user-facing messages. See [AGENTS.md](https://github.com/TushaeBXN/anthos-agent/blob/main/AGENTS.md#profiles-multi-instance-support) for full rules.
+- **Profile-safe paths**: Never hardcode `~/.anthos` — use `get_anthos_home()` from `anthos_constants` for code paths and `display_anthos_home()` for user-facing messages. See [AGENTS.md](https://github.com/TushaeBXN/anthos-agent/blob/main/AGENTS.md#profiles-multi-instance-support) for full rules.
 
 ## Cross-Platform Compatibility
 

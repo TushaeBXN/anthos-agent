@@ -642,6 +642,78 @@ _BUILTIN_SKINS: Dict[str, Dict[str, Any]] = {
 [#F29C38]⠀⠀⠀⠀⠀⠀⠀⣼⡟⠀⠀⢻⣧⠀⠀⠀⠀⠀⠀⠀⠀[/]
 [dim #7A3511]⠀⠀⠀⠀⠀⠀⠀tail flame lit⠀⠀⠀⠀⠀⠀⠀⠀[/]""",
     },
+    "anthos-star": {
+        "name": "anthos-star",
+        "description": "✦⚕✦ Anthos signature theme — gold caduceus with star prompt",
+        "colors": {
+            "banner_border": "#FFD700",
+            "banner_title": "#FFD700",
+            "banner_accent": "#FFBF00",
+            "banner_dim": "#B8860B",
+            "banner_text": "#FFF8DC",
+            "ui_accent": "#FFD700",
+            "ui_label": "#FFBF00",
+            "ui_ok": "#66BB6A",
+            "ui_error": "#EF5350",
+            "ui_warn": "#FFA726",
+            "prompt": "#FFD700",
+            "input_rule": "#B8860B",
+            "response_border": "#FFD700",
+            "status_bar_bg": "#1A1400",
+            "status_bar_text": "#FFF8DC",
+            "status_bar_strong": "#FFD700",
+            "status_bar_dim": "#8B7536",
+            "status_bar_good": "#66BB6A",
+            "status_bar_warn": "#FFBF00",
+            "status_bar_bad": "#EF5350",
+            "status_bar_critical": "#FF1744",
+            "session_label": "#FFBF00",
+            "session_border": "#8B7536",
+        },
+        "spinner": {
+            "waiting_faces": ["(✦⚕✦)", "(✦⚕)", "(⚕✦)", "(⚕)", "(✦)"],
+            "thinking_faces": ["(✦⚕✦)", "(⚕✦)", "(✦⚕)", "(⚕)", "(✦)"],
+            "thinking_verbs": [
+                "thinking", "reasoning", "computing", "working",
+                "processing", "analyzing", "solving", "building",
+            ],
+            "wings": [
+                ["✦ ", " ✦"],
+                ["✧ ", " ✧"],
+            ],
+        },
+        "branding": {
+            "agent_name": "Anthos Agent",
+            "org_name": "Anthos Intelligence",
+            "welcome": "✦⚕✦ Anthos Agent — ready.",
+            "goodbye": "✦⚕✦ Goodbye!",
+            "response_label": " ✦⚕✦ Anthos ",
+            "prompt_symbol": "✦⚕✦",
+            "brand_icon": "✦⚕✦",
+            "help_header": "✦⚕✦ Available Commands",
+        },
+        "tool_prefix": "✦",
+        "banner_logo": """[bold #FFD700] █████╗ ███╗   ██╗████████╗██╗  ██╗ ██████╗ ███████╗       █████╗  ██████╗ ███████╗███╗   ██╗████████╗[/]
+[bold #FFBF00]██╔══██╗████╗  ██║╚══██╔══╝██║  ██║██╔═══██╗██╔════╝      ██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝[/]
+[#FFD700]███████║██╔██╗ ██║   ██║   ███████║██║   ██║███████╗█████╗███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║[/]
+[#B8860B]██╔══██║██║╚██╗██║   ██║   ██╔══██║██║   ██║╚════██║╚════╝██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║[/]
+[#8B6914]██║  ██║██║ ╚████║   ██║   ██║  ██║╚██████╔╝███████║      ██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║[/]
+[dim #5C4A00]╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚══════╝      ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝[/]""",
+        "banner_hero": """[#FFD700]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣸⣇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#FFD700]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⡏⢹⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#FFBF00]⠀⠀⠀⠀⠀⠀⠀⠀⡿⣷⣼⠁⠈⣃⢺⣿⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#FFBF00]⠀⠀⠀⠀⠀⠀⠀⠀⡇⠀⣿⣧⣼⠏⣼⢿⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#FFD700]⠀⠀⠀⠀⠀⠀⠀⠀⣿⠀⣿⢹⡏⣸⠏⣀⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#FFD700]⠀⠀⠀⠀⠀⠀⠀⠀⢹⡄⢹⣼⢣⡟⢠⡏⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#FFBF00]⠀⠀⠀⠀⠀⠀⠀⠀⠈⢷⣌⣿⣿⣡⡾⠁⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#B8860B]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⢿⣿⠟⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#B8860B]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⡏⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#B8860B]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[#8B6914]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[dim #5C4A00]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[dim #5C4A00]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
+[dim #5C4A00]⠀⠀⠀⠀⠀⠀⠀⠀⠀Think in Streams⠀⠀⠀[/]""",
+    },
 }
 
 
