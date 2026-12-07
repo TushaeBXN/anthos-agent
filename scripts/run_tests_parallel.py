@@ -77,7 +77,12 @@ _DEFAULT_FILE_TIMEOUT_SECONDS = 140.0 # set by observing the slowest file at com
 # Duration cache: maps relative file paths to last-observed subprocess
 # wall-clock seconds. Used by ``--slice`` to distribute files across
 # CI jobs by estimated total time, so no one job gets all the slow files.
+#
+# A sliced run only READS this file. Every slice of one partition has to see
+# the same input, or files can land in two slices or in none. Its own timings
+# go to a separate per-slice file, which CI merges afterwards.
 _DURATIONS_FILE = "test_durations.json"
+_SLICE_DURATIONS_FILE = "test_durations.slice-{index}.json"
 
 
 def _count_tests(
@@ -511,20 +516,28 @@ def _load_durations(repo_root: Path) -> dict[str, float]:
 def _save_durations(
     file_times: List[Tuple[Path, float]],
     repo_root: Path,
-) -> None:
-    """Write the duration cache so future ``--slice`` runs can use it.
+    slice_index: int | None = None,
+) -> str:
+    """Write the observed timings and return the name of the file written.
 
-    Merges with any existing cache so entries from files not in the
-    current run (e.g. from a different slice) are preserved. Keys are
-    repo-relative paths so the cache is portable across checkouts
-    and CI runners.
+    An unsliced run merges into the duration cache, so entries from files
+    not in this run are preserved. A sliced run writes only what it ran to
+    its own per-slice file and leaves the cache alone. Keys are
+    repo-relative paths so the data is portable across checkouts and CI
+    runners.
     """
-    data: dict[str, float] = _load_durations(repo_root)
+    if slice_index is None:
+        name = _DURATIONS_FILE
+        data: dict[str, float] = _load_durations(repo_root)
+    else:
+        name = _SLICE_DURATIONS_FILE.format(index=slice_index)
+        data = {}
     for f, t in file_times:
-        key = _format_file(f, repo_root)
-        data[key] = round(t, 3)
-    path = repo_root / _DURATIONS_FILE
-    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+        data[_format_file(f, repo_root)] = round(t, 3)
+    (repo_root / name).write_text(
+        json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return name
 
 
 def _slice_files(
@@ -792,12 +805,10 @@ def main() -> int:
     print(f"=== Summary: {len(files)} files, {tests_passed} tests passed, {tests_failed} failed ({pct:.0f}% complete) in {elapsed:.1f}s ({args.jobs} workers) ===")
 
     # Save durations for future --slice runs. Each slice writes its own
-    # partial test_durations.json; a CI merge step joins them later.
-    # Locally, _save_durations merges with any existing cache so entries
-    # from previous runs aren't lost.
+    # file; a CI merge step joins them into the cache later.
     if file_times:
-        _save_durations(file_times, repo_root)
-        print(f"  Durations cached to {_DURATIONS_FILE} ({len(file_times)} files)")
+        written = _save_durations(file_times, repo_root, slice_index)
+        print(f"  Durations written to {written} ({len(file_times)} files)")
 
     # Per-file time distribution (throwaway diagnostic — shows how
     # subprocess time is distributed so we can see if startup dominates).

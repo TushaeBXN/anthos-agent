@@ -1,4 +1,4 @@
-"""Verify scripts/run_tests_parallel.py kills test-spawned grandchildren.
+"""Tests for scripts/run_tests_parallel.py: process cleanup and slicing.
 
 Setup
 -----
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -185,3 +186,59 @@ def test_grandchild_leak_is_killed_by_runner(tmp_path: Path) -> None:
             f"diag={diag!r} test_pid={test_pid} test_pgid={test_pgid}; "
             f"runner output:\n{proc.stdout}"
         )
+
+
+def _make_runner_repo(root: Path) -> Path:
+    """Copy the runner into a throwaway repo so it writes timings there."""
+    source = Path(__file__).resolve().parent.parent / "scripts" / "run_tests_parallel.py"
+    (root / "scripts").mkdir()
+    (root / "tests").mkdir()
+    for name in "abcdef":
+        (root / "tests" / f"test_{name}.py").write_text(
+            "def test_ok():\n    pass\n", encoding="utf-8"
+        )
+    return Path(shutil.copy(source, root / "scripts"))
+
+
+def _run_runner(runner: Path, *args: str) -> None:
+    proc = subprocess.run(
+        [sys.executable, str(runner), "-j", "2", *args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        timeout=90,
+    )
+    assert proc.returncode == 0, proc.stdout
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_slices_run_one_after_another_cover_every_file_once(tmp_path: Path) -> None:
+    """A slice must not change the input that later slices are computed from."""
+    runner = _make_runner_repo(tmp_path)
+    cache = tmp_path / "test_durations.json"
+    # Skewed timings: rewriting them with real ones would move files around.
+    baseline = json.dumps({"tests/test_a.py": 100.0, "tests/test_b.py": 50.0})
+    cache.write_text(baseline, encoding="utf-8")
+
+    ran: list[str] = []
+    for index in (1, 2, 3):
+        _run_runner(runner, "--slice", f"{index}/3")
+        ran += _read_json(tmp_path / f"test_durations.slice-{index}.json")
+
+    assert sorted(ran) == [f"tests/test_{name}.py" for name in "abcdef"]
+    assert cache.read_text(encoding="utf-8") == baseline
+
+
+def test_unsliced_run_merges_into_the_cache(tmp_path: Path) -> None:
+    runner = _make_runner_repo(tmp_path)
+    cache = tmp_path / "test_durations.json"
+    cache.write_text(json.dumps({"tests/test_elsewhere.py": 7.0}), encoding="utf-8")
+
+    _run_runner(runner)
+
+    data = _read_json(cache)
+    assert data["tests/test_elsewhere.py"] == 7.0
+    assert "tests/test_a.py" in data
