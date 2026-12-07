@@ -30,6 +30,8 @@ __pycache__/model_tools.cpython-310.pyc
 __pycache__/web_tools.cpython-310.pyc
 logs/
 data/
+# The docs site imports website/src/data/userStories.json at build time.
+!website/src/data/
 .pytest_cache/
 test_durations.json
 .pytest-cache/
@@ -120,7 +122,7 @@ docs/superpowers/*
 # bootstrap installer. It is Hermes-managed runtime state, never a code change —
 # ignore it so `hermes update`'s `git stash push --include-untracked` does not
 # treat it as a local edit and autostash it on every run (#38529).
-.hermes-bootstrap-complete
+.anthos-bootstrap-complete
 
 # Interrupted-update breadcrumb + recovery lock written next to the shared venv
 # by `hermes update` / launch-time self-heal. Runtime state, never a code change

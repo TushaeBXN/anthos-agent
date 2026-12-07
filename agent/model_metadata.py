@@ -454,6 +454,11 @@ try:
     from providers import list_providers as _list_providers
     for _pp in _list_providers():
         _host = _pp.get_hostname()
+        # A loopback host says nothing about which server is listening: mapping
+        # it would claim every local endpoint (Ollama, LM Studio, vLLM) for
+        # whichever provider happens to default to localhost.
+        if _host in {"localhost", "127.0.0.1", "::1", "0.0.0.0"}:
+            continue
         if _host and _host not in _URL_TO_PROVIDER:
             _URL_TO_PROVIDER[_host] = _pp.name
 except Exception:
