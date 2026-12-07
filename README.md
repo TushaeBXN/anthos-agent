@@ -36,6 +36,15 @@ pip install -e ".[all,anthropic]"
 anthos
 ```
 
+### Windows
+
+```powershell
+# PowerShell installer (recommended for native Windows)
+irm https://raw.githubusercontent.com/NousResearch/anthos-agent/main/scripts/install.ps1 | iex
+```
+
+Alternatively, run `scripts/install.ps1` directly from the repository.
+
 ### macOS — Apple Silicon (M1/M2/M3/M4)
 
 macOS ships Python 3.14+ via Homebrew, but anthos-agent requires Python 3.11–3.13. Use Python 3.12 explicitly:

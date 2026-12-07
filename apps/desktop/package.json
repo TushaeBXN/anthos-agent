@@ -134,7 +134,7 @@
     "wait-on": "^9.0.5"
   },
   "build": {
-    "electronVersion": "41.10.3",
+    "electronVersion": "41.10.7",
     "appId": "com.anthosai.anthos",
     "productName": "Anthos",
     "executableName": "Anthos",

@@ -23,10 +23,10 @@ from anthos_cli.colors import Colors, color
 # the API gateway logs and report restart events").
 _GATEWAY_LIFECYCLE_PATTERNS = re.compile(
     r"(?i)"
-    r"(anthos\s+gateway\s+(restart|stop|start))"
-    r"|(launchctl\s+(kickstart|unload|load|stop|restart)\s+.*anthos)"
-    r"|(systemctl\s+(-\S+\s+)*(restart|stop|start)\s+.*anthos)"
-    r"|(p?kill\s+.*anthos.*gateway)"
+    r"((?:anthos|hermes)\s+gateway\s+(restart|stop|start))"
+    r"|(launchctl\s+(kickstart|unload|load|stop|restart)\s+.*(?:anthos|hermes))"
+    r"|(systemctl\s+(-\S+\s+)*(restart|stop|start)\s+.*(?:anthos|hermes))"
+    r"|(p?kill\s+.*(?:anthos|hermes).*gateway)"
 )
 
 
