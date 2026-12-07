@@ -1,7 +1,13 @@
-<img width="1376" height="768" alt="Gemini_Generated_Image_mnd3ynmnd3ynmnd3" src="https://github.com/user-attachments/assets/6bd185c3-e771-4c2b-9a36-7b877946c523" />
-
-
 # Anthos Agent
+
+[![Tests](https://github.com/TushaeBXN/anthos-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/tests.yml)
+[![Lint](https://github.com/TushaeBXN/anthos-agent/actions/workflows/lint.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/lint.yml)
+[![Typecheck](https://github.com/TushaeBXN/anthos-agent/actions/workflows/typecheck.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/typecheck.yml)
+[![License: Source Available](https://img.shields.io/badge/License-Source%20Available-blue.svg)](LICENSE)
+
+![Anthos Agent TUI Preview](docs/design/anthos-agent-tui-preview.png)
+
+> *The gold terminal. `anthos --tui` with the `anthos-star` skin — showing the full tool palette and skill library on first launch.*
 
 **The self-improving AI agent built by [Brian Tushae Thomas](https://github.com/TushaeBXN).** Built on top of the open-source Anthos Agent framework (MIT licensed, by Anthos Intelligence), Anthos Agent features a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions.
 
@@ -26,22 +32,118 @@ Use any model you want — OpenRouter (200+ models), OpenAI, Anthropic, or your 
 ```bash
 git clone https://github.com/TushaeBXN/anthos-agent.git
 cd anthos-agent
-pip install -e ".[all]"
+pip install -e ".[all,anthropic]"
 anthos
 ```
+
+### Windows (PowerShell)
+
+Run the installer script ([`scripts/install.ps1`](scripts/install.ps1)):
+
+```powershell
+iex (irm https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/scripts/install.ps1)
+```
+
+### macOS — Apple Silicon (M1/M2/M3/M4)
+
+macOS ships Python 3.14+ via Homebrew, but anthos-agent requires Python 3.11–3.13. Use Python 3.12 explicitly:
+
+```bash
+# Install Python 3.12 if needed
+brew install python@3.12
+
+# Install anthos-agent with Python 3.12
+# Include [anthropic] if you plan to use Anthropic/Claude models directly
+python3.12 -m pip install -e ".[all,anthropic]" --user
+
+# Add user bin to PATH (add this to your ~/.zshrc to make it permanent)
+export PATH="$HOME/Library/Python/3.12/bin:$PATH"
+
+anthos
+```
+
+> **Note:** The `--user` flag avoids conflicts with Homebrew-managed system packages. If you get a Rust compiler error during install (`cbor2` build failure), install Rust first:
+> ```bash
+> curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+> source "$HOME/.cargo/env"
+> ```
+> Then re-run the pip install command above.
+
+### Provider setup
+
+**Anthropic (Claude) — recommended for Apple Silicon:**
+```bash
+# Add your API key
+echo "ANTHROPIC_API_KEY=sk-ant-..." >> ~/.anthos/.env
+```
+
+Then set your config (`~/.anthos/config.yaml`):
+```yaml
+model:
+  default: claude-haiku-4-5
+  provider: anthropic
+```
+
+**Local Ollama (small/test models):**
+```yaml
+model:
+  default: your-model-name
+  provider: custom
+  base_url: http://localhost:11434/v1
+  ollama_num_ctx: 65536
+  context_length: 65536
+```
+
+> **Context file tip:** For large-context models (Anthropic, OpenAI, OpenRouter), use the full reference:
+> ```yaml
+> context_file: AGENTS-full.md
+> ```
+> The default `AGENTS.md` is a slim version (≤30K chars) for small-context local models.
 
 ## Usage
 
 ```bash
-# Start the CLI
+# Start the CLI (launches with Anthos Intelligence gold theme)
 anthos
+
+# Start the TUI (terminal UI with full banner and logo)
+anthos --tui
 
 # Start the agent directly
 anthos-agent
 
 # Switch models
 anthos model
+
+# Switch themes
+/skin anthos-star      # Anthos Intelligence gold theme (default)
+/skin default          # Standard theme
 ```
+
+### TUI Setup
+
+The terminal UI requires a one-time build step after cloning:
+
+```bash
+cd ui-tui
+npm install
+npm run build
+cd ..
+anthos --tui
+```
+
+## Branding
+
+Anthos Agent ships with the **anthos-star** skin active by default — the official Anthos Intelligence gold theme featuring:
+
+- ✦⚕✦ gold prompt symbol
+- Anthos Intelligence leaf/arrow logo in braille dot art
+- "Think in Streams" tagline
+- Full gold color palette throughout the UI
+
+To switch skins, use `/skin <name>` inside the agent. Available built-in skins: `anthos-star`, `ares`, `charizard`, `daylight`, `default`, `mono`, `poseidon`, `sisyphus`, `slate`, `warm-lightmode`.
+
+Custom skins can be dropped into `~/.anthos/skins/<name>.yaml`.
 
 ## Configuration
 
@@ -52,10 +154,31 @@ Anthos Agent stores its configuration in `~/.anthos/` (or `%LOCALAPPDATA%\anthos
 - `skills/` — learned skills
 - `sessions/` — conversation history
 
-## Credits
+## What Anthos Intelligence Added
 
-Anthos Agent is a fork of [Anthos Agent](https://github.com/TushaeBXN/anthos-agent) by Anthos Intelligence, released under the MIT License. Full credit to the Anthos Intelligence team for the incredible foundation.
+This repo is maintained by [Anthos Intelligence Company](https://anthosintelligence.com). Here's what distinguishes it from the upstream open-source base:
+
+| Area | What changed |
+|---|---|
+| **Branding & identity** | `anthos-star` skin with the official gold palette, ✦⚕✦ prompt symbol, braille logo art, and "Think in Streams" tagline set as the default theme |
+| **Internal naming** | All internal `hermes`-prefixed symbols renamed to `anthos` throughout Python, TypeScript, i18n, tests, and docs — 80 files, clean codebase |
+| **Operating principles** | "Called Before You Say I Can't" skill — Anthos Intelligence's core operating doctrine baked in as an always-available agent skill |
+| **Org-aware UI** | Skin engine wired to show Anthos Intelligence name and icon instead of upstream placeholder branding |
+| **License** | Updated to Anthos Intelligence Company LLC 2026 — Source Available with "Think in Streams" trademark protection |
+| **Docs site** | GitHub Pages deployment updated; installer links and org references point to Anthos Intelligence |
+| **Apple Silicon install guide** | Python 3.12 path, Homebrew, `--user` install, and Rust prerequisite documented for M-series Macs |
+| **AGENTS.md split** | Slim `AGENTS.md` (≤30K chars) for local small-context models + full `AGENTS-full.md` for large-context cloud models |
+| **TUI screenshot** | Real in-product preview in the README showing `anthos --tui` with `anthos-star` skin |
+| **CI badges** | Tests, Lint, and Typecheck status badges in the README header |
+
+---
+
+## Built by Anthos Intelligence
+
+Anthos Agent is built and maintained by [Tushae Thomas](https://github.com/TushaeBXN) under **Anthos Intelligence Company**.
+
+> *Think in Streams.*
 
 ## License
 
-MIT — see [LICENSE](LICENSE) for details.
+Source Available — see [LICENSE](LICENSE) for details.

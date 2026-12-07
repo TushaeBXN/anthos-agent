@@ -100,7 +100,7 @@ export const ja = defineLocale({
     backendOutOfDateTitle: 'バックエンドが古いです',
     backendOutOfDateMessage:
       'Anthos バックエンドがこのデスクトップビルドより古く、正常に動作しない場合があります。更新して揃えてください。',
-    updateHermes: 'Anthos を更新',
+    updateAnthos: 'Anthos を更新',
     updateReadyTitle: '更新の準備ができました',
     updateReadyMessage: count => `${count} 件の新しい変更が利用可能です。`,
     seeWhatsNew: '新機能を見る',
@@ -892,7 +892,7 @@ export const ja = defineLocale({
     anthosActiveSessions: (version, count) => `Anthos ${version} · アクティブセッション ${count}`,
     restartGateway: 'ゲートウェイを再起動',
     gatewayRestartFailed: 'ゲートウェイの再起動に失敗しました。',
-    updateHermes: 'Anthos を更新',
+    updateAnthos: 'Anthos を更新',
     actionRunning: '実行中',
     actionDone: '完了',
     actionFailed: '失敗',

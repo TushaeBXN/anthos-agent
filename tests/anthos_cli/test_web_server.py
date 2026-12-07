@@ -247,7 +247,7 @@ class TestWebServerEndpoints:
         assert "version" in data
         assert "anthos_home" in data
         assert "active_sessions" in data
-        assert data["can_update_hermes"] is True
+        assert data["can_update_anthos"] is True
 
     def test_get_status_hides_update_capability_in_managed_runtime(self, monkeypatch):
         import anthos_cli.web_server as web_server
@@ -256,7 +256,7 @@ class TestWebServerEndpoints:
 
         resp = self.client.get("/api/status")
         assert resp.status_code == 200
-        assert resp.json()["can_update_hermes"] is False
+        assert resp.json()["can_update_anthos"] is False
 
     def test_dashboard_update_capability_detects_generic_container(self, monkeypatch):
         import anthos_constants
