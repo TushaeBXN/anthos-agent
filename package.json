@@ -50,7 +50,9 @@
     "http-proxy-middleware": "^3.0.6",
     "launch-editor": "^2.14.1",
     "joi": "^17.13.4",
-    "webpack-dev-server": "^5.2.5"
+    "webpack-dev-server": "^5.2.5",
+    "tar": "^8.1.4",
+    "postcss-selector-parser": "^6.1.5"
   },
   "engines": {
     "node": ">=20.0.0"
