@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "updated_at": "2026-06-16T18:04:33Z",
+  "updated_at": "2026-12-07T14:43:51Z",
   "metadata": {
-    "source": "hermes-agent repo",
-    "docs": "https://hermes-agent.nousresearch.com/docs/reference/model-catalog"
+    "source": "anthos-agent repo",
+    "docs": "https://anthos-agent.nousresearch.com/docs/reference/model-catalog"
   },
   "providers": {
     "openrouter": {
