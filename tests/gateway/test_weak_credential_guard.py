@@ -70,7 +70,7 @@ class TestPlatformTokenPlaceholderGuard:
     def test_accepts_real_token(self, caplog):
         """A real-looking bot token should pass validation."""
         config = _make_gateway_config(
-            Platform.TELEGRAM, "7123456789:AAHdqTcvCH1vGWJxfSeOfSAs0K5PALDsaw"
+            Platform.TELEGRAM, "0000000000:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0"  # noqa: S106 — synthetic test token, not real
         )
         with caplog.at_level(logging.ERROR):
             _validate_and_return(config)
@@ -144,7 +144,7 @@ class TestAPIServerPlaceholderKeyGuard:
     async def test_refuses_wildcard_with_short_random_key(self):
         """A short but non-placeholder key is brute-forceable on a public bind.
 
-        June 2026 hermes-0day hardening raised the network-bind entropy floor
+        June 2026 anthos-0day hardening raised the network-bind entropy floor
         from 8 to 16 chars. A 12-char random key (which passed the old guard)
         must now be refused — the API server dispatches terminal-capable agent
         work, so a guessable key is RCE.
@@ -164,7 +164,7 @@ class TestAPIServerPlaceholderKeyGuard:
         port/runner setup is environment-dependent — only that the weak-key
         guard does not reject it."""
         from gateway.platforms.api_server import APIServerAdapter
-        from hermes_cli.auth import has_usable_secret
+        from anthos_cli.auth import has_usable_secret
 
         strong = "0123456789abcdef0123456789abcdef"
         assert has_usable_secret(strong, min_length=16) is True
