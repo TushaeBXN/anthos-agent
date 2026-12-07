@@ -85,7 +85,7 @@ _ANTHOS_MODEL_WARNING = (
 # Negative examples it must NOT match:
 #   anthos-brain:qwen3-14b-ctx16k, qwen3:14b, claude-opus-4-6
 _NOUS_ANTHOS_NON_AGENTIC_RE = re.compile(
-    r"(?:^|[/:])anthos[-_ ]?[34](?:[-_.:]|$)",
+    r"(?:^|[/:])(?:anthos|hermes)[-_ ]?[34](?:[-_.:]|$)",
     re.IGNORECASE,
 )
 
