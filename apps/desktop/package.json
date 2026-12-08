@@ -2,7 +2,7 @@
   "name": "anthos",
   "productName": "Anthos",
   "private": true,
-  "version": "0.17.0",
+  "version": "0.2.0",
   "description": "Native desktop shell for Anthos Agent.",
   "author": "Anthos Intelligence",
   "type": "module",
