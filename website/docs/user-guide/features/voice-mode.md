@@ -14,7 +14,7 @@ If you want a practical setup walkthrough with recommended configurations and re
 
 Before using voice features, make sure you have:
 
-1. **Anthos Agent installed** — `pip install anthos-agent` (see [Installation](/getting-started/installation))
+1. **Anthos Agent installed** — run the installer (see [Installation](/getting-started/installation))
 2. **An LLM provider configured** — run `anthos model` or set your preferred provider credentials in `~/.anthos/.env`
 3. **A working base setup** — run `anthos` to verify the agent responds to text before enabling voice
 
@@ -40,19 +40,19 @@ A paid [Nous Portal](/user-guide/features/tool-gateway) subscription supplies th
 
 ```bash
 # CLI voice mode (microphone + audio playback)
-pip install "anthos-agent[voice]"
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[voice]"
 
 # Discord + Telegram messaging (includes discord.py[voice] for VC support)
-pip install "anthos-agent[messaging]"
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[messaging]"
 
 # Premium TTS (ElevenLabs)
-pip install "anthos-agent[tts-premium]"
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[tts-premium]"
 
 # Local TTS (NeuTTS, optional)
 python -m pip install -U neutts[all]
 
 # Everything at once
-pip install "anthos-agent[all]"
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[all]"
 ```
 
 | Extra | Packages | Required For |

@@ -362,7 +362,7 @@ E2EE requires the `mautrix` library with encryption extras and the `libolm` C li
 pip install 'mautrix[encryption]'
 
 # Or install with anthos extras
-pip install 'anthos-agent[matrix]'
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[matrix]"
 ```
 
 You also need `libolm` installed on your system:
@@ -644,7 +644,7 @@ pip install 'mautrix[encryption]'
 Or with Anthos extras:
 
 ```bash
-pip install 'anthos-agent[matrix]'
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[matrix]"
 ```
 
 ### Encryption errors / "could not decrypt event"
@@ -824,7 +824,7 @@ services:
 FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y libolm-dev && rm -rf /var/lib/apt/lists/*
-RUN pip install 'anthos-agent[matrix]'
+RUN pip install 'anthos-agent[matrix] @ git+https://github.com/TushaeBXN/anthos-agent.git'
 
 CMD ["anthos", "gateway"]
 ```

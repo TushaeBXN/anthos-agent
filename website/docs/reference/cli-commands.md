@@ -1372,7 +1372,7 @@ anthos claw migrate --source /home/user/old-openclaw
 anthos dashboard [options]
 ```
 
-Launch the web dashboard — a browser-based UI for managing configuration, API keys, and monitoring sessions. Requires `pip install anthos-agent[web]` (FastAPI + Uvicorn). The embedded browser Chat tab is always available and additionally needs the `pty` extra (`pip install 'anthos-agent[web,pty]'`) plus a POSIX PTY environment such as Linux, macOS, or WSL2. See [Web Dashboard](/user-guide/features/web-dashboard) for full documentation.
+Launch the web dashboard — a browser-based UI for managing configuration, API keys, and monitoring sessions. Requires `~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[web]"` (FastAPI + Uvicorn). The embedded browser Chat tab is always available and additionally needs the `pty` extra (`~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[web,pty]"`) plus a POSIX PTY environment such as Linux, macOS, or WSL2. See [Web Dashboard](/user-guide/features/web-dashboard) for full documentation.
 
 | Option | Default | Description |
 |--------|---------|-------------|
@@ -1489,7 +1489,7 @@ Additional behavior:
 |---------|-------------|
 | `anthos version` | Print version information. |
 | `anthos update` | Pull latest changes and reinstall dependencies. |
-| `anthos postinstall` | Internal bootstrap. Runs once after `pip install anthos-agent` (or `anthos update` on pip installs) to install non-Python dependencies that pip cannot provide — Node.js runtime, headless browser, ripgrep, ffmpeg — and then trigger `anthos setup` if the profile has not been configured yet. Safe to re-run idempotently. |
+| `anthos postinstall` | Internal bootstrap. Runs once after a pip install (or `anthos update` on pip installs) to install non-Python dependencies that pip cannot provide — Node.js runtime, headless browser, ripgrep, ffmpeg — and then trigger `anthos setup` if the profile has not been configured yet. Safe to re-run idempotently. |
 | `anthos uninstall [--full] [--gui] [--yes]` | Remove Anthos, optionally deleting all config/data. `--gui` removes only the desktop Chat GUI, leaving the agent intact; `--full` also deletes config/data; `--yes` skips prompts. |
 
 ## See also

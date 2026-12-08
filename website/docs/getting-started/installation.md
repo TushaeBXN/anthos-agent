@@ -42,7 +42,6 @@ Where the installer puts things depends on whether you're installing as a normal
 
 | Installer | Code lives at | `anthos` binary | Data directory |
 |---|---|---|---|
-| pip install | Python site-packages | `~/.local/bin/anthos` (console_scripts) | `~/.anthos/` |
 | Per-user (git installer) | `~/.anthos/anthos-agent/` | `~/.local/bin/anthos` (symlink) | `~/.anthos/` |
 | Root-mode (`sudo curl … \| sudo bash`) | `/usr/local/lib/anthos-agent/` | `/usr/local/bin/anthos` | `/root/.anthos/` (or `$ANTHOS_HOME`) |
 
@@ -67,19 +66,13 @@ anthos config set     # Set individual config values
 anthos setup          # Or run the full setup wizard to configure everything at once
 ```
 
-:::tip Fastest path: Nous Portal
-One subscription covers 300+ models plus the [Tool Gateway](/user-guide/features/tool-gateway) (web search, image generation, TTS, cloud browser). Skip the per-tool key juggling:
-
-```bash
-anthos setup --portal
-```
-
-That logs you in, sets Nous as your provider, and turns on the Tool Gateway in one command.
-:::
-
 ---
 
 ## Prerequisites
+
+:::warning Intel Macs
+Install Rust first (`brew install rust openssl@3 pkg-config`). `cryptography` and `cbor2` have no ready-made builds for Intel Macs, and without Rust the install fails.
+:::
 
 **Installer:** On non-Windows platforms, the only prerequisite is **Git**. On Linux, also make sure `curl` and `xz-utils` are available (the installer downloads Node.js as a `.tar.xz` archive). The desktop app additionally requires `g++` (or `build-essential` on Debian/Ubuntu) to compile native modules. The installer automatically handles everything else:
 
