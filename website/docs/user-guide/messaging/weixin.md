@@ -34,7 +34,7 @@ Install the required dependencies:
 ```bash
 pip install aiohttp cryptography
 # Optional: for terminal QR code display
-pip install anthos-agent[messaging]
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[messaging]"
 ```
 
 ## Setup
@@ -330,4 +330,4 @@ Only one Weixin gateway instance can use a given token at a time. The adapter ac
 | Voice messages show as text | If WeChat provides a transcription, the adapter uses the text. This is expected behavior |
 | Messages appear duplicated | The adapter deduplicates by message ID. If you see duplicates, check if multiple gateway instances are running |
 | `iLink POST ... HTTP 4xx/5xx` | API error from the iLink service. Check your token validity and network connectivity |
-| Terminal QR code doesn't render | Reinstall with the messaging extra: `pip install anthos-agent[messaging]`. Alternatively, open the URL printed above the QR |
+| Terminal QR code doesn't render | Reinstall with the messaging extra: `~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[messaging]"`. Alternatively, open the URL printed above the QR |

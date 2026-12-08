@@ -17,9 +17,10 @@ Use any model you want — OpenRouter (200+ models), OpenAI, Anthropic, or your 
 
 ![Anthos Agent desktop app](docs/design/anthos-agent-desktop.webp)
 
-Anthos Agent also has a desktop app. After [Quick Install](#quick-install), start it from the repository folder with:
+Anthos Agent also has a desktop app. It needs Node.js 20.19+ or 22.12+. After [Quick Install](#quick-install), start it from the repository folder (`~/.anthos/anthos-agent` if you used the installer):
 
 ```bash
+cd ~/.anthos/anthos-agent   # or your own clone
 npm ci
 npm run --prefix apps/desktop dev
 ```
@@ -42,12 +43,13 @@ npm run --prefix apps/desktop dev
 
 ## Quick Install
 
+### Linux, macOS, WSL2 and Termux
+
 ```bash
-git clone https://github.com/TushaeBXN/anthos-agent.git
-cd anthos-agent
-pip install -e ".[all,anthropic]"
-anthos
+curl -fsSL https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/scripts/install.sh | bash
 ```
+
+Then open a new terminal and run `anthos`. The installer needs only Git (on Linux also `curl` and `xz-utils`). It brings its own Python and puts the code in `~/.anthos/anthos-agent`.
 
 ### Windows (PowerShell)
 
@@ -57,36 +59,39 @@ Run the installer script ([`scripts/install.ps1`](scripts/install.ps1)):
 iex (irm https://raw.githubusercontent.com/TushaeBXN/anthos-agent/main/scripts/install.ps1)
 ```
 
-### macOS — Apple Silicon (M1/M2/M3/M4)
+The code is placed in `%LOCALAPPDATA%\anthos\anthos-agent`.
 
-macOS ships Python 3.14+ via Homebrew, but anthos-agent requires Python 3.11–3.13. Use Python 3.12 explicitly:
+### Intel Macs: install Rust first
+
+Two required packages (`cryptography` and `cbor2`) have no ready-made builds for Intel Macs, so they are compiled during installation. Without Rust the install fails with `can't find Rust compiler`. With [Homebrew](https://brew.sh):
 
 ```bash
-# Install Python 3.12 if needed
-brew install python@3.12
+brew install rust openssl@3 pkg-config
+```
 
-# Install anthos-agent with Python 3.12
-# Include [anthropic] if you plan to use Anthropic/Claude models directly
-python3.12 -m pip install -e ".[all,anthropic]" --user
+Then run the installer above. Apple Silicon Macs do not need this step.
 
-# Add user bin to PATH (add this to your ~/.zshrc to make it permanent)
-export PATH="$HOME/Library/Python/3.12/bin:$PATH"
+### Install from a clone
 
+Use this to work on the code. You need Python 3.11, 3.12 or 3.13; the Python that comes with macOS is too old.
+
+```bash
+git clone https://github.com/TushaeBXN/anthos-agent.git
+cd anthos-agent
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[all,anthropic]"
 anthos
 ```
 
-> **Note:** The `--user` flag avoids conflicts with Homebrew-managed system packages. If you get a Rust compiler error during install (`cbor2` build failure), install Rust first:
-> ```bash
-> curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-> source "$HOME/.cargo/env"
-> ```
-> Then re-run the pip install command above.
+Run `source .venv/bin/activate` again in each new terminal.
 
 ### Provider setup
 
-**Anthropic (Claude) — recommended for Apple Silicon:**
+**Anthropic (Claude):**
 ```bash
 # Add your API key
+mkdir -p ~/.anthos
 echo "ANTHROPIC_API_KEY=sk-ant-..." >> ~/.anthos/.env
 ```
 
@@ -181,7 +186,7 @@ This repo is maintained by [Anthos Intelligence Company](https://anthosintellige
 | **Org-aware UI** | Skin engine wired to show Anthos Intelligence name and icon instead of upstream placeholder branding |
 | **License** | Updated to Anthos Intelligence Company LLC 2026 — Source Available with "Think in Streams" trademark protection |
 | **Docs site** | GitHub Pages deployment updated; installer links and org references point to Anthos Intelligence |
-| **Apple Silicon install guide** | Python 3.12 path, Homebrew, `--user` install, and Rust prerequisite documented for M-series Macs |
+| **Mac install notes** | Rust prerequisite for Intel Macs and Python version guidance |
 | **AGENTS.md split** | Slim `AGENTS.md` (≤30K chars) for local small-context models + full `AGENTS-full.md` for large-context cloud models |
 | **TUI screenshot** | Real in-product preview in the README showing `anthos --tui` with `anthos-star` skin |
 | **CI badges** | Tests, Lint, and Typecheck status badges in the README header |

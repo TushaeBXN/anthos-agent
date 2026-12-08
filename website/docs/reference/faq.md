@@ -445,7 +445,7 @@ Configure in `~/.anthos/config.yaml` under your gateway's settings. See the [Mes
 **Solution:**
 ```bash
 # Install core messaging gateway dependencies
-pip install "anthos-agent[messaging]"  # Telegram, Discord, Slack, and shared gateway deps
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[messaging]"  # Telegram, Discord, Slack, and shared gateway deps
 
 # Check for port conflicts
 lsof -i :8080

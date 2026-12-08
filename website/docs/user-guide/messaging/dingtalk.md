@@ -44,7 +44,7 @@ This guide walks you through the full setup process — from creating your DingT
 Install the required Python packages:
 
 ```bash
-pip install "anthos-agent[dingtalk]"
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[dingtalk]"
 ```
 
 Or individually:

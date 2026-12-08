@@ -61,19 +61,19 @@ If that is not solid yet, fix text mode first.
 ### CLI microphone + playback
 
 ```bash
-pip install "anthos-agent[voice]"
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[voice]"
 ```
 
 ### Messaging platforms
 
 ```bash
-pip install "anthos-agent[messaging]"
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[messaging]"
 ```
 
 ### Premium ElevenLabs TTS
 
 ```bash
-pip install "anthos-agent[tts-premium]"
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[tts-premium]"
 ```
 
 ### Local NeuTTS (optional)
@@ -85,7 +85,7 @@ python -m pip install -U neutts[all]
 ### Everything
 
 ```bash
-pip install "anthos-agent[all]"
+~/.anthos/bin/uv pip install --python ~/.anthos/anthos-agent/venv/bin/python -e "$HOME/.anthos/anthos-agent[all]"
 ```
 
 ## Step 3: install system dependencies
