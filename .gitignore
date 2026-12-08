@@ -34,6 +34,7 @@ data/
 !website/src/data/
 .pytest_cache/
 test_durations.json
+test_durations.slice-*.json
 .pytest-cache/
 tmp/
 temp_vision_images/

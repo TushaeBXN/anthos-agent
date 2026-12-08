@@ -21,7 +21,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Read the duration cache ONCE and hand the same copy to every slice. The
+  # slices are computed from it, and the newest cache changes whenever main
+  # finishes a run. If each job restored it separately, "Re-run failed jobs"
+  # could split the files differently and never run the file that failed.
+  durations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Restore duration cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: test_durations.json
+          # No cache has exactly this key. It is matched as a prefix, which
+          # picks the most recent test-durations-<run id> entry.
+          key: test-durations
+
+      - name: Start empty when there is no cache
+        run: test -f test_durations.json || echo '{}' > test_durations.json
+
+      - name: Share durations with every slice
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-durations-baseline
+          path: test_durations.json
+          # "Re-run failed jobs" reuses this artifact; GitHub allows re-runs for 30 days.
+          retention-days: 30
+          overwrite: true
+
   test:
+    needs: durations
+    # Run even if `durations` failed, so the download below fails visibly. A
+    # skipped job would count as a passed required check.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -32,16 +64,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Restore duration cache
-        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      - name: Download shared durations
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          path: test_durations.json
-          # main always writes a new suffix, but jobs pick the latest one with the same prefix
-          # quote from https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#cache-hits-and-misses
-          # If you provide restore-keys, the cache action sequentially searches for any caches that match the list of restore-keys.
-          # If there are no exact matches, the action searches for partial matches of the restore keys.
-          # When the action finds a partial match, the most recent cache is restored to the path directory.
-          key: test-durations
+          name: test-durations-baseline
 
       - name: Install ripgrep (prebuilt binary)
         run: |
@@ -122,8 +148,11 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: test-durations-slice-${{ matrix.slice }}
-          path: test_durations.json
+          # Only this slice's timings. The name differs per slice so the
+          # files don't overwrite each other when downloaded together.
+          path: test_durations.slice-${{ matrix.slice }}.json
           retention-days: 1
+          overwrite: true
 
   # Merge per-slice duration data into a single cache, so future runs
   # (including PRs) get balanced slicing.
@@ -132,6 +161,11 @@ jobs:
     if: needs.test.result == 'success' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - name: Download shared durations
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: test-durations-baseline
+
       - name: Download all slice durations
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -142,9 +176,12 @@ jobs:
       - name: Merge into single durations file
         run: |
           python3 -c "
-          import json, glob, os
+          import json, glob
+          slices = sorted(glob.glob('durations/test_durations.slice-*.json'))
+          assert len(slices) == 6, f'expected 6 slice files, got {slices}'
+          # Old cache first, then this run's timings on top of it.
           merged = {}
-          for f in glob.glob('durations/*test_durations.json'):
+          for f in ['test_durations.json', *slices]:
             with open(f) as fh:
               merged.update(json.load(fh))
           with open('test_durations.json', 'w') as fh:
