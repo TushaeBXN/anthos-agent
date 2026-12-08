@@ -20,7 +20,7 @@ def _restore_stdout():
 
 
 @pytest.fixture()
-def server():
+def server(preload_plugins):
     with patch.dict("sys.modules", {
         "anthos_constants": MagicMock(get_anthos_home=MagicMock(return_value="/tmp/anthos_test")),
         "anthos_cli.env_loader": MagicMock(),

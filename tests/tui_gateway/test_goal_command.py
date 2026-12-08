@@ -34,7 +34,7 @@ def anthos_home(tmp_path, monkeypatch):
 
 
 @pytest.fixture()
-def server(anthos_home):
+def server(anthos_home, preload_plugins):
     with patch.dict(
         "sys.modules",
         {
