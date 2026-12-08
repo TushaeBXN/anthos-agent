@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { useI18n } from '@/i18n'
+import { isOfferedProvider } from '@/lib/hidden-providers'
 import { currentPickerSelection } from '@/lib/model-status-label'
 import type { ModelOptionProvider, ModelOptionsResponse, ModelPricing } from '@/types/anthos'
 
@@ -66,7 +67,7 @@ export function ModelPickerDialog({
     enabled: open
   })
 
-  const providers = modelOptions.data?.providers ?? []
+  const providers = (modelOptions.data?.providers ?? []).filter(p => isOfferedProvider(p.slug, p.authenticated))
 
   const { model: optionsModel, provider: optionsProvider } = currentPickerSelection(
     !!sessionId,

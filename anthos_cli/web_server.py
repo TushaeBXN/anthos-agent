@@ -922,6 +922,11 @@ def _apply_main_model_assignment(
     new_provider = provider.strip().lower()
     model_cfg["provider"] = provider
     model_cfg["default"] = model
+    # An Ollama context size belongs to the server it was chosen for.
+    if new_provider != prev_provider or (
+        base_url.strip() and base_url.strip() != str(model_cfg.get("base_url") or "")
+    ):
+        model_cfg.pop("ollama_num_ctx", None)
     if base_url.strip():
         model_cfg["base_url"] = base_url.strip()
     elif model_cfg.get("base_url") and new_provider != prev_provider:
@@ -942,6 +947,25 @@ def _apply_main_model_assignment(
         clear_model_endpoint_credentials(model_cfg, clear_api_key=False)
     model_cfg.pop("context_length", None)
     return model_cfg
+
+
+def _apply_ollama_context(
+    model_cfg: dict, provider: str, base_url: str, api_key: str = ""
+) -> None:
+    """Give a local Ollama endpoint a context window Anthos can work in.
+
+    Ollama loads models with 4096 tokens by default, which is smaller than the
+    first request. An existing ``ollama_num_ctx`` is the user's choice.
+    """
+    url = base_url.strip()
+    if provider.strip().lower() not in {"custom", "local"} or not url:
+        return
+    if model_cfg.get("ollama_num_ctx"):
+        return
+    from agent.model_metadata import detect_local_server_type, is_local_endpoint
+
+    if is_local_endpoint(url) and detect_local_server_type(url, api_key=api_key) == "ollama":
+        model_cfg["ollama_num_ctx"] = 65536
 
 
 _GATEWAY_HEALTH_URL = os.getenv("GATEWAY_HEALTH_URL")
@@ -3833,6 +3857,7 @@ def _apply_model_assignment_sync(
         model_cfg = _apply_main_model_assignment(
             cfg.get("model", {}), provider, model, base_url, api_key
         )
+        _apply_ollama_context(model_cfg, provider, base_url, api_key)
         cfg["model"] = model_cfg
 
         # When switching the main provider to Nous, mirror the CLI's

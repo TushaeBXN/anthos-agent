@@ -2,23 +2,22 @@ import { useStore } from '@nanostores/react'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { disconnectOAuthProvider, listOAuthProviders } from '@/anthos'
 import { runInTerminal } from '@/app/right-sidebar/store'
 import {
-  FEATURED_ID,
-  FeaturedProviderRow,
   KeyProviderRow,
   ProviderRow,
   providerTitle,
   sortProviders
 } from '@/components/desktop-onboarding-overlay'
+import { OpenModelsRow } from '@/components/open-models-form'
 import { Button } from '@/components/ui/button'
 import { SearchField } from '@/components/ui/search-field'
-import { disconnectOAuthProvider, listOAuthProviders } from '@/anthos'
 import { useI18n } from '@/i18n'
 import { Check, ChevronDown, ChevronRight, KeyRound, Loader2, Terminal, Trash2 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
-import { $desktopOnboarding, startManualProviderOAuth } from '@/store/onboarding'
+import { $desktopOnboarding, startManualLocalEndpoint, startManualProviderOAuth } from '@/store/onboarding'
 import type { EnvVarInfo, OAuthProvider } from '@/types/anthos'
 
 import { isKeyVar, ProviderKeyRows } from './credential-key-ui'
@@ -69,7 +68,7 @@ function buildProviderKeyGroups(vars: Record<string, EnvVarInfo>): ProviderKeyGr
     // the same identity the CLI picker uses; fall back to the prefix guess.
     const name = info.provider_label?.trim() || info.provider?.trim() || providerGroup(key)
 
-    if (name === 'Other') {
+    if (name === 'Other' || (key.startsWith('NOUS_') && !info.is_set)) {
       continue
     }
 
@@ -111,7 +110,7 @@ function buildProviderKeyGroups(vars: Record<string, EnvVarInfo>): ProviderKeyGr
 }
 
 // Deliberately a near-1:1 replica of the first-run onboarding picker
-// (`Picker` in desktop-onboarding-overlay): same recommended card, same
+// (`Picker` in desktop-onboarding-overlay): same open-models card, same
 // provider rows, same "Other providers" disclosure, same OpenRouter quick-key
 // row, and the same bottom-right "I have an API key" affordance. The leaf cards
 // are the exact shared components, so the two surfaces stay visually identical.
@@ -142,13 +141,11 @@ function OAuthPicker({
 
   const select = (p: OAuthProvider) => startManualProviderOAuth(p.id)
 
-  const featured = ordered.find(p => p.id === FEATURED_ID && !p.status?.logged_in) ?? null
-  const rest = featured ? ordered.filter(p => p.id !== FEATURED_ID) : ordered
   // Keep connected accounts grouped and always visible; only the unconnected
   // providers hide behind the disclosure, so the page leads with what's set up.
   // Both lists preserve `sortProviders` order (curated priority, then name).
-  const connected = rest.filter(p => p.status?.logged_in)
-  const others = rest.filter(p => !p.status?.logged_in)
+  const connected = ordered.filter(p => p.status?.logged_in)
+  const others = ordered.filter(p => !p.status?.logged_in)
   const collapsible = others.length > 0
   const showOthers = !collapsible || showAll
 
@@ -169,7 +166,7 @@ function OAuthPicker({
       <p className="-mt-2 mb-1 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
         {p.intro}
       </p>
-      {featured && <FeaturedProviderRow onSelect={select} provider={featured} />}
+      <OpenModelsRow onClick={startManualLocalEndpoint} />
       {connected.length > 0 && (
         <>
           <GroupLabel>{p.connected}</GroupLabel>
@@ -382,7 +379,7 @@ export function ProvidersSettings({ onClose, onViewChange, view }: ProvidersSett
     return <LoadingState label={t.settings.providers.loading} />
   }
 
-  const hasOauth = oauthProviders.length > 0
+  const hasOauth = sortProviders(oauthProviders).length > 0
   // The sidebar subnav owns the Accounts/API-keys split now; with no OAuth
   // providers there's nothing for the "Accounts" view to show, so fall to keys.
   const showApiKeys = view === 'keys' || !hasOauth
@@ -391,6 +388,7 @@ export function ProvidersSettings({ onClose, onViewChange, view }: ProvidersSett
 
   if (showApiKeys) {
     const q = keyQuery.trim().toLowerCase()
+
     const visibleGroups = q
       ? keyGroups.filter(group => {
           const haystack = [

@@ -1640,7 +1640,17 @@ export const zh: Translations = {
     chooseLater: '稍后再选择提供方',
     recommended: '推荐',
     connected: '已连接',
-    featuredPitch: '一个订阅，300+ 前沿模型 — 运行 Anthos 的推荐方式',
+    openModels: {
+      title: '开放模型',
+      pitch: '用 Ollama、LM Studio、MLX 或 llama.cpp 运行 Hugging Face 的 GGUF 或 MLX 模型',
+      startHint: '请先启动模型，例如：',
+      serverUrl: '服务器地址',
+      model: '模型',
+      findModels: '查找模型',
+      noModels: '服务器已运行，但没有列出任何模型。请加载模型后重试。',
+      unreachable: '无法连接该服务器。请确认它正在运行。',
+      hosted: '没有本地硬件？使用 Hugging Face 托管模型'
+    },
     openRouterPitch: '一个密钥，数百个模型 — 稳妥的默认选择',
     apiKeyOptions: {
       openrouter: { short: '一个密钥，多个模型', description: '用一个密钥访问数百个模型。适合新安装的默认选择。' },
