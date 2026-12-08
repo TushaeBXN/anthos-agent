@@ -1,0 +1,12 @@
+name: mansion
+version: 0.1.0
+description: >
+  Spatial memory with hard room isolation. Memories live in named rooms
+  (agent-named from conversation context). Each room has discrete spaces:
+  room (active context), drawer (tagged subcategories), closet (cold storage),
+  garage (procedural how-tos), basement (deep archive), man cave (private
+  scratchpad). Rooms are bridged only by explicit opt-in hallways.
+  Self-contained: SQLite + nomic-embed-text via Ollama. No external server.
+memory_provider: true
+hooks:
+  - on_session_end
