@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import {
+  getAnthosConfigRecord,
   getAuxiliaryModels,
   getGlobalModelInfo,
   getGlobalModelOptions,
-  getAnthosConfigRecord,
   getRecommendedDefaultModel,
   saveAnthosConfig,
   setEnvVar,
   setModelAssignment
 } from '@/anthos'
 import type { AuxiliaryModelsResponse, ModelOptionProvider, StaleAuxAssignment } from '@/anthos'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { useI18n } from '@/i18n'
+import { isOfferedProvider } from '@/lib/hidden-providers'
 import { AlertTriangle, Cpu, Loader2 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { notifyError } from '@/store/notifications'
@@ -142,7 +143,7 @@ export function ModelSettings({ onMainModelChanged }: ModelSettingsProps) {
       ])
 
       setMainModel({ model: modelInfo.model, provider: modelInfo.provider })
-      setProviders(modelOptions.providers || [])
+      setProviders((modelOptions.providers || []).filter(p => isOfferedProvider(p.slug, p.authenticated)))
       setSelectedProvider(prev => prev || modelInfo.provider)
       setSelectedModel(prev => prev || modelInfo.model)
       setAuxiliary(auxiliaryModels)
@@ -271,7 +272,7 @@ export function ModelSettings({ onMainModelChanged }: ModelSettingsProps) {
       }
 
       const options = await getGlobalModelOptions()
-      setProviders(options.providers || [])
+      setProviders((options.providers || []).filter(p => isOfferedProvider(p.slug, p.authenticated)))
       const refreshedRow = options.providers?.find(p => p.slug === slug)
       const fallbackModel = refreshedRow?.models?.[0] ?? ''
       setSelectedModel(nextModel || fallbackModel)

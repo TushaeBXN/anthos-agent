@@ -1114,7 +1114,17 @@ export interface Translations {
     chooseLater: string
     recommended: string
     connected: string
-    featuredPitch: string
+    openModels: {
+      title: string
+      pitch: string
+      startHint: string
+      serverUrl: string
+      model: string
+      findModels: string
+      noModels: string
+      unreachable: string
+      hosted: string
+    }
     openRouterPitch: string
     apiKeyOptions: Record<string, { short: string; description: string }>
     backToSignIn: string

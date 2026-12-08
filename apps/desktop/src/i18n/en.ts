@@ -1458,7 +1458,17 @@ export const en: Translations = {
     chooseLater: "I'll choose a provider later",
     recommended: 'Recommended',
     connected: 'Connected',
-    featuredPitch: 'One subscription, 300+ frontier models — the recommended way to run Anthos',
+    openModels: {
+      title: 'Open models',
+      pitch: 'Run Hugging Face GGUF or MLX models with Ollama, LM Studio, MLX or llama.cpp',
+      startHint: 'Start your model first, for example:',
+      serverUrl: 'Server URL',
+      model: 'Model',
+      findModels: 'Find models',
+      noModels: 'The server is running but lists no models. Load a model and try again.',
+      unreachable: 'Could not reach that server. Check that it is running.',
+      hosted: 'No local hardware? Use Hugging Face hosted models'
+    },
     openRouterPitch: 'One key, hundreds of models — a solid default',
     apiKeyOptions: {
       openrouter: {

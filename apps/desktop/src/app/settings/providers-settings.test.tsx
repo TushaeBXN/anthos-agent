@@ -18,6 +18,7 @@ vi.mock('@/anthos', () => ({
 
 vi.mock('@/store/onboarding', () => ({
   $desktopOnboarding: onboarding,
+  startManualLocalEndpoint: vi.fn(),
   startManualProviderOAuth: (providerId: string) => startManualProviderOAuth(providerId)
 }))
 
@@ -115,6 +116,17 @@ describe('ProvidersSettings', () => {
     expect(await screen.findByText('Qwen Code')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Remove Qwen Code' })).toBeNull()
     expect(screen.getByText(/managed by its own CLI/)).toBeTruthy()
+  })
+
+  it('does not offer Nous Portal to someone who has not connected it', async () => {
+    listOAuthProviders.mockResolvedValue({
+      providers: [provider('nous', false), provider('minimax-oauth', false)]
+    })
+
+    await renderProvidersSettings()
+
+    expect(await screen.findByText('Open models')).toBeTruthy()
+    expect(screen.queryByText('Nous Portal')).toBeNull()
   })
 
   it('renders a Keys card for a backend-tagged provider with no PROVIDER_GROUPS prefix', async () => {
