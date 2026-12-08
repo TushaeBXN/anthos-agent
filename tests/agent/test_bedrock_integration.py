@@ -107,10 +107,9 @@ class TestResolveProvider:
         result = resolve_provider("amazon-bedrock")
         assert result == "bedrock"
 
-    def test_auto_detect_with_aws_credentials(self, monkeypatch):
-        """When AWS credentials are present and no other provider is configured,
-        auto-detect should find bedrock."""
-        from anthos_cli.auth import resolve_provider
+    def test_auto_does_not_pick_bedrock_for_aws_credentials(self, monkeypatch):
+        """AWS credentials alone must not send requests to Bedrock."""
+        from anthos_cli.auth import AuthError, resolve_provider
 
         # Clear all other provider env vars
         for var in ["OPENAI_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY",
@@ -123,8 +122,8 @@ class TestResolveProvider:
 
         # Mock the auth store to have no active provider
         with patch("anthos_cli.auth._load_auth_store", return_value={}):
-            result = resolve_provider("auto")
-        assert result == "bedrock"
+            with pytest.raises(AuthError, match="No inference provider configured"):
+                resolve_provider("auto")
 
 
 class TestRuntimeProvider:

@@ -107,6 +107,8 @@ model:
   context_length: 65536
 ```
 
+Ollama ignores a context size sent with each request on its `/v1` endpoint, so when `ollama_num_ctx` is set Anthos creates a copy of your model named `anthos-ctx65536-…` that has it built in. The copy shares the original's weights; remove it with `ollama rm`.
+
 > **Context file tip:** For large-context models (Anthropic, OpenAI, OpenRouter), use the full reference:
 > ```yaml
 > context_file: AGENTS-full.md

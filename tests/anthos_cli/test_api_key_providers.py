@@ -306,6 +306,17 @@ class TestResolveProvider:
         with pytest.raises(AuthError, match="No inference provider configured"):
             resolve_provider("auto")
 
+    def test_auto_does_not_select_bedrock_from_aws_credentials(self, monkeypatch):
+        monkeypatch.setattr(
+            "agent.bedrock_adapter.has_aws_credentials",
+            lambda env=None: True,
+        )
+        with pytest.raises(AuthError, match="AWS credentials were found"):
+            resolve_provider("auto")
+
+    def test_bedrock_can_still_be_chosen_explicitly(self):
+        assert resolve_provider("bedrock") == "bedrock"
+
 
 # =============================================================================
 # API Key Provider Status tests
