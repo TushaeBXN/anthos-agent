@@ -37,6 +37,7 @@ from agent.model_metadata import (
     MINIMUM_CONTEXT_LENGTH,
     fetch_model_metadata,
     is_local_endpoint,
+    ensure_ollama_context_model,
     query_ollama_num_ctx,
 )
 from agent.process_bootstrap import _install_safe_stdio
@@ -1707,6 +1708,21 @@ def init_agent(
             agent._ollama_num_ctx, _config_context_length,
         )
         agent._ollama_num_ctx = _config_context_length
+    # An explicit ollama_num_ctx needs a model variant: /v1 ignores the
+    # per-request value. Auto-detected sizes are left alone, since they can be
+    # far larger than the machine can hold.
+    if (
+        _ollama_num_ctx_override is not None
+        and agent._ollama_num_ctx
+        and agent.base_url
+        and is_local_endpoint(agent.base_url)
+    ):
+        agent.model = ensure_ollama_context_model(
+            agent.model,
+            agent.base_url,
+            agent._ollama_num_ctx,
+            api_key=agent.api_key if isinstance(agent.api_key, str) else "",
+        )
     if agent._ollama_num_ctx and not agent.quiet_mode:
         _ra().logger.info(
             "Ollama num_ctx: will request %d tokens (model max from /api/show)",

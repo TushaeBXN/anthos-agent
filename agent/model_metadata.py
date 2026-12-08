@@ -1138,6 +1138,56 @@ def _model_id_matches(candidate_id: str, lookup_model: str) -> bool:
     return False
 
 
+def ensure_ollama_context_model(
+    model: str, base_url: str, num_ctx: int, api_key: str = ""
+) -> str:
+    """Return an Ollama model name that actually loads with ``num_ctx``.
+
+    Ollama's OpenAI-compatible ``/v1`` endpoint ignores ``options.num_ctx``,
+    so the only way to get a larger window there is a model whose own
+    parameters ask for it. Create that variant (it shares the original's
+    weights) and return its name. Returns ``model`` unchanged if the server
+    is not Ollama, the model already asks for enough, or creation fails.
+    """
+    import httpx
+
+    server_url = base_url.rstrip("/")
+    if server_url.endswith("/v1"):
+        server_url = server_url[:-3]
+    bare_model = _strip_provider_prefix(model)
+
+    try:
+        if detect_local_server_type(base_url, api_key=api_key) != "ollama":
+            return model
+        with httpx.Client(timeout=60.0, headers=_auth_headers(api_key)) as client:
+            shown = client.post(f"{server_url}/api/show", json={"name": bare_model})
+            shown.raise_for_status()
+            for line in (shown.json().get("parameters") or "").splitlines():
+                parts = line.split()
+                if len(parts) == 2 and parts[0] == "num_ctx" and int(parts[1]) >= num_ctx:
+                    return model
+            slug = re.sub(r"[^a-z0-9_.-]+", "-", bare_model.lower())[-60:].strip("-.")
+            variant = f"anthos-ctx{num_ctx}-{slug}"
+            client.post(
+                f"{server_url}/api/create",
+                json={
+                    "model": variant,
+                    "from": bare_model,
+                    "parameters": {"num_ctx": num_ctx},
+                    "stream": False,
+                },
+            ).raise_for_status()
+    except Exception as exc:
+        logger.warning(
+            "Could not give Ollama model %s a %d-token context: %s",
+            bare_model, num_ctx, exc,
+        )
+        return model
+
+    logger.info("Using Ollama model %s (%s with num_ctx=%d)", variant, bare_model, num_ctx)
+    return variant
+
+
 def query_ollama_num_ctx(model: str, base_url: str, api_key: str = "") -> Optional[int]:
     """Query an Ollama server for the model's context length.
 

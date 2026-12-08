@@ -1611,19 +1611,24 @@ def resolve_provider(
             if has_usable_secret(os.getenv(env_var, "")):
                 return pid
 
-    # AWS Bedrock — detect via boto3 credential chain (IAM roles, SSO, env vars).
-    # This runs after API-key providers so explicit keys always win.
+    # AWS Bedrock is deliberately not auto-selected. AWS credentials are often
+    # on a machine for unrelated work, and picking Bedrock for them sends
+    # requests (and bills) somewhere the user never chose.
+    hint = ""
     try:
         from agent.bedrock_adapter import has_aws_credentials
         if has_aws_credentials():
-            return "bedrock"
+            hint = (
+                " AWS credentials were found; to use AWS Bedrock, choose it "
+                "with 'anthos model'."
+            )
     except ImportError:
-        pass  # boto3 not installed — skip Bedrock auto-detection
+        pass  # boto3 not installed
 
     raise AuthError(
         "No inference provider configured. Run 'anthos model' to choose a "
         "provider and model, or set an API key (OPENROUTER_API_KEY, "
-        "OPENAI_API_KEY, etc.) in ~/.anthos/.env.",
+        "OPENAI_API_KEY, etc.) in ~/.anthos/.env." + hint,
         code="no_provider_configured",
     )
 
