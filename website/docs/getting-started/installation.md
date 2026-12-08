@@ -71,7 +71,13 @@ anthos setup          # Or run the full setup wizard to configure everything at 
 ## Prerequisites
 
 :::warning Intel Macs
-Install Rust first (`brew install rust openssl@3 pkg-config`). `cryptography` and `cbor2` have no ready-made builds for Intel Macs, and without Rust the install fails.
+`cryptography` and `cbor2` have no ready-made builds for Intel Macs, so the install fails without Rust. Install it first with rustup, not Homebrew (which would compile Rust from source):
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
+brew install openssl@3
+```
 :::
 
 **Installer:** On non-Windows platforms, the only prerequisite is **Git**. On Linux, also make sure `curl` and `xz-utils` are available (the installer downloads Node.js as a `.tar.xz` archive). The desktop app additionally requires `g++` (or `build-essential` on Debian/Ubuntu) to compile native modules. The installer automatically handles everything else:
