@@ -20,6 +20,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tools.environments import base
 from tools.environments.local import LocalEnvironment
 
 
@@ -48,13 +49,13 @@ def _process_group_snapshot(pgid: int) -> str:
     ).stdout.strip()
 
 
-def _wait_for_pgid_exit(pgid: int, timeout: float = 30.0) -> bool:
+def _wait_for_pgid_exit(pgid: int, timeout: float = 15.0) -> bool:
     """Wait for a process group to disappear under loaded xdist hosts.
 
     The cleanup chain is: SIGTERM → 3s TimeoutStopSec → SIGKILL → reap.
     Under heavy xdist load (40 parallel workers, 6-shard CI), the full
-    sequence can exceed 10s. Default timeout is generous to avoid CI
-    flakes; in practice the wait returns in <1s on quiet hosts.
+    sequence can exceed 10s. The timeout must stay well below the test
+    command's ``sleep 30``, or a command nobody killed looks like a pass.
     """
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -96,10 +97,42 @@ def test_kill_process_uses_cached_pgid_if_wrapper_already_exited(monkeypatch):
     assert killpg_calls == [(67890, signal.SIGTERM), (67890, 0)]
 
 
-def test_wait_for_process_kills_subprocess_on_keyboardinterrupt():
+def test_interrupt_before_poll_loop_still_kills_subprocess(monkeypatch):
+    """An interrupt during _wait_for_process setup must not orphan the child."""
+    env = LocalEnvironment(cwd="/tmp")
+    spawned = []
+
+    def interrupted_during_setup(proc, timeout=120):
+        spawned.append(proc)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(env, "_wait_for_process", interrupted_during_setup)
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            env.execute("sleep 29", timeout=60)
+        assert spawned[0].poll() is not None, "child was left running"
+    finally:
+        # Don't leave a stray child for later tests if the assertion failed.
+        for proc in spawned:
+            if proc.poll() is None:
+                env._kill_process(proc)
+        env.cleanup()
+
+
+def test_wait_for_process_kills_subprocess_on_keyboardinterrupt(monkeypatch):
     """When KeyboardInterrupt arrives mid-poll, the subprocess group must be
     killed before the exception is re-raised."""
     env = LocalEnvironment(cwd="/tmp")
+    # Set once the worker is inside the poll loop. Seeing the child process is
+    # not enough: the worker may still be on its way there.
+    polling = threading.Event()
+    real_is_interrupted = base.is_interrupted
+
+    def is_interrupted():
+        polling.set()
+        return real_is_interrupted()
+
+    monkeypatch.setattr(base, "is_interrupted", is_interrupted)
     try:
         result_holder = {}
         proc_holder = {}
@@ -156,6 +189,7 @@ def test_wait_for_process_kills_subprocess_on_keyboardinterrupt():
         )
         pgid = os.getpgid(target_pid)
         assert _pgid_still_alive(pgid), "sanity: subprocess should be alive"
+        assert polling.wait(timeout=5.0), "worker never reached the poll loop"
 
         # Now inject a KeyboardInterrupt into the worker thread the same
         # way CPython's signal machinery would.  We use ctypes.PyThreadState_SetAsyncExc
