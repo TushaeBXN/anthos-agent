@@ -13,6 +13,19 @@
 
 Use any model you want — OpenRouter (200+ models), OpenAI, Anthropic, or your own endpoint. Switch with `anthos model` — no code changes, no lock-in.
 
+## Desktop app
+
+![Anthos Agent desktop app](docs/design/anthos-agent-desktop.webp)
+
+Anthos Agent also has a desktop app. After [Quick Install](#quick-install), start it from the repository folder with:
+
+```bash
+npm ci
+npm run --prefix apps/desktop dev
+```
+
+---
+
 ## Features
 
 | Feature | Description |
