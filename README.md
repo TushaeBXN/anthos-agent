@@ -63,13 +63,17 @@ The code is placed in `%LOCALAPPDATA%\anthos\anthos-agent`.
 
 ### Intel Macs: install Rust first
 
-Two required packages (`cryptography` and `cbor2`) have no ready-made builds for Intel Macs, so they are compiled during installation. Without Rust the install fails with `can't find Rust compiler`. With [Homebrew](https://brew.sh):
+Two required packages (`cryptography` and `cbor2`) have no ready-made builds for Intel Macs, so they are compiled during installation. Without Rust the install fails with `can't find Rust compiler`. Install Rust with its official installer, and OpenSSL with [Homebrew](https://brew.sh):
 
 ```bash
-brew install rust openssl@3 pkg-config
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
+brew install openssl@3
 ```
 
-Then run the installer above. Apple Silicon Macs do not need this step.
+Then run the installer above in the same terminal. Apple Silicon Macs do not need this step.
+
+> Do not use `brew install rust`. Homebrew no longer provides ready-made packages for Intel Macs, so it compiles Rust from source, which can take hours. For the same reason, `openssl@3` and any other package Homebrew installs (the installer may add `ripgrep` and `ffmpeg`) can be slow to build.
 
 ### Install from a clone
 
