@@ -867,11 +867,15 @@ def init_skin_from_config(config: dict) -> None:
     display = config.get("display") or {}
     if not isinstance(display, dict):
         display = {}
-    skin_name = display.get("skin", "default")
+    # Resolve skin: top-level config.skin wins; display.skin is used only if it
+    # differs from the bare "default" sentinel; anthos-star is the locked default.
+    top_skin = config.get("skin", "")
+    display_skin = display.get("skin", "")
+    skin_name = top_skin or (display_skin if display_skin not in ("", "default") else "") or "anthos-star"
     if isinstance(skin_name, str) and skin_name.strip():
         set_active_skin(skin_name.strip())
     else:
-        set_active_skin("default")
+        set_active_skin("anthos-star")
 
 
 # =============================================================================
