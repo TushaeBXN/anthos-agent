@@ -869,7 +869,14 @@ class BaseEnvironment(ABC):
         proc = self._run_bash(
             wrapped, login=login, timeout=effective_timeout, stdin_data=effective_stdin
         )
-        result = self._wait_for_process(proc, timeout=effective_timeout)
+        try:
+            result = self._wait_for_process(proc, timeout=effective_timeout)
+        except (KeyboardInterrupt, SystemExit):
+            # _wait_for_process only guards its poll loop. An interrupt that
+            # lands while it is still setting up would otherwise orphan the
+            # process group. Killing an already-dead group is harmless.
+            self._kill_process(proc)
+            raise
         self._update_cwd(result)
 
         return result
