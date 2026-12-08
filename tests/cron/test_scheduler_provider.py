@@ -21,6 +21,15 @@ import time
 from unittest.mock import patch
 
 
+def _wait_for(condition, timeout=10.0):
+    """Wait until the ticker thread has done its work. A fixed sleep is not
+    enough on a loaded CI runner, where the thread can be slow to start.
+    Returns on timeout too, so the test's own assertion reports the failure."""
+    deadline = time.monotonic() + timeout
+    while not condition() and time.monotonic() < deadline:
+        time.sleep(0.01)
+
+
 def test_ticker_calls_tick_at_least_once_then_stops():
     """The gateway in-process ticker loop calls cron.scheduler.tick repeatedly
     and exits promptly once the stop_event is set."""
@@ -34,7 +43,7 @@ def test_ticker_calls_tick_at_least_once_then_stops():
         return 0
 
     with patch("cron.scheduler.tick", side_effect=fake_tick):
-        # interval=0 keeps the loop tight; stop after a brief beat.
+        # interval=0 keeps the loop tight; stop once it has ticked.
         t = threading.Thread(
             target=_start_cron_ticker,
             args=(stop,),
@@ -42,7 +51,7 @@ def test_ticker_calls_tick_at_least_once_then_stops():
             daemon=True,
         )
         t.start()
-        time.sleep(0.2)
+        _wait_for(lambda: len(calls) >= 1)
         stop.set()
         t.join(timeout=5)
 
@@ -74,7 +83,7 @@ def test_desktop_ticker_calls_tick_then_stops():
             daemon=True,
         )
         t.start()
-        time.sleep(0.2)
+        _wait_for(lambda: len(calls) >= 1)
         stop.set()
         t.join(timeout=5)
 
@@ -144,7 +153,7 @@ def test_inprocess_provider_ticks_and_stops():
             target=prov.start, args=(stop,), kwargs={"interval": 0}, daemon=True
         )
         t.start()
-        time.sleep(0.2)
+        _wait_for(lambda: len(calls) >= 1)
         stop.set()
         t.join(timeout=5)
 
@@ -356,7 +365,7 @@ def test_ticker_survives_baseexception_from_tick():
          patch("cron.jobs.record_ticker_heartbeat"):
         t = threading.Thread(target=prov.start, args=(stop,), kwargs={"interval": 0}, daemon=True)
         t.start()
-        time.sleep(0.2)
+        _wait_for(lambda: len(calls) >= 2)
         stop.set()
         t.join(timeout=5)
 
@@ -377,7 +386,7 @@ def test_ticker_records_heartbeat_each_iteration():
                side_effect=lambda success=False: beats.append(success)):
         t = threading.Thread(target=prov.start, args=(stop,), kwargs={"interval": 0}, daemon=True)
         t.start()
-        time.sleep(0.2)
+        _wait_for(lambda: any(beats[1:]))
         stop.set()
         t.join(timeout=5)
 
@@ -400,7 +409,7 @@ def test_failing_tick_records_liveness_but_not_success():
                side_effect=lambda success=False: beats.append(success)):
         t = threading.Thread(target=prov.start, args=(stop,), kwargs={"interval": 0}, daemon=True)
         t.start()
-        time.sleep(0.2)
+        _wait_for(lambda: len(beats) >= 2)
         stop.set()
         t.join(timeout=5)
 
