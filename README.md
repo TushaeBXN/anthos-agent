@@ -3,13 +3,13 @@
 [![Tests](https://github.com/TushaeBXN/anthos-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/tests.yml)
 [![Lint](https://github.com/TushaeBXN/anthos-agent/actions/workflows/lint.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/lint.yml)
 [![Typecheck](https://github.com/TushaeBXN/anthos-agent/actions/workflows/typecheck.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/typecheck.yml)
-[![License: Source Available](https://img.shields.io/badge/License-Source%20Available-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ![Anthos Agent TUI Preview](docs/design/anthos-agent-tui-preview.png)
 
 > *The gold terminal. `anthos --tui` with the `anthos-star` skin — showing the full tool palette and skill library on first launch.*
 
-**The self-improving AI agent built by [Brian Tushae Thomas](https://github.com/TushaeBXN).** Built on top of the open-source Anthos Agent framework (MIT licensed, by Anthos Intelligence), Anthos Agent features a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions.
+**The self-improving AI agent built by [Brian Tushae Thomas](https://github.com/TushaeBXN).** Built on top of the open-source Hermes Agent framework (MIT licensed, by Nous Research), Anthos Agent features a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions.
 
 Use any model you want — OpenRouter (200+ models), OpenAI, Anthropic, or your own endpoint. Switch with `anthos model` — no code changes, no lock-in.
 
@@ -188,7 +188,7 @@ This repo is maintained by [Anthos Intelligence Company](https://anthosintellige
 | **Internal naming** | All internal `hermes`-prefixed symbols renamed to `anthos` throughout Python, TypeScript, i18n, tests, and docs — 80 files, clean codebase |
 | **Operating principles** | "Called Before You Say I Can't" skill — Anthos Intelligence's core operating doctrine baked in as an always-available agent skill |
 | **Org-aware UI** | Skin engine wired to show Anthos Intelligence name and icon instead of upstream placeholder branding |
-| **License** | Updated to Anthos Intelligence Company LLC 2026 — Source Available with "Think in Streams" trademark protection |
+| **License** | MIT — open source. "Think in Streams" is a trademark of Anthos Intelligence Company LLC |
 | **Docs site** | GitHub Pages deployment updated; installer links and org references point to Anthos Intelligence |
 | **Mac install notes** | Rust prerequisite for Intel Macs and Python version guidance |
 | **AGENTS.md split** | Slim `AGENTS.md` (≤30K chars) for local small-context models + full `AGENTS-full.md` for large-context cloud models |
@@ -205,4 +205,4 @@ Anthos Agent is built and maintained by [Tushae Thomas](https://github.com/Tusha
 
 ## License
 
-Source Available — see [LICENSE](LICENSE) for details.
+MIT — see [LICENSE](LICENSE) for details. "Think in Streams" is a trademark of Anthos Intelligence Company LLC.
