@@ -1077,6 +1077,18 @@ def handle_function_call(
             if function_name in {"write_file", "patch"}:
                 return json.dumps({"error": "Edit approval denied: approval guard failed"}, ensure_ascii=False)
 
+        # RSI write boundary: block writes to core framework files before any
+        # tool executes. Runs after the ACP guard so it has the same status as
+        # a hard pre-execution gate, not a post-hoc audit log. Fail-open on
+        # import error so a path_guard bug never silently breaks other tools.
+        try:
+            from agent.path_guard import check_write_json as _pg_check
+            _pg_block = _pg_check(function_name, function_args)
+            if _pg_block is not None:
+                return _pg_block
+        except Exception as _pg_err:
+            logger.debug("path_guard check error (failing open): %s", _pg_err)
+
         # Notify the read-loop tracker when a non-read/search tool runs,
         # so the *consecutive* counter resets (reads after other work are fine).
         if function_name not in _READ_SEARCH_TOOLS:

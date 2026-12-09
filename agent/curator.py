@@ -62,22 +62,10 @@ DEFAULT_ARCHIVE_AFTER_DAYS = 90
 # Path whitelist — core files the curator fork can NEVER modify
 # ---------------------------------------------------------------------------
 
-# These are repo-relative path fragments. Any terminal or write_file tool call
-# whose target path contains one of these strings is flagged as a violation.
-# The check is defensive belt-and-suspenders: the curator prompt also states
-# this rule explicitly (hard rule 7). Path strings are lowercased before
-# comparison so the guard is case-insensitive on case-folding filesystems.
-CURATOR_IMMUTABLE_PATHS: frozenset = frozenset({
-    "agent/curator.py",
-    "tools/skill_usage.py",
-    "run_agent.py",
-    "model_tools.py",
-    "toolsets.py",
-    "anthos_constants.py",
-    "cli.py",
-    "anthos_cli/config.py",
-    "agent/memory_provider.py",
-})
+# Canonical set lives in agent/path_guard so it can be imported by both the
+# curator fork (here) and the main agent loop (model_tools). Keep the alias
+# so any existing code that references CURATOR_IMMUTABLE_PATHS still works.
+from agent.path_guard import IMMUTABLE_PATHS as CURATOR_IMMUTABLE_PATHS  # noqa: E402
 # Consolidation (the LLM umbrella-building fork) is OFF by default. The
 # deterministic inactivity prune (apply_automatic_transitions) still runs
 # whenever the curator is enabled; only the opinionated, aux-model-cost
