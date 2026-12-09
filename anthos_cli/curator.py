@@ -96,18 +96,19 @@ def _cmd_status(args) -> int:
             pinned.append(r["name"])
 
     print(f"\nagent-created skills: {len(rows)} total")
-    for state_name in ("active", "stale", "archived"):
+    for state_name in ("active", "probationary", "stale", "archived"):
         bucket = by_state.get(state_name, [])
-        print(f"  {state_name:10s} {len(bucket)}")
+        if bucket or state_name in ("active", "stale", "archived"):
+            print(f"  {state_name:10s} {len(bucket)}")
 
     if pinned:
         print(f"\npinned ({len(pinned)}): {', '.join(pinned)}")
 
     # Show top 5 least-recently-active skills. Views and edits are activity too:
     # curator should not report a skill as "never used" right after skill_view()
-    # or skill_manage() touched it.
+    # or skill_manage() touched it. Include probationary skills alongside active.
     active = sorted(
-        by_state.get("active", []),
+        by_state.get("active", []) + by_state.get("probationary", []),
         key=lambda r: r.get("last_activity_at") or r.get("created_at") or "",
     )[:5]
     if active:
@@ -129,7 +130,7 @@ def _cmd_status(args) -> int:
     # last_activity_at reflects recency. A skill touched 30 times a year
     # ago is high-frequency but stale; a skill touched once yesterday is
     # recent but low-frequency. Both can matter.
-    active_all = by_state.get("active", [])
+    active_all = by_state.get("active", []) + by_state.get("probationary", [])
     if active_all:
         most_active = sorted(
             active_all,
