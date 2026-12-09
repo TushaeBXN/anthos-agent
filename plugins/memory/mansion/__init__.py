@@ -15,6 +15,12 @@ Cross-room connections called *hallways* let the agent opt-in to bridging two
 rooms. Without a hallway, rooms are fully isolated — queries never cross
 room boundaries.
 
+Recall uses a hybrid BM25 + cosine strategy:
+  score = alpha * bm25_normalized + (1 - alpha) * cosine
+  alpha defaults to 0.3 (keyword-light, semantics-heavy).
+  BM25 is implemented via SQLite FTS5 (zero extra deps).
+  Falls back to pure cosine when FTS5 is unavailable or query is empty.
+
 Storage:    SQLite at {anthos_home}/memory/mansion.db
 Embeddings: nomic-embed-text via Ollama (http://localhost:11434).
             Degrades gracefully to keyword inclusion when Ollama is unavailable.
@@ -53,6 +59,9 @@ EMBED_MODEL = "nomic-embed-text"
 TOP_K = 5
 SIM_THRESHOLD = 0.35  # minimum cosine similarity to surface a memory
 
+BM25_DEFAULT_WEIGHT = 0.3  # alpha: BM25 fraction in hybrid score (0=pure cosine, 1=pure BM25)
+BM25_PRE_FILTER_K = 50     # FTS5 candidates fetched before cosine re-ranking
+
 # ---------------------------------------------------------------------------
 # Schema
 # ---------------------------------------------------------------------------
@@ -87,12 +96,41 @@ CREATE TABLE IF NOT EXISTS hallways (
     UNIQUE(from_room, to_room)
 );
 
+CREATE TABLE IF NOT EXISTS _mansion_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_mem_room_space
     ON memories(room_id, space);
 CREATE INDEX IF NOT EXISTS idx_hall_from
     ON hallways(from_room);
 CREATE INDEX IF NOT EXISTS idx_hall_to
     ON hallways(to_room);
+"""
+
+# FTS5 schema is applied separately so a missing FTS5 module degrades gracefully.
+_FTS5_SCHEMA = """
+CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(
+    content,
+    content=memories,
+    content_rowid=id
+);
+
+CREATE TRIGGER IF NOT EXISTS memories_ai AFTER INSERT ON memories BEGIN
+    INSERT INTO memories_fts(rowid, content) VALUES (new.id, new.content);
+END;
+
+CREATE TRIGGER IF NOT EXISTS memories_ad AFTER DELETE ON memories BEGIN
+    INSERT INTO memories_fts(memories_fts, rowid, content)
+        VALUES ('delete', old.id, old.content);
+END;
+
+CREATE TRIGGER IF NOT EXISTS memories_au AFTER UPDATE OF content ON memories BEGIN
+    INSERT INTO memories_fts(memories_fts, rowid, content)
+        VALUES ('delete', old.id, old.content);
+    INSERT INTO memories_fts(rowid, content) VALUES (new.id, new.content);
+END;
 """
 
 # ---------------------------------------------------------------------------
@@ -149,13 +187,15 @@ def _embed(text: str) -> Optional[List[float]]:
 
 
 class MansionMemory(MemoryProvider):
-    """Spatial memory with hard room isolation."""
+    """Spatial memory with hard room isolation and BM25+cosine hybrid recall."""
 
     def __init__(self) -> None:
         self._db_path: Optional[Path] = None
         self._session_id: str = ""
         self._current_room: Optional[str] = None
         self._prefetch_cache: str = ""
+        self._bm25_weight: float = BM25_DEFAULT_WEIGHT
+        self._fts5_available: bool = False
 
     # -- Identity ------------------------------------------------------------
 
@@ -171,6 +211,24 @@ class MansionMemory(MemoryProvider):
     def initialize(self, session_id: str, **kwargs) -> None:
         self._session_id = session_id
         anthos_home = kwargs.get("anthos_home", str(Path.home() / ".anthos"))
+
+        # Config knob: memory.mansion.bm25_weight (0.0–1.0, default 0.3)
+        self._bm25_weight = BM25_DEFAULT_WEIGHT
+        try:
+            import yaml  # pyyaml is a core anthos dep; safe to import
+            cfg_path = Path(anthos_home) / "config.yaml"
+            if cfg_path.exists():
+                full_cfg = yaml.safe_load(cfg_path.read_text()) or {}
+                w = (
+                    full_cfg.get("memory", {})
+                    .get("mansion", {})
+                    .get("bm25_weight")
+                )
+                if w is not None:
+                    self._bm25_weight = max(0.0, min(1.0, float(w)))
+        except Exception:
+            pass
+
         db_dir = Path(anthos_home) / "memory"
         db_dir.mkdir(parents=True, exist_ok=True)
         self._db_path = db_dir / "mansion.db"
@@ -512,6 +570,29 @@ class MansionMemory(MemoryProvider):
     def _bootstrap_db(self) -> None:
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
+            # Apply FTS5 schema; degrade gracefully if the SQLite build lacks it
+            try:
+                conn.executescript(_FTS5_SCHEMA)
+                self._fts5_available = True
+            except sqlite3.OperationalError as exc:
+                logger.debug("mansion: FTS5 unavailable (%s); falling back to pure cosine", exc)
+                self._fts5_available = False
+
+            if self._fts5_available:
+                # One-time migration: rebuild FTS5 index from pre-existing memories rows
+                migrated = conn.execute(
+                    "SELECT value FROM _mansion_meta WHERE key = 'fts5_migrated'"
+                ).fetchone()
+                if not migrated:
+                    try:
+                        conn.execute("INSERT INTO memories_fts(memories_fts) VALUES('rebuild')")
+                        conn.execute(
+                            "INSERT OR REPLACE INTO _mansion_meta (key, value) "
+                            "VALUES ('fts5_migrated', '1')"
+                        )
+                    except sqlite3.OperationalError as exc:
+                        logger.debug("mansion: FTS5 rebuild failed (%s); disabling BM25", exc)
+                        self._fts5_available = False
 
     def _ensure_room(self, room_id: str, display_name: str, description: str = "") -> None:
         with self._connect() as conn:
@@ -546,6 +627,37 @@ class MansionMemory(MemoryProvider):
         except Exception as exc:
             logger.debug("mansion prefetch error: %s", exc)
 
+    def _bm25_candidates(
+        self,
+        query: str,
+        *,
+        conn: sqlite3.Connection,
+        limit: int,
+    ) -> Dict[int, float]:
+        """Return {memory_id: normalized_bm25_score} for top BM25 candidates.
+
+        FTS5 bm25() is negative (lower = more relevant); we negate and normalize
+        to [0, 1] so the best match scores 1.0. Returns {} on failure or no hits.
+        """
+        fts_query = query.strip()
+        if not fts_query:
+            return {}
+        bm25_limit = max(limit * 10, BM25_PRE_FILTER_K)
+        try:
+            rows = conn.execute(
+                "SELECT rowid, bm25(memories_fts) FROM memories_fts "
+                "WHERE memories_fts MATCH ? ORDER BY bm25(memories_fts) LIMIT ?",
+                (fts_query, bm25_limit),
+            ).fetchall()
+        except sqlite3.OperationalError:
+            return {}
+        if not rows:
+            return {}
+        # Negate: FTS5 bm25 is negative; higher negated value = more relevant
+        raw = {row[0]: -row[1] for row in rows}
+        max_val = max(raw.values()) or 1.0
+        return {mid: v / max_val for mid, v in raw.items()}
+
     def _semantic_search(
         self,
         query: str,
@@ -555,7 +667,16 @@ class MansionMemory(MemoryProvider):
         drawer_tag: Optional[str] = None,
         limit: int = TOP_K,
     ) -> List[str]:
-        """Return a list of formatted memory strings, scoped to the target room."""
+        """Return formatted memory strings using BM25+cosine hybrid scoring.
+
+        Pipeline:
+          1. FTS5 BM25 pre-filter → top-N candidates (fast, keyword-based).
+          2. Fetch those candidates from memories, filtered by room + space.
+          3. Compute cosine similarity for each candidate (semantic).
+          4. Combine: score = alpha*bm25 + (1-alpha)*cosine, sort, truncate.
+
+        Falls back to pure cosine when FTS5 is unavailable or query is empty.
+        """
         if not self._db_path:
             return []
         target_room = room_id or self._current_room
@@ -580,42 +701,80 @@ class MansionMemory(MemoryProvider):
                 if r[0] not in search_rooms:
                     search_rooms.append(r[0])
 
-            candidates = []
-            for rid in search_rooms:
-                params: list = [rid] + list(spaces)
+            room_ph = ",".join("?" * len(search_rooms))
+
+            # -- BM25 pre-filter -------------------------------------------------
+            bm25_scores: Dict[int, float] = {}
+            if self._fts5_available and query.strip():
+                bm25_scores = self._bm25_candidates(query, conn=conn, limit=limit)
+
+            # -- Candidate fetch -------------------------------------------------
+            if bm25_scores:
+                # Narrow fetch to BM25 hits that also match room + space filter
+                id_ph = ",".join("?" * len(bm25_scores))
+                params: list = list(bm25_scores.keys()) + search_rooms + list(spaces)
+                sql = (
+                    f"SELECT id, content, embedding, space, drawer_tag, room_id "
+                    f"FROM memories "
+                    f"WHERE id IN ({id_ph}) "
+                    f"AND room_id IN ({room_ph}) "
+                    f"AND space IN ({space_ph})"
+                )
                 if drawer_tag:
-                    rows = conn.execute(
-                        f"SELECT id, content, embedding, space, drawer_tag "
-                        f"FROM memories "
-                        f"WHERE room_id = ? AND space IN ({space_ph}) AND drawer_tag = ?",
-                        params + [drawer_tag],
-                    ).fetchall()
-                else:
-                    rows = conn.execute(
-                        f"SELECT id, content, embedding, space, drawer_tag "
-                        f"FROM memories "
-                        f"WHERE room_id = ? AND space IN ({space_ph})",
-                        params,
-                    ).fetchall()
-                for row in rows:
-                    candidates.append((rid, row[0], row[1], row[2], row[3], row[4]))
+                    sql += " AND drawer_tag = ?"
+                    params.append(drawer_tag)
+                candidates = conn.execute(sql, params).fetchall()
+            else:
+                # Pure cosine path: fetch all matching memories from all search rooms
+                all_rows: list = []
+                for rid in search_rooms:
+                    row_params: list = [rid] + list(spaces)
+                    if drawer_tag:
+                        rows = conn.execute(
+                            f"SELECT id, content, embedding, space, drawer_tag, room_id "
+                            f"FROM memories "
+                            f"WHERE room_id = ? AND space IN ({space_ph}) AND drawer_tag = ?",
+                            row_params + [drawer_tag],
+                        ).fetchall()
+                    else:
+                        rows = conn.execute(
+                            f"SELECT id, content, embedding, space, drawer_tag, room_id "
+                            f"FROM memories "
+                            f"WHERE room_id = ? AND space IN ({space_ph})",
+                            row_params,
+                        ).fetchall()
+                    all_rows.extend(rows)
+                candidates = all_rows
 
         if not candidates:
             return []
 
+        # -- Scoring -------------------------------------------------------------
         scored = []
-        for rid, mem_id, content, emb_json, space, dtag in candidates:
+        for mem_id, content, emb_json, space, dtag, rid in candidates:
+            # Cosine component
             if query_emb and emb_json:
                 try:
                     emb = json.loads(emb_json)
-                    sim = _cosine_sim(query_emb, emb)
+                    cosine = _cosine_sim(query_emb, emb)
                 except Exception:
-                    sim = 0.0
+                    cosine = 0.0
+            elif not query_emb:
+                # Ollama unavailable: neutral score so all BM25 hits surface
+                cosine = 0.5
             else:
-                # Embeddings unavailable: include everything (keyword fallback)
-                sim = 0.5
-            if sim >= SIM_THRESHOLD or not query_emb:
-                scored.append((sim, rid, mem_id, content, space, dtag))
+                cosine = 0.0
+
+            bm25 = bm25_scores.get(mem_id, 0.0)
+
+            if bm25_scores:
+                score = self._bm25_weight * bm25 + (1.0 - self._bm25_weight) * cosine
+            else:
+                score = cosine
+
+            # Apply threshold only on pure-cosine path; BM25 candidates are pre-vetted
+            if bm25_scores or score >= SIM_THRESHOLD or not query_emb:
+                scored.append((score, rid, mem_id, content, space, dtag))
 
         scored.sort(reverse=True)
         scored = scored[:limit]
@@ -635,7 +794,7 @@ class MansionMemory(MemoryProvider):
             pass
 
         lines = []
-        for sim, rid, mem_id, content, space, dtag in scored:
+        for score, rid, mem_id, content, space, dtag in scored:
             tag_str = f"[{dtag}]" if dtag else ""
             hall_str = f" (hallway: {rid})" if rid != target_room else ""
             lines.append(f"[id:{mem_id}][{space}{tag_str}{hall_str}] {content}")
