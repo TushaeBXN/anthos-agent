@@ -43,7 +43,7 @@ dependencies = [
   # user picks that backend. Smaller `dependencies` = smaller blast
   # radius for the next supply-chain attack.
   "openai==2.24.0",
-  "certifi>=2024.2.2",
+  "certifi>=2026.10.18",  # GHSA-9phh-rqqh-2mv8: compromised emSign intermediate CA keys
   "python-dotenv==1.2.2",
   "fire==0.7.1",
   "httpx[socks]==0.28.1",
@@ -90,7 +90,7 @@ dependencies = [
   "tornado>=6.6",
   "cryptography>=50.0.0",
   "cbor2>=5.9.0",
-  "msgpack>=1.2.1",
+  "msgpack>=1.2.3",  # GHSA-58pw-rcmg-4hwm: unbounded memory leak in C extension
   "Pygments>=2.20.0",
   "pydantic-settings>=2.14.2",
   # Windows has no IANA tzdata shipped with the OS, so Python's ``zoneinfo``
