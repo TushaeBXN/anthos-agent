@@ -509,6 +509,87 @@ def _validate_file_path(file_path: str) -> Optional[str]:
     return None
 
 
+def _check_skill_write_boundary(name: str, action: str) -> Optional[str]:
+    """Allowlist + denylist gate for all skill_manage mutating actions.
+
+    1. Allowlist: the resolved skill directory must be within a configured
+       skills root (~/.anthos/skills/ or skills.external_dirs). Prevents
+       writes outside the skills tree even when _find_skill returns a path
+       via a symlink redirect.
+    2. Denylist (belt-and-suspenders): even inside skills/, rejects if the
+       resolved path contains a protected framework path fragment from
+       agent.path_guard.IMMUTABLE_PATHS. Catches the case where a symlink
+       inside skills/ points to a protected file.
+
+    Returns an error string to surface to the agent, or None when the
+    write is permitted. Fails open on unexpected exceptions so a guard
+    bug never silently breaks unrelated writes.
+    """
+    if action not in {"create", "edit", "patch", "delete", "write_file", "remove_file"}:
+        return None
+    try:
+        from agent.skill_utils import get_all_skills_dirs
+
+        # Resolve what the skill directory is (or will be on create).
+        existing = None
+        try:
+            existing = _find_skill(name)
+        except Exception:
+            pass
+        skill_path = existing["path"] if existing else SKILLS_DIR / name
+
+        try:
+            resolved = skill_path.resolve()
+        except OSError:
+            resolved = skill_path.absolute()
+
+        # 1. Allowlist — must be within a configured skills root.
+        try:
+            allowed_roots = [r.resolve() for r in get_all_skills_dirs()]
+        except Exception:
+            allowed_roots = [SKILLS_DIR.resolve()]
+
+        in_root = any(
+            _safe_is_relative_to(resolved, root) for root in allowed_roots
+        )
+        if not in_root:
+            roots_str = ", ".join(str(r) for r in allowed_roots)
+            return (
+                f"skill_manage: '{skill_path}' resolves to '{resolved}', which is "
+                f"outside the permitted skills roots ({roots_str}). "
+                "skill_manage only writes within configured skills directories."
+            )
+
+        # 2. Denylist — belt-and-suspenders: reject if the resolved path
+        # contains a protected framework fragment (symlink-escape check).
+        try:
+            from agent.path_guard import IMMUTABLE_PATHS
+            resolved_str = str(resolved).replace("\\", "/").lower()
+            for protected in IMMUTABLE_PATHS:
+                if protected in resolved_str:
+                    return (
+                        f"skill_manage: resolved path '{resolved}' contains "
+                        f"protected framework fragment '{protected}'. "
+                        "Writes to this location are not permitted."
+                    )
+        except Exception:
+            pass
+
+        return None
+    except Exception as exc:
+        logger.debug("_check_skill_write_boundary error (failing open): %s", exc)
+        return None
+
+
+def _safe_is_relative_to(path: Path, root: Path) -> bool:
+    """Return True when *path* is at or below *root* (Python 3.9-compatible)."""
+    try:
+        path.relative_to(root)
+        return True
+    except (ValueError, TypeError):
+        return False
+
+
 def _resolve_skill_target(skill_dir: Path, file_path: str) -> Tuple[Optional[Path], Optional[str]]:
     """Resolve a supporting-file path and ensure it stays within the skill directory."""
     from tools.path_security import validate_within_dir
@@ -1028,6 +1109,11 @@ def skill_manage(
     )
     if gate_result is not None:
         return gate_result
+
+    # Path boundary gate: allowlist the skills root, denylist framework files.
+    boundary_error = _check_skill_write_boundary(name, action)
+    if boundary_error is not None:
+        return tool_error(boundary_error, success=False)
 
     if action == "create":
         if not content:
