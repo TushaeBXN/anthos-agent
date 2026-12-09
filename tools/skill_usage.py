@@ -470,6 +470,9 @@ def _empty_record() -> Dict[str, Any]:
         "last_viewed_at": None,
         "patch_count": 0,
         "last_patched_at": None,
+        "success_count": 0,
+        "fail_count": 0,
+        "last_outcome_at": None,
         "created_at": _now_iso(),
         "state": STATE_ACTIVE,
         "pinned": False,
@@ -609,6 +612,28 @@ def bump_use(skill_name: str) -> None:
     def _apply(rec: Dict[str, Any]) -> None:
         rec["use_count"] = int(rec.get("use_count") or 0) + 1
         rec["last_used_at"] = _now_iso()
+    _mutate(skill_name, _apply)
+    # Notify per-turn tracker so turn_finalizer can record an outcome later.
+    try:
+        from agent.skill_eval import notify_skill_used
+        notify_skill_used(skill_name)
+    except Exception:
+        pass
+
+
+def record_outcome(skill_name: str, success: bool) -> None:
+    """Record a turn outcome (success/failure) for *skill_name*.
+
+    Called by agent.skill_eval.record_outcomes at the end of each turn.
+    Increments success_count or fail_count on the skill's usage record.
+    Operates on all skills regardless of provenance (same as bump_use).
+    """
+    def _apply(rec: Dict[str, Any]) -> None:
+        if success:
+            rec["success_count"] = int(rec.get("success_count") or 0) + 1
+        else:
+            rec["fail_count"] = int(rec.get("fail_count") or 0) + 1
+        rec["last_outcome_at"] = _now_iso()
     _mutate(skill_name, _apply)
 
 

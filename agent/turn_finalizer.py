@@ -27,6 +27,24 @@ import os
 from agent.codex_responses_adapter import _summarize_user_message_for_log
 
 
+def _is_successful_turn(interrupted: bool, failed: bool, turn_exit_reason: str) -> bool:
+    """Return True when this turn's outcome is worth crediting as a 'success'.
+
+    Infrastructure failures (network, Ollama context) are excluded so they
+    don't penalise unrelated skills. Only clear task-completion signals count.
+    """
+    if interrupted or failed:
+        return False
+    reason = turn_exit_reason or ""
+    # Clean text responses are the only success signal.
+    if reason.startswith("text_response"):
+        return True
+    # Partial-stream recovery still produced a response — count as success.
+    if reason == "partial_stream_recovery":
+        return True
+    return False
+
+
 def finalize_turn(
     agent,
     *,
@@ -49,6 +67,14 @@ def finalize_turn(
     loop). See module docstring.
     """
     from agent.conversation_loop import logger
+
+    # Activate per-turn skill tracker so bump_use calls during this
+    # finalization phase (rare) are still captured.
+    try:
+        from agent.skill_eval import activate_turn
+        activate_turn()
+    except Exception:
+        pass
 
     if final_response is None and (
         api_call_count >= agent.max_iterations
@@ -398,6 +424,18 @@ def finalize_turn(
 
     # Clear interrupt state after handling
     agent.clear_interrupt()
+
+    # Record per-turn skill outcome for the curator quality gate.
+    # Fail-open: a bug here must never surface to the user.
+    try:
+        from agent.skill_eval import get_turn_skills, record_outcomes, clear_turn
+        _turn_skills = get_turn_skills()
+        if _turn_skills:
+            _success = _is_successful_turn(interrupted, failed, _turn_exit_reason)
+            record_outcomes(_turn_skills, _success)
+        clear_turn()
+    except Exception:
+        pass
 
     # Clear stream callback so it doesn't leak into future calls
     agent._stream_callback = None

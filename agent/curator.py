@@ -198,7 +198,22 @@ def get_promotion_gate_config() -> Dict[str, Any]:
         max_days = int(gate.get("max_probationary_days", 7))
     except (TypeError, ValueError):
         max_days = 7
-    return {"min_uses": min_uses, "max_probationary_days": max_days}
+    try:
+        min_success_rate = float(gate.get("min_success_rate", 0.0))
+        min_success_rate = max(0.0, min(1.0, min_success_rate))
+    except (TypeError, ValueError):
+        min_success_rate = 0.0
+    try:
+        min_outcome_samples = int(gate.get("min_outcome_samples", 1))
+        min_outcome_samples = max(1, min_outcome_samples)
+    except (TypeError, ValueError):
+        min_outcome_samples = 1
+    return {
+        "min_uses": min_uses,
+        "max_probationary_days": max_days,
+        "min_success_rate": min_success_rate,
+        "min_outcome_samples": min_outcome_samples,
+    }
 
 
 def get_prune_builtins() -> bool:
@@ -323,6 +338,8 @@ def apply_automatic_transitions(now: Optional[datetime] = None) -> Dict[str, int
     promo_min_uses = gate["min_uses"]
     promo_max_days = gate["max_probationary_days"]
     promo_deadline = now - timedelta(days=promo_max_days)
+    promo_min_rate = gate["min_success_rate"]
+    promo_min_samples = gate["min_outcome_samples"]
 
     for row in _u.agent_created_report():
         counts["checked"] += 1
@@ -331,15 +348,31 @@ def apply_automatic_transitions(now: Optional[datetime] = None) -> Dict[str, int
             continue
 
         # Probationary → active promotion gate.
-        # A new skill graduates when it hits min_uses OR when the max window
-        # expires (so an unused skill doesn't stay probationary forever).
+        # Frequency gate: use_count >= min_uses OR deadline passed.
+        # Quality gate (opt-in): success_rate >= min_success_rate once at
+        #   least min_outcome_samples outcomes have been recorded.
+        #   Deadline overrides the quality gate so an edge-case skill with no
+        #   outcomes never stays probationary forever.
         if row.get("state") == _u.STATE_PROBATIONARY:
             use_count = int(row.get("use_count") or 0)
             created = _parse_iso(row.get("created_at"))
             if created and created.tzinfo is None:
                 created = created.replace(tzinfo=timezone.utc)
             deadline_passed = created is not None and created <= promo_deadline
-            if promo_min_uses == 0 or use_count >= promo_min_uses or deadline_passed:
+
+            freq_ok = deadline_passed or promo_min_uses == 0 or use_count >= promo_min_uses
+
+            # Quality gate: only applied when enabled and enough outcomes exist.
+            quality_ok = True
+            if promo_min_rate > 0.0 and not deadline_passed:
+                s_count = int(row.get("success_count") or 0)
+                f_count = int(row.get("fail_count") or 0)
+                total = s_count + f_count
+                if total >= promo_min_samples:
+                    actual_rate = s_count / total
+                    quality_ok = actual_rate >= promo_min_rate
+
+            if freq_ok and quality_ok:
                 _u.confirm_probationary(name)
                 counts["promoted"] += 1
             # Either way, skip further lifecycle transitions this pass.

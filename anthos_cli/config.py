@@ -2074,10 +2074,19 @@ DEFAULT_CONFIG = {
         # New skills start as "probationary" and are skipped by the curator's
         # consolidation pass until they reach min_uses, OR until
         # max_probationary_days passes (at which point they transition to
-        # active regardless). Set min_uses to 0 to disable the gate.
+        # active regardless). Set min_uses to 0 to disable the frequency gate.
+        #
+        # Quality gate (opt-in): set min_success_rate > 0 to require a minimum
+        # success rate before promotion. success_rate = (turns where skill was
+        # active and completed cleanly) / total recorded outcomes. The gate is
+        # only applied once min_outcome_samples outcomes have been recorded; the
+        # deadline always overrides the quality gate so a skill never stays
+        # probationary indefinitely due to inconclusive outcome data.
         "promotion_gate": {
             "min_uses": 3,
             "max_probationary_days": 7,
+            "min_success_rate": 0.0,
+            "min_outcome_samples": 1,
         },
     },
 
