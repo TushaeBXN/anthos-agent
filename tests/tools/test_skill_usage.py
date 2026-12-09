@@ -540,8 +540,9 @@ def test_agent_created_report_includes_marked_skills_with_defaults(skills_home):
     assert "a" in by_name and "b" in by_name
     assert by_name["a"]["view_count"] == 1
     # b has only the provenance marker — activity fields still default.
+    # New agent-created skills start as probationary (promotion gate).
     assert by_name["b"]["view_count"] == 0
-    assert by_name["b"]["state"] == "active"
+    assert by_name["b"]["state"] == "probationary"
 
 
 def test_manual_skill_with_usage_is_not_curator_managed(skills_home):

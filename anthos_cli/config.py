@@ -2070,6 +2070,15 @@ DEFAULT_CONFIG = {
             "enabled": True,
             "keep": 5,  # retain last N regular snapshots
         },
+        # Statistical promotion gate for newly agent-created skills.
+        # New skills start as "probationary" and are skipped by the curator's
+        # consolidation pass until they reach min_uses, OR until
+        # max_probationary_days passes (at which point they transition to
+        # active regardless). Set min_uses to 0 to disable the gate.
+        "promotion_gate": {
+            "min_uses": 3,
+            "max_probationary_days": 7,
+        },
     },
 
     # Honcho AI-native memory -- reads ~/.honcho/config.json as single source of truth.

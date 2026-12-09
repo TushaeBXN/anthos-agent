@@ -53,7 +53,11 @@ except ImportError:  # pragma: no cover - platform-specific fallback
 STATE_ACTIVE = "active"
 STATE_STALE = "stale"
 STATE_ARCHIVED = "archived"
-_VALID_STATES = {STATE_ACTIVE, STATE_STALE, STATE_ARCHIVED}
+# Skills created by the agent start probationary. The curator skips them
+# during consolidation until they earn enough uses (promotion_gate.min_uses)
+# or the probationary window expires (promotion_gate.max_probationary_days).
+STATE_PROBATIONARY = "probationary"
+_VALID_STATES = {STATE_ACTIVE, STATE_STALE, STATE_ARCHIVED, STATE_PROBATIONARY}
 
 # Load-bearing bundled built-ins the curator must NEVER archive or consolidate,
 # regardless of ``curator.prune_builtins``, pin state, or LLM judgment. These
@@ -624,9 +628,26 @@ def mark_agent_created(skill_name: str) -> None:
 
     Viewing or invoking a manually authored skill may still create telemetry,
     but only this explicit marker makes it eligible for automatic curation.
+    New agent-created skills start as STATE_PROBATIONARY so the curator skips
+    consolidating them until they've had a chance to be used.
     """
     def _apply(rec: Dict[str, Any]) -> None:
         rec["created_by"] = "agent"
+        if rec.get("state") not in _VALID_STATES or rec.get("state") == STATE_ACTIVE:
+            rec["state"] = STATE_PROBATIONARY
+    _mutate(skill_name, _apply, require_curation_eligible=True)
+
+
+def confirm_probationary(skill_name: str) -> None:
+    """Promote a probationary skill to active once it has earned enough uses.
+
+    Called by curator.apply_automatic_transitions() when the promotion gate
+    threshold is met. No-op if the skill is not currently probationary.
+    """
+    def _apply(rec: Dict[str, Any]) -> None:
+        if rec.get("state") == STATE_PROBATIONARY:
+            rec["state"] = STATE_ACTIVE
+            rec["promoted_at"] = _now_iso()
     _mutate(skill_name, _apply, require_curation_eligible=True)
 
 

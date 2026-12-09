@@ -57,6 +57,27 @@ DEFAULT_INTERVAL_HOURS = 24 * 7  # 7 days
 DEFAULT_MIN_IDLE_HOURS = 2
 DEFAULT_STALE_AFTER_DAYS = 30
 DEFAULT_ARCHIVE_AFTER_DAYS = 90
+
+# ---------------------------------------------------------------------------
+# Path whitelist — core files the curator fork can NEVER modify
+# ---------------------------------------------------------------------------
+
+# These are repo-relative path fragments. Any terminal or write_file tool call
+# whose target path contains one of these strings is flagged as a violation.
+# The check is defensive belt-and-suspenders: the curator prompt also states
+# this rule explicitly (hard rule 7). Path strings are lowercased before
+# comparison so the guard is case-insensitive on case-folding filesystems.
+CURATOR_IMMUTABLE_PATHS: frozenset = frozenset({
+    "agent/curator.py",
+    "tools/skill_usage.py",
+    "run_agent.py",
+    "model_tools.py",
+    "toolsets.py",
+    "anthos_constants.py",
+    "cli.py",
+    "anthos_cli/config.py",
+    "agent/memory_provider.py",
+})
 # Consolidation (the LLM umbrella-building fork) is OFF by default. The
 # deterministic inactivity prune (apply_automatic_transitions) still runs
 # whenever the curator is enabled; only the opinionated, aux-model-cost
@@ -173,6 +194,23 @@ def get_archive_after_days() -> int:
         return int(cfg.get("archive_after_days", DEFAULT_ARCHIVE_AFTER_DAYS))
     except (TypeError, ValueError):
         return DEFAULT_ARCHIVE_AFTER_DAYS
+
+
+def get_promotion_gate_config() -> Dict[str, Any]:
+    """Return promotion_gate config with defaults."""
+    cfg = _load_config()
+    gate = cfg.get("promotion_gate") or {}
+    if not isinstance(gate, dict):
+        gate = {}
+    try:
+        min_uses = int(gate.get("min_uses", 3))
+    except (TypeError, ValueError):
+        min_uses = 3
+    try:
+        max_days = int(gate.get("max_probationary_days", 7))
+    except (TypeError, ValueError):
+        max_days = 7
+    return {"min_uses": min_uses, "max_probationary_days": max_days}
 
 
 def get_prune_builtins() -> bool:
@@ -292,12 +330,31 @@ def apply_automatic_transitions(now: Optional[datetime] = None) -> Dict[str, int
     stale_cutoff = now - timedelta(days=get_stale_after_days())
     archive_cutoff = now - timedelta(days=get_archive_after_days())
 
-    counts = {"marked_stale": 0, "archived": 0, "reactivated": 0, "checked": 0, "seeded": 0}
+    counts = {"marked_stale": 0, "archived": 0, "reactivated": 0, "checked": 0, "seeded": 0, "promoted": 0}
+    gate = get_promotion_gate_config()
+    promo_min_uses = gate["min_uses"]
+    promo_max_days = gate["max_probationary_days"]
+    promo_deadline = now - timedelta(days=promo_max_days)
 
     for row in _u.agent_created_report():
         counts["checked"] += 1
         name = row["name"]
         if row.get("pinned"):
+            continue
+
+        # Probationary → active promotion gate.
+        # A new skill graduates when it hits min_uses OR when the max window
+        # expires (so an unused skill doesn't stay probationary forever).
+        if row.get("state") == _u.STATE_PROBATIONARY:
+            use_count = int(row.get("use_count") or 0)
+            created = _parse_iso(row.get("created_at"))
+            if created and created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            deadline_passed = created is not None and created <= promo_deadline
+            if promo_min_uses == 0 or use_count >= promo_min_uses or deadline_passed:
+                _u.confirm_probationary(name)
+                counts["promoted"] += 1
+            # Either way, skip further lifecycle transitions this pass.
             continue
 
         # First sight of a curation-eligible skill with no persisted record
@@ -388,6 +445,16 @@ CURATOR_REVIEW_PROMPT = (
     "back load-bearing UX (slash-command entry points referenced in docs and "
     "tips) and are filtered out of the candidate list below — never resurrect "
     "one as an archive or absorb target.\n"
+    "3c. DO NOT consolidate, archive, or modify skills shown as "
+    "state=probationary. These are newly created skills that have not yet "
+    "been validated through use. Leave them alone — the promotion gate will "
+    "advance them to 'active' once they earn enough usage.\n"
+    "7. NEVER write to, patch, or reference any of the following core "
+    "framework files in any tool call (terminal, write_file, edit_file, "
+    "skill_manage): agent/curator.py, tools/skill_usage.py, run_agent.py, "
+    "model_tools.py, toolsets.py, anthos_constants.py, cli.py, "
+    "anthos_cli/config.py, agent/memory_provider.py. These are immutable "
+    "from within a curator pass. Violations are logged and flagged.\n"
     "4. DO NOT use usage counters as a reason to skip consolidation. The "
     "counters are new and often mostly zero. Judge overlap on CONTENT, "
     "not on use_count. 'use=0' is not evidence a skill is valuable; it's "
@@ -546,6 +613,52 @@ def _needle_in_path_component(needle: str, path: str) -> bool:
         if stem.replace("-", "_") == norm_needle:
             return True
     return False
+
+
+def _check_path_guard(tool_calls: List[Dict[str, Any]]) -> List[str]:
+    """Return a list of immutable-path violations found in this run's tool calls.
+
+    Scans every terminal and write_file/skill_manage call for arguments that
+    reference a path in CURATOR_IMMUTABLE_PATHS. Returns violation strings
+    suitable for logging and the run report. Empty list when clean.
+    """
+    violations: List[str] = []
+    write_tools = {"terminal", "write_file", "edit_file"}
+    for tc in tool_calls or []:
+        if not isinstance(tc, dict):
+            continue
+        name = tc.get("name", "")
+        raw = tc.get("arguments") or ""
+        args: Dict[str, Any] = {}
+        if isinstance(raw, dict):
+            args = raw
+        elif isinstance(raw, str):
+            try:
+                args = json.loads(raw)
+            except Exception:
+                args = {"_raw": raw}
+
+        if name not in write_tools:
+            continue
+
+        # Collect all string values to scan
+        candidates: List[str] = []
+        for key in ("command", "path", "file_path", "_raw"):
+            v = args.get(key)
+            if isinstance(v, str):
+                candidates.append(v)
+
+        for candidate in candidates:
+            lower = candidate.lower().replace("\\", "/")
+            for protected in CURATOR_IMMUTABLE_PATHS:
+                if protected in lower:
+                    violations.append(
+                        f"tool={name} referenced immutable path '{protected}' "
+                        f"in: {candidate[:120]}"
+                    )
+                    break
+
+    return violations
 
 
 def _classify_removed_skills(
@@ -1156,6 +1269,15 @@ def _write_run_report(
             "error": str(e),
         }
 
+    # Path guard: scan this run's tool calls for immutable-path violations.
+    path_violations = _check_path_guard(llm_meta.get("tool_calls", []) or [])
+    if path_violations:
+        logger.warning(
+            "curator: PATH GUARD — %d immutable-path violation(s) detected:\n%s",
+            len(path_violations),
+            "\n".join(f"  • {v}" for v in path_violations),
+        )
+
     payload = {
         "started_at": started_at.isoformat(),
         "duration_seconds": round(elapsed_seconds, 2),
@@ -1186,6 +1308,7 @@ def _write_run_report(
         "llm_summary": llm_meta.get("summary", ""),
         "llm_error": llm_meta.get("error"),
         "tool_calls": llm_meta.get("tool_calls", []),
+        "path_guard_violations": path_violations,
     }
 
     # run.json — machine-readable, full fidelity
@@ -1240,10 +1363,19 @@ def _render_report_markdown(p: Dict[str, Any]) -> str:
     if error:
         lines.append(f"> ⚠ LLM pass error: `{error}`\n")
 
+    path_violations = p.get("path_guard_violations") or []
+    if path_violations:
+        lines.append(f"> 🚨 **Path guard violations ({len(path_violations)})** — "
+                     "the curator attempted to touch immutable core files:\n")
+        for v in path_violations:
+            lines.append(f"> - `{v}`")
+        lines.append("")
+
     # Auto-transitions (pure, no LLM)
     auto = p.get("auto_transitions") or {}
     lines.append("## Auto-transitions (pure, no LLM)\n")
     lines.append(f"- checked: {auto.get('checked', 0)}")
+    lines.append(f"- promoted from probationary: {auto.get('promoted', 0)}")
     lines.append(f"- marked stale: {auto.get('marked_stale', 0)}")
     lines.append(f"- archived (no LLM, pure time-based staleness): {auto.get('archived', 0)}")
     lines.append(f"- reactivated: {auto.get('reactivated', 0)}")
