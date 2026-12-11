@@ -243,6 +243,17 @@ export const $currentFastMode = atom(storedBoolean(COMPOSER_FAST_KEY, false))
 // Effective approval-bypass state mirrored from the gateway (session.info).
 // Persistence lives in the backend config (approvals.mode), so this is a plain
 // reflection of the truth the gateway reports rather than its own store.
+export interface AnthosTelemetryState {
+  privacy_vault_enabled?: boolean
+  total_redacted?: number
+  recovery_nudges?: number
+  routing_mode?: string
+  tool_budget_active?: boolean
+  tools_sent?: number
+  tools_total?: number
+}
+
+export const $anthosTelemetry = atom<AnthosTelemetryState | null>(null)
 export const $yoloActive = atom(false)
 export const $currentCwd = atom(getRememberedWorkspaceCwd())
 export const $currentBranch = atom('')
@@ -306,6 +317,8 @@ export const setCurrentFastMode = (next: Updater<boolean>) => {
   persistBoolean(COMPOSER_FAST_KEY, $currentFastMode.get())
 }
 
+export const setAnthosTelemetry = (next: Updater<AnthosTelemetryState | null>) =>
+  updateAtom($anthosTelemetry, next)
 export const setYoloActive = (next: Updater<boolean>) => updateAtom($yoloActive, next)
 
 export const setCurrentCwd = (next: Updater<string>) => {

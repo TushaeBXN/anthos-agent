@@ -833,6 +833,19 @@ class AIAgent:
                 logger.debug("notice_callback error in _emit_notice", exc_info=True)
 
     def _emit_notice_clear(self, key: str) -> None:
+        """Clear a key-matched notice via ``notice_clear_callback``."""
+        if self.notice_clear_callback:
+            try:
+                self.notice_clear_callback(key)
+            except Exception:
+                logger.debug("notice_clear_callback error in _emit_notice_clear", exc_info=True)
+
+    def get_anthos_telemetry(self) -> Dict[str, Any]:
+        """Return current Anthos core runtime telemetry (vault, recovery, routing)."""
+        telemetry = getattr(self, "_anthos_telemetry", None)
+        if telemetry is not None:
+            return telemetry.to_dict()
+        return {}
         """Clear a previously-fired sticky notice by ``key`` (e.g. on recovery)."""
         if self.notice_clear_callback:
             try:

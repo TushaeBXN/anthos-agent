@@ -1599,6 +1599,12 @@ export interface PlatformStatus {
 
 export interface StatusResponse {
   active_sessions: number;
+  anthos_core?: {
+    guardrails?: boolean;
+    local_serve_port?: number;
+    privacy_vault?: boolean;
+    recovery_gate?: boolean;
+  };
   /** Phase 7: ``true`` when the dashboard's OAuth gate is engaged
    * (public bind, no ``--insecure``). Read alongside ``auth_providers``
    * to render a "gated / loopback" badge. */

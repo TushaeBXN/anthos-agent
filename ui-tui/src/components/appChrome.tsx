@@ -15,7 +15,7 @@ import { buildSubagentTree, treeTotals, widthByDepth } from '../lib/subagentTree
 import { fmtK } from '../lib/text.js'
 import { useScrollbarSnapshot, useViewportSnapshot } from '../lib/viewportStore.js'
 import type { Theme } from '../theme.js'
-import type { Msg, Usage } from '../types.js'
+import type { AnthosTelemetry, Msg, Usage } from '../types.js'
 
 const FACE_TICK_MS = 2500
 const HEART_COLORS = ['#ff5fa2', '#ff4d6d']
@@ -402,7 +402,40 @@ export function GoodVibesHeart({ tick, t }: { tick: number; t: Theme }) {
   return <Text color={color}>♥</Text>
 }
 
+export function formatAnthosBadge(anthos?: AnthosTelemetry | null): string {
+  if (!anthos) {
+    return ''
+  }
+
+  const parts: string[] = []
+
+  if (anthos.routing_mode === 'local') {
+    parts.push('local')
+  } else if (anthos.routing_mode === 'hybrid-escalated') {
+    parts.push('hybrid↗')
+  }
+
+  const redacted = typeof anthos.total_redacted === 'number' ? anthos.total_redacted : 0
+
+  if (anthos.privacy_vault_enabled || redacted > 0) {
+    parts.push(redacted > 0 ? `vault:${redacted}` : 'vault:on')
+  }
+
+  const retries = typeof anthos.recovery_nudges === 'number' ? anthos.recovery_nudges : 0
+
+  if (retries > 0) {
+    parts.push(`retry:${retries}`)
+  }
+
+  if (anthos.tool_budget_active && typeof anthos.tools_total === 'number' && anthos.tools_total > 0) {
+    parts.push(`tools:${anthos.tools_sent ?? anthos.tools_total}/${anthos.tools_total}`)
+  }
+
+  return parts.length > 0 ? `⚕ ${parts.join(' ')}` : ''
+}
+
 export function StatusRule({
+  anthos,
   cwdLabel,
   cols,
   busy,
@@ -501,6 +534,7 @@ export function StatusRule({
     typeof usage.dev_credits_spent_micros === 'number'
       ? `Δ ${(usage.dev_credits_spent_micros / 10000).toFixed(1)}¢`
       : ''
+  const anthosText = formatAnthosBadge(anthos)
 
   const showBar = !!bar && fits(SEP + stringWidth(`[${bar}] ${pct != null ? `${pct}%` : ''}`))
   const showDuration = segs.duration && !!sessionStartedAt && fits(SEP + MAX_DURATION_WIDTH)
@@ -512,6 +546,7 @@ export function StatusRule({
   const showVoice = segs.voice && !!voiceLabel && fits(SEP + stringWidth(voiceLabel))
   const showSessionCount = !!sessionCountText && fits(SEP + stringWidth(sessionCountText))
   const showBg = segs.bg && bgCount > 0 && fits(SEP + stringWidth(`${bgCount} bg`))
+  const showAnthos = !!anthosText && fits(SEP + stringWidth(anthosText))
   const showCostSeg = segs.cost && showCost && !!costText && fits(SEP + stringWidth(costText))
   // No segs flag / no showCost coupling — it's a server-gated dev readout, lowest priority,
   // so it consumes tail budget LAST and drops first on a narrow terminal.
@@ -617,6 +652,12 @@ export function StatusRule({
           <Text color={t.color.muted} wrap="truncate-end">
             {' │ '}
             {bgCount} bg
+          </Text>
+        ) : null}
+        {showAnthos ? (
+          <Text color={t.color.accent} wrap="truncate-end">
+            {' │ '}
+            {anthosText}
           </Text>
         ) : null}
         {showCostSeg ? (
@@ -750,6 +791,7 @@ export function TranscriptScrollbar({ scrollRef, t }: TranscriptScrollbarProps) 
 }
 
 interface StatusRuleProps {
+  anthos?: AnthosTelemetry | null
   bgCount: number
   lastTurnEndedAt?: null | number
   liveSessionCount: number

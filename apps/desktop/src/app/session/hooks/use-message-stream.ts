@@ -36,6 +36,8 @@ import { notify } from '@/store/notifications'
 import { requestDesktopOnboarding } from '@/store/onboarding'
 import { clearAllPrompts, setApprovalRequest, setSecretRequest, setSudoRequest } from '@/store/prompts'
 import {
+  type AnthosTelemetryState,
+  setAnthosTelemetry,
   setCurrentBranch,
   setCurrentCwd,
   setCurrentFastMode,
@@ -770,6 +772,10 @@ export function useMessageStream({
 
           if (typeof payload?.yolo === 'boolean') {
             setYoloActive(payload.yolo)
+          }
+
+          if (payload?.anthos && typeof payload.anthos === 'object') {
+            setAnthosTelemetry(payload.anthos as AnthosTelemetryState)
           }
         }
 

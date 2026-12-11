@@ -206,6 +206,23 @@ def _apply_tool_request_middleware_for_agent(
     effective_task_id: str,
     tool_call_id: str,
 ) -> tuple[dict, list[dict[str, Any]]]:
+    _vault = getattr(agent, "_anthos_vault", None)
+    if _vault is not None and getattr(_vault, "enabled", False):
+        try:
+            function_args = _vault.restore_tool_args(function_args)
+        except Exception:
+            pass
+
+    _telemetry = getattr(agent, "_anthos_telemetry", None)
+    if _telemetry is not None:
+        try:
+            from anthos_core.policy import classify_tool_call
+
+            _assessment = classify_tool_call(function_name, function_args)
+            _telemetry.record_capability(_assessment.tier)
+        except Exception:
+            pass
+
     try:
         from anthos_cli.middleware import apply_tool_request_middleware
 

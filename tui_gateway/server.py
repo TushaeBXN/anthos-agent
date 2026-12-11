@@ -2745,6 +2745,7 @@ def _session_info(agent, session: dict | None = None) -> dict:
         "update_command": "",
         "usage": _get_usage(agent),
         "profile_name": _current_profile_name(),
+        "anthos": agent.get_anthos_telemetry() if hasattr(agent, "get_anthos_telemetry") else {},
     }
     try:
         from anthos_cli import __version__, __release_date__

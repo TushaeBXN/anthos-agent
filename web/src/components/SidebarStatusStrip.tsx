@@ -43,6 +43,21 @@ export function SidebarStatusStrip({ status }: SidebarStatusStripProps) {
             {status.active_sessions}
           </span>
         </p>
+
+        {status.anthos_core ? (
+          <p className="break-words text-text-tertiary">
+            <span>⚕ Core</span>{" "}
+            <span className="text-success">
+              {[
+                status.anthos_core.guardrails ? "guardrails" : null,
+                status.anthos_core.privacy_vault ? "vault" : null,
+                status.anthos_core.recovery_gate ? "recovery" : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </p>
+        ) : null}
       </div>
     </Link>
   );

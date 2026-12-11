@@ -147,7 +147,18 @@ export interface McpServerStatus {
   transport: string
 }
 
+export interface AnthosTelemetry {
+  privacy_vault_enabled?: boolean
+  total_redacted?: number
+  recovery_nudges?: number
+  routing_mode?: string
+  tool_budget_active?: boolean
+  tools_sent?: number
+  tools_total?: number
+}
+
 export interface SessionInfo {
+  anthos?: AnthosTelemetry
   cwd?: string
   fast?: boolean
   lazy?: boolean

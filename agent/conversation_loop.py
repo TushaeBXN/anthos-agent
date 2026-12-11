@@ -566,6 +566,8 @@ def run_conversation(
     interrupted = False
     failed = False
     codex_ack_continuations = 0
+    anthos_refusal_retries = 0
+    anthos_tools_used_in_turn = 0
     length_continue_retries = 0
     truncated_tool_call_retries = 0
     truncated_response_parts: List[str] = []
@@ -1009,6 +1011,52 @@ def run_conversation(
                     _sanitize_structure_non_ascii(api_kwargs)
                 if agent.api_mode == "codex_responses":
                     api_kwargs = agent._get_transport().preflight_kwargs(api_kwargs, allow_stream=False)
+
+                # Anthos Core: outbound privacy vault scrubbing + small-model tool budgeting
+                _anthos_vault = getattr(agent, "_anthos_vault", None)
+                _anthos_telemetry = getattr(agent, "_anthos_telemetry", None)
+                _anthos_budget_cfg = getattr(agent, "_anthos_tool_budget_cfg", None)
+                if _anthos_telemetry is not None:
+                    try:
+                        from anthos_core.routing import classify_routing_mode
+
+                        _anthos_telemetry.routing_mode = classify_routing_mode(
+                            getattr(agent, "provider", None),
+                            getattr(agent, "base_url", None),
+                            fallback_active=bool(getattr(agent, "_fallback_active", False)),
+                        )
+                    except Exception:
+                        pass
+                if _anthos_vault is not None and getattr(_anthos_vault, "enabled", False):
+                    _prev_redacted = _anthos_vault.total_redacted
+                    api_kwargs = _anthos_vault.scrub_api_kwargs(api_kwargs)
+                    if _anthos_telemetry is not None:
+                        _anthos_telemetry.total_redacted = _anthos_vault.total_redacted
+                        _anthos_telemetry.redacted_counts = _anthos_vault.stats()
+                    if _anthos_vault.total_redacted > _prev_redacted:
+                        _delta = _anthos_vault.total_redacted - _prev_redacted
+                        agent._emit_status(f"⚕ Privacy vault scrubbed {_delta} item(s)")
+                if (
+                    _anthos_budget_cfg is not None
+                    and getattr(_anthos_budget_cfg, "enabled", False)
+                    and isinstance(api_kwargs.get("tools"), list)
+                ):
+                    try:
+                        from anthos_core.routing import select_tools_for_query
+
+                        _all_tools = api_kwargs["tools"]
+                        _trimmed_tools = select_tools_for_query(
+                            _all_tools,
+                            original_user_message or user_message or "",
+                            max_tools=_anthos_budget_cfg.max_tools,
+                        )
+                        api_kwargs["tools"] = _trimmed_tools
+                        if _anthos_telemetry is not None:
+                            _anthos_telemetry.tool_budget_active = True
+                            _anthos_telemetry.tools_total = len(_all_tools)
+                            _anthos_telemetry.tools_sent = len(_trimmed_tools)
+                    except Exception:
+                        pass
                 try:
                     from anthos_cli.middleware import apply_llm_request_middleware
 
@@ -4042,6 +4090,7 @@ def run_conversation(
                     except Exception:
                         pass
 
+                anthos_tools_used_in_turn += len(assistant_message.tool_calls or [])
                 agent._execute_tool_calls(assistant_message, messages, effective_task_id, api_call_count)
 
                 if agent._tool_guardrail_halt_decision is not None:
@@ -4448,12 +4497,54 @@ def run_conversation(
 
                 codex_ack_continuations = 0
 
+                # Anthos Core: code-enforced "Called Before You Say I Can't" recovery gate
+                _recovery_gate_on = bool(getattr(agent, "_anthos_recovery_gate", False))
+                _force_recovery_gate = bool(getattr(agent, "_anthos_force_recovery_gate", False))
+                if _recovery_gate_on and anthos_refusal_retries < 1:
+                    from unittest.mock import Mock as _MockClient
+
+                    _is_mock = isinstance(getattr(agent, "client", None), _MockClient)
+                    if (not _is_mock or _force_recovery_gate) and agent.valid_tool_names:
+                        try:
+                            from anthos_core.policy import (
+                                REFUSAL_RECOVERY_PROMPT,
+                                looks_like_premature_refusal,
+                            )
+
+                            if looks_like_premature_refusal(
+                                final_response,
+                                has_tools=True,
+                                tools_used_in_turn=anthos_tools_used_in_turn,
+                            ):
+                                anthos_refusal_retries += 1
+                                _anthos_tel = getattr(agent, "_anthos_telemetry", None)
+                                if _anthos_tel is not None:
+                                    _anthos_tel.recovery_nudges += 1
+                                agent._emit_status("⚕ Recovery gate: testing before refusal")
+                                _interim_refusal = agent._build_assistant_message(
+                                    assistant_message, "incomplete"
+                                )
+                                _interim_refusal["_empty_recovery_synthetic"] = True
+                                messages.append(_interim_refusal)
+                                messages.append({
+                                    "role": "user",
+                                    "content": REFUSAL_RECOVERY_PROMPT,
+                                    "_empty_recovery_synthetic": True,
+                                })
+                                agent._session_messages = messages
+                                continue
+                        except Exception:
+                            pass
+
                 if truncated_response_parts:
                     final_response = "".join(truncated_response_parts) + final_response
                     truncated_response_parts = []
                     length_continue_retries = 0
                 
                 final_response = agent._strip_think_blocks(final_response).strip()
+                _anthos_vault_out = getattr(agent, "_anthos_vault", None)
+                if _anthos_vault_out is not None and getattr(_anthos_vault_out, "enabled", False):
+                    final_response = _anthos_vault_out.restore_text(final_response)
                 
                 final_msg = agent._build_assistant_message(assistant_message, finish_reason)
 

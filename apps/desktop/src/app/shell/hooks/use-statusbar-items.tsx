@@ -26,6 +26,7 @@ import { $desktopActionTasks } from '@/store/activity'
 import { $previewServerRestartStatus } from '@/store/preview'
 import {
   $activeSessionId,
+  $anthosTelemetry,
   $busy,
   $connection,
   $currentUsage,
@@ -86,6 +87,7 @@ export function useStatusbarItems({
   const { t } = useI18n()
   const copy = t.shell.statusbar
   const activeSessionId = useStore($activeSessionId)
+  const anthosTelemetry = useStore($anthosTelemetry)
   const terminalTakeover = useStore($terminalTakeover)
   const yoloActive = useStore($yoloActive)
   const busy = useStore($busy)
@@ -106,6 +108,26 @@ export function useStatusbarItems({
 
   const contextUsage = useMemo(() => usageContextLabel(currentUsage), [currentUsage])
   const contextBar = useMemo(() => contextBarLabel(currentUsage), [currentUsage])
+  const anthosCoreLabel = useMemo(() => {
+    if (!anthosTelemetry) return ''
+    const parts: string[] = []
+    if (anthosTelemetry.routing_mode === 'local') parts.push('local')
+    else if (anthosTelemetry.routing_mode === 'hybrid-escalated') parts.push('hybrid↗')
+    const redacted = typeof anthosTelemetry.total_redacted === 'number' ? anthosTelemetry.total_redacted : 0
+    if (anthosTelemetry.privacy_vault_enabled || redacted > 0) {
+      parts.push(redacted > 0 ? `vault:${redacted}` : 'vault:on')
+    }
+    const retries = typeof anthosTelemetry.recovery_nudges === 'number' ? anthosTelemetry.recovery_nudges : 0
+    if (retries > 0) parts.push(`retry:${retries}`)
+    if (
+      anthosTelemetry.tool_budget_active &&
+      typeof anthosTelemetry.tools_total === 'number' &&
+      anthosTelemetry.tools_total > 0
+    ) {
+      parts.push(`tools:${anthosTelemetry.tools_sent ?? anthosTelemetry.tools_total}/${anthosTelemetry.tools_total}`)
+    }
+    return parts.length > 0 ? `⚕ ${parts.join(' ')}` : ''
+  }, [anthosTelemetry])
 
   // Per-session approval bypass (same scope as the TUI's Shift+Tab). On a
   // new-chat draft (no runtime session yet) we arm locally; the session-create
@@ -400,6 +422,13 @@ export function useStatusbarItems({
         variant: 'text'
       },
       {
+        hidden: !anthosCoreLabel,
+        id: 'anthos-core',
+        label: anthosCoreLabel,
+        title: 'Anthos Core runtime telemetry (routing, privacy vault, recovery gate)',
+        variant: 'text'
+      },
+      {
         className: cn('px-1', yoloActive && 'bg-(--chrome-action-hover)'),
         hidden: !showYoloToggle,
         icon: yoloActive ? (
@@ -425,6 +454,7 @@ export function useStatusbarItems({
       ...(backendVersionItem ? [backendVersionItem] : [])
     ],
     [
+      anthosCoreLabel,
       busy,
       chatOpen,
       contextBar,

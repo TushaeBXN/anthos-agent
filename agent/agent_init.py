@@ -1131,6 +1131,41 @@ def init_agent(
         )
     except Exception as _tlg_err:
         _ra().logger.warning("Tool loop guardrail config ignored: %s", _tlg_err)
+
+    # Anthos core runtime extensions: privacy vault, refusal recovery gate,
+    # dynamic small-context tool budgeting, and telemetry.
+    try:
+        from anthos_core.routing import ToolBudgetConfig, classify_routing_mode
+        from anthos_core.telemetry import AnthosTelemetry
+        from anthos_core.vault import SessionPrivacyVault
+
+        _anthos_cfg = _agent_cfg.get("anthos") if isinstance(_agent_cfg.get("anthos"), dict) else {}
+        _vault_enabled = bool(_anthos_cfg.get("privacy_vault", False))
+        _recovery_enabled = bool(_anthos_cfg.get("recovery_gate", True))
+        _budget_enabled = bool(_anthos_cfg.get("dynamic_tool_budget", False))
+        _max_tools = int(_anthos_cfg.get("max_tools_per_turn", 12))
+
+        agent._anthos_vault = SessionPrivacyVault(enabled=_vault_enabled)
+        agent._anthos_recovery_gate = _recovery_enabled
+        agent._anthos_tool_budget_cfg = ToolBudgetConfig(
+            enabled=_budget_enabled,
+            max_tools=_max_tools,
+        )
+        agent._anthos_telemetry = AnthosTelemetry(
+            privacy_vault_enabled=_vault_enabled,
+            routing_mode=classify_routing_mode(
+                getattr(agent, "provider", None),
+                getattr(agent, "base_url", None),
+            ),
+            tool_budget_active=_budget_enabled,
+            tools_total=len(getattr(agent, "tools", None) or []),
+            tools_sent=len(getattr(agent, "tools", None) or []),
+        )
+    except Exception:
+        agent._anthos_vault = None
+        agent._anthos_recovery_gate = False
+        agent._anthos_tool_budget_cfg = None
+        agent._anthos_telemetry = None
     # Cache only the derived auxiliary compression context override that is
     # needed later by the startup feasibility check.  Avoid exposing a
     # broad pseudo-public config object on the agent instance.

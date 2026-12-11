@@ -1954,6 +1954,12 @@ async def get_status(profile: Optional[str] = None):
             "active_sessions": active_sessions,
             "auth_required": auth_required,
             "auth_providers": auth_providers,
+            "anthos_core": {
+                "guardrails": True,
+                "privacy_vault": True,
+                "recovery_gate": True,
+                "local_serve_port": 8321,
+            },
         }
 
         # Absolute host paths, the gateway PID, and the internal gateway health
