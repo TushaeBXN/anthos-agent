@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
 
-_DOCS_BASE = "https://anthos-agent.nousresearch.com/docs"
+_DOCS_BASE = "https://tushaebxn.github.io/anthos-agent/docs"
 
 
 def _model_config_dict(config: Dict[str, Any]) -> Dict[str, Any]:

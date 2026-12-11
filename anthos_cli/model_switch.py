@@ -69,19 +69,19 @@ def _bare_custom_provider_def(current_base_url: str) -> Optional[ProviderDef]:
 # ---------------------------------------------------------------------------
 
 _ANTHOS_MODEL_WARNING = (
-    "Nous Research Anthos 3 & 4 models are NOT agentic and are not designed "
+    "Nous Research Hermes 3 & 4 models are NOT agentic and are not designed "
     "for use with Anthos Agent. They lack the tool-calling capabilities "
     "required for agent workflows. Consider using an agentic model instead "
     "(Claude, GPT, Gemini, DeepSeek, etc.)."
 )
 
-# Match only the real Nous Research Anthos 3 / Anthos 4 chat families.
-# The previous substring check (`"anthos" in name.lower()`) false-positived on
+# Match only the real Nous Research Hermes 3 / Hermes 4 chat families.
+# The previous substring check (`"hermes" in name.lower()`) false-positived on
 # unrelated local Modelfiles like ``anthos-brain:qwen3-14b-ctx16k`` that just
 # happen to carry "anthos" in their tag but are fully tool-capable.
 #
 # Positive examples the regex must match:
-#   NousResearch/Anthos-3-Llama-3.1-70B, anthos-4-405b, openrouter/anthos3:70b
+#   NousResearch/Hermes-3-Llama-3.1-70B, hermes-4-405b, openrouter/hermes3:70b
 # Negative examples it must NOT match:
 #   anthos-brain:qwen3-14b-ctx16k, qwen3:14b, claude-opus-4-6
 _NOUS_ANTHOS_NON_AGENTIC_RE = re.compile(
@@ -91,7 +91,7 @@ _NOUS_ANTHOS_NON_AGENTIC_RE = re.compile(
 
 
 def is_nous_anthos_non_agentic(model_name: str) -> bool:
-    """Return True if *model_name* is a real Nous Anthos 3/4 chat model.
+    """Return True if *model_name* is a real Nous Hermes 3/4 chat model.
 
     Used to decide whether to surface the non-agentic warning at startup.
     Callers in :mod:`cli.py` and here should go through this single helper

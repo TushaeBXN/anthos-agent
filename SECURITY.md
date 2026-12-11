@@ -83,34 +83,29 @@ The `/v1/guardrails` endpoint reports which safety layers are active.
 
 ### 2.4 Guardrail Limitations
 
-The guardrail system uses keyword matching and regex patterns. It is
-a useful safety net, not a boundary. A motivated adversary can craft
-inputs that evade keyword filters. The guardrails catch cooperative-
-mode mistakes and casual misuse; they do not constitute containment
-against a determined attacker. Defense-in-depth through the Godhead
-Armor (§2.5) and OS-level isolation (§3.2) provides the real
-boundaries.
+The guardrail system uses deterministic pattern matching and regexes. It is
+a useful safety net, not a hard security boundary: a motivated adversary
+can craft inputs that evade pattern filters. The guardrails catch
+accidental PII exposure and casual misuse; they do not constitute
+containment against a determined attacker. Defense-in-depth through
+OS-level isolation (§3.2), tool-approval policies, and secret-scope
+redaction provides the real boundaries.
 
-### 2.5 Godhead Armor (Deep Model Defense)
+### 2.5 Defense-in-Depth Roadmap
 
-For the native Anthos architecture (Thought-Token Bifurcated Recurrent
-Transformer), a 9-tier defense system protects the model's internal
-computation:
+Because regex/keyword filters alone cannot stop adversarial prompt
+injection or model misbehavior, Anthos Agent layers multiple verifiable
+mechanisms across the runtime:
 
-| Tier | Name | What It Protects |
-|------|------|------------------|
-| 1 | Input Sanitizer | Catches jailbreaks, encoding tricks, flooding |
-| 2 | Thought Stream Guard | Monitors thought token health, diversity, coherence |
-| 3 | Memory Bank Armor | Rate-limits memory access, checksums, corruption repair |
-| 4 | Loop Defender | Prevents divergence, stuck loops, amplification attacks |
-| 5 | Adversarial Detector | Multi-signal attack detection (perplexity, entropy, distribution) |
-| 6 | Behavioral Analyzer | Session-level pattern detection for coordinated attacks |
-| 7 | Crypto Attestation | HMAC-SHA256 checkpoint signing and verification |
-| 8 | Experimental | Honeypot tokens, entanglement defense, stochastic perturbation |
-| 9 | Theoretical | Research-grade (consciousness detection, temporal shielding) |
-
-The Godhead Armor is **not published** to GitHub. It lives in the
-private Anthos model repository and is loaded at inference time.
+- **API Authentication & Rate Bounds:** Bearer-token verification on
+  `anthos_serve.py` and the local web dashboard.
+- **Reversible PII/Secret Redaction:** Masking PII (`[REDACTED_EMAIL]`,
+  etc.) before prompts reach model inference or external providers.
+- **Tool & Context Scanning:** Prompt-injection scanning on context files
+  and external tool outputs (`tools/threat_patterns.py`) plus risk-tiered
+  command approval before destructive operations execute.
+- **Process & Credential Isolation:** Scoped environment variables and
+  container/sandbox terminal backends (`docker`, `modal`, `daytona`, `ssh`).
 
 ---
 

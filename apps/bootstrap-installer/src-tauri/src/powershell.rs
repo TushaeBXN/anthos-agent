@@ -54,7 +54,7 @@ pub async fn run_script(
     }
 
     if let Some(home) = hermes_home_override {
-        cmd.env("HERMES_HOME", home);
+        cmd.env("ANTHOS_HOME", home);
     }
 
     cmd.stdin(Stdio::null())
