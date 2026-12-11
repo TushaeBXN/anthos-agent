@@ -69,6 +69,8 @@ export type GatewayEventPayload = {
   count?: number
   // status.update (kind=process → background process completion/watch-match)
   kind?: string
+  // Anthos Core runtime telemetry on session.info
+  anthos?: unknown
 }
 
 export function textPart(text: string): ChatMessagePart {
