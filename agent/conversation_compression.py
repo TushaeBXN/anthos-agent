@@ -161,13 +161,18 @@ def check_compression_model_feasibility(agent: Any) -> None:
         # __init__), so the compression model must too — otherwise it
         # cannot summarise a full threshold-sized window of main-model
         # content.  Mirrors the main-model rejection pattern.
-        if aux_context and aux_context < MINIMUM_CONTEXT_LENGTH:
+        _aux_is_anthos_local = (
+            (aux_provider or "").lower() in {"anthos", "anthos-local", "anthos-ollama"}
+            or (aux_model or "").lower().startswith("anthos")
+        )
+        _aux_min_ctx = 16_384 if _aux_is_anthos_local else MINIMUM_CONTEXT_LENGTH
+        if aux_context and aux_context < _aux_min_ctx:
             raise ValueError(
                 f"Auxiliary compression model {aux_model} has a context "
                 f"window of {aux_context:,} tokens, which is below the "
-                f"minimum {MINIMUM_CONTEXT_LENGTH:,} required by Anthos "
+                f"minimum {_aux_min_ctx:,} required by Anthos "
                 f"Agent.  Choose a compression model with at least "
-                f"{MINIMUM_CONTEXT_LENGTH // 1000}K context (set "
+                f"{_aux_min_ctx // 1000}K context (set "
                 f"auxiliary.compression.model in config.yaml), or set "
                 f"auxiliary.compression.context_length to override the "
                 f"detected value if it is wrong."
