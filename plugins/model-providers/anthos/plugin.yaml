@@ -1,5 +1,5 @@
 name: anthos-provider
 kind: model-provider
-version: 1.0.0
-description: Anthos AI model — local CPU or remote RunPod GPU
+version: 2.0.0
+description: Anthos 1 (v3.5f / anthos-v2:latest) via local Ollama or remote OpenAI-compatible endpoint
 author: Brian Tushae Thomas

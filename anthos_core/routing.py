@@ -17,7 +17,7 @@ CORE_PINNED_TOOLS = frozenset({
 })
 
 _WORD_RE = re.compile(r"[a-z0-9_]{3,}")
-_LOCAL_PROVIDERS = frozenset({"ollama", "lmstudio", "vllm", "llama.cpp", "anthos-serve"})
+_LOCAL_PROVIDERS = frozenset({"anthos", "anthos-local", "anthos-ollama", "ollama", "lmstudio", "vllm", "llama.cpp", "anthos-serve"})
 
 
 @dataclass(frozen=True)

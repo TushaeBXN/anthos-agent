@@ -1616,14 +1616,19 @@ def init_agent(
     agent.compression_in_place = compression_in_place
 
     # Reject models whose context window is below the minimum required
-    # for reliable tool-calling workflows (64K tokens).
+    # for reliable tool-calling workflows (64K tokens; 16K for local Anthos models).
     _ctx = getattr(agent.context_compressor, "context_length", 0)
-    if _ctx and _ctx < MINIMUM_CONTEXT_LENGTH:
+    _is_anthos_local = (
+        (getattr(agent, "provider", "") or "").lower() in {"anthos", "anthos-local", "anthos-ollama"}
+        or (getattr(agent, "model", "") or "").lower().startswith("anthos")
+    )
+    _min_ctx = 16_384 if _is_anthos_local else MINIMUM_CONTEXT_LENGTH
+    if _ctx and _ctx < _min_ctx:
         raise ValueError(
             f"Model {agent.model} has a context window of {_ctx:,} tokens, "
-            f"which is below the minimum {MINIMUM_CONTEXT_LENGTH:,} required "
+            f"which is below the minimum {_min_ctx:,} required "
             f"by Anthos Agent.  Choose a model with at least "
-            f"{MINIMUM_CONTEXT_LENGTH // 1000}K context, or set "
+            f"{_min_ctx // 1000}K context, or set "
             f"model.context_length in config.yaml to override."
         )
 

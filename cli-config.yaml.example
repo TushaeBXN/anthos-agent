@@ -12,6 +12,7 @@ model:
   
   # Inference provider selection:
   #   "auto"         - Auto-detect from credentials (default)
+  #   "anthos"       - Anthos 1 (v3.5f / anthos-v2:latest) via local Ollama (http://localhost:11434/v1, no API key needed)
   #   "openrouter"   - OpenRouter (requires: OPENROUTER_API_KEY or OPENAI_API_KEY)
   #   "nous"         - Nous Portal OAuth (requires: hermes login)
   #   "nous-api"     - Nous Portal API key (requires: NOUS_API_KEY)

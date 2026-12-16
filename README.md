@@ -92,6 +92,17 @@ Run `source .venv/bin/activate` again in each new terminal.
 
 ### Provider setup
 
+**Anthos 1 (local Ollama — recommended, no API key required):**
+```yaml
+# ~/.anthos/config.yaml
+model:
+  default: anthos-v2:latest
+  provider: anthos
+  base_url: http://localhost:11434/v1
+  context_length: 16384
+```
+Or switch interactively with `anthos model` and select **Anthos AI (Anthos 1)** → `anthos-v2:latest`.
+
 **Anthropic (Claude):**
 ```bash
 # Add your API key
