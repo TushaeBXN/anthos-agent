@@ -800,7 +800,11 @@ def test_cmd_model_forwards_nous_login_tls_options(monkeypatch):
     monkeypatch.setattr("anthos_cli.config.save_env_value", lambda key, value: None)
     monkeypatch.setattr("anthos_cli.auth.resolve_provider", lambda requested, **kwargs: "nous")
     monkeypatch.setattr("anthos_cli.auth.get_provider_auth_state", lambda provider_id: None)
-    monkeypatch.setattr(anthos_main, "_prompt_provider_choice", lambda choices, **kwargs: 0)
+    monkeypatch.setattr(
+        anthos_main,
+        "_prompt_provider_choice",
+        lambda choices, **kwargs: next(i for i, c in enumerate(choices) if "Nous Portal" in c),
+    )
 
     captured = {}
 
