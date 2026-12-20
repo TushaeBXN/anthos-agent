@@ -23,22 +23,22 @@ from anthos_cli.model_switch import (
 @pytest.mark.parametrize(
     "model_name",
     [
-        "NousResearch/Anthos-3-Llama-3.1-70B",
-        "NousResearch/Anthos-3-Llama-3.1-405B",
-        "anthos-3",
-        "Anthos-3",
-        "anthos-4",
-        "anthos-4-405b",
-        "anthos_4_70b",
-        "openrouter/anthos3:70b",
-        "openrouter/nousresearch/anthos-4-405b",
+        "NousResearch/Hermes-3-Llama-3.1-70B",
+        "NousResearch/Hermes-3-Llama-3.1-405B",
+        "hermes-3",
+        "Hermes-3",
+        "hermes-4",
+        "hermes-4-405b",
+        "hermes_4_70b",
+        "openrouter/hermes3:70b",
+        "openrouter/nousresearch/hermes-4-405b",
         "NousResearch/Hermes3",
-        "anthos-3.1",
+        "hermes-3.1",
     ],
 )
 def test_matches_real_nous_anthos_chat_models(model_name: str) -> None:
     assert is_nous_anthos_non_agentic(model_name), (
-        f"expected {model_name!r} to be flagged as Nous Anthos 3/4"
+        f"expected {model_name!r} to be flagged as Nous Hermes 3/4"
     )
     assert _check_anthos_model_warning(model_name) == _ANTHOS_MODEL_WARNING
 
@@ -46,7 +46,11 @@ def test_matches_real_nous_anthos_chat_models(model_name: str) -> None:
 @pytest.mark.parametrize(
     "model_name",
     [
-        # Kyle's local Modelfile — qwen3:14b under a custom tag
+        # Anthos 1 models — must NEVER be flagged as non-agentic Nous Hermes
+        "anthos-v2:latest",
+        "TushaeBXN/anthos-1",
+        "hf.co/TushaeBXN/anthos-1",
+        # Local Modelfiles
         "anthos-brain:qwen3-14b-ctx16k",
         "anthos-brain:qwen3-14b-ctx32k",
         "anthos-honcho:qwen3-8b-ctx8k",

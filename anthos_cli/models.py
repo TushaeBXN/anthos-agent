@@ -1001,8 +1001,9 @@ class ProviderEntry(NamedTuple):
     tui_desc: str   # detailed description for `anthos model` TUI
 
 CANONICAL_PROVIDERS: list[ProviderEntry] = [
-    ProviderEntry("nous",           "Nous Portal",              "Nous Portal (Everything your agent needs, 300+ models with bundled tool use)"),
+    ProviderEntry("anthos",         "Anthos AI (Anthos 1)",     "Anthos 1 (Local Ollama / Hugging Face TushaeBXN/anthos-1 — no API key required)"),
     ProviderEntry("openrouter",     "OpenRouter",               "OpenRouter (Pay-per-use API aggregator)"),
+    ProviderEntry("nous",           "Nous Portal",              "Nous Portal (Optional third-party OAuth provider)"),
     ProviderEntry("novita",         "NovitaAI",                 "NovitaAI (Cloud: Model API, Agent Sandbox, GPU Cloud)"),
     ProviderEntry("lmstudio",       "LM Studio",                "LM Studio (Local desktop app with built-in model server)"),
     ProviderEntry("anthropic",      "Anthropic",                "Anthropic (Claude models via API key or Claude Code)"),

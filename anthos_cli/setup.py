@@ -2853,8 +2853,8 @@ def run_setup_wizard(args):
         setup_mode = prompt_choice(
             "How would you like to set up Anthos?",
             [
-                "Quick Setup (Nous Portal) — free OAuth login, no API keys, model + tools (recommended)",
-                "Full setup — configure every provider, tool & option yourself (bring your own keys)",
+                "Quick Setup (Anthos 1) — local Ollama / Hugging Face (TushaeBXN/anthos-1), no API keys (recommended)",
+                "Full setup — configure any provider, tool & option yourself (bring your own keys)",
                 "Blank Slate — everything off except the bare minimum; opt in to each capability",
             ],
             0,
@@ -2914,43 +2914,68 @@ def run_setup_wizard(args):
 
 
 def _run_first_time_quick_setup(config: dict, anthos_home, is_existing: bool):
-    """Streamlined first-time setup via Nous Portal: OAuth, model, terminal & messaging.
+    """Streamlined first-time setup for Anthos 1 (local Ollama / Hugging Face).
 
-    Routes straight to the Nous Portal provider — runs the device-code OAuth
-    login, picks a Nous model, then configures the terminal backend and (optionally)
-    a messaging platform. Applies sensible defaults for everything else (agent
-    settings, tools); the user can customize later via ``anthos setup <section>``
-    or switch providers with ``anthos model``.
+    Configures the Anthos 1 local provider (``anthos``) pointing at Ollama
+    (``http://localhost:11434/v1``) with ``anthos-v2:latest`` (or
+    ``hf.co/TushaeBXN/anthos-1``), then configures the terminal backend and
+    applies sensible defaults for everything else. Users can switch to any
+    other provider with their own API key anytime via ``anthos model``.
     """
-    from anthos_cli.config import load_config
+    from anthos_cli.config import save_config
 
-    # Step 1: Nous Portal — OAuth login + model selection.
-    # _model_flow_nous() handles both the logged-out path (device-code OAuth,
-    # which selects a model internally) and the already-logged-in path (curated
-    # Nous model picker). Provider is set to "nous" by the login/model save.
     print()
-    print_header("Nous Portal")
-    print_info("One subscription, 300+ models, plus the Tool Gateway:")
-    print_info("  web search, image generation, TTS, browser automation.")
-    print_info("Sign up: https://portal.nousresearch.com/manage-subscription")
+    print_header("Anthos 1 (Local AI)")
+    print_info("Anthos Agent is built for Anthos 1 — 100% local, no API keys required.")
+    print_info("Hugging Face: https://huggingface.co/TushaeBXN/anthos-1")
     print()
+
+    base_url = (
+        os.getenv("ANTHOS_BASE_URL", "").strip()
+        or os.getenv("ANTHOS_REMOTE_URL", "").strip()
+        or "http://localhost:11434/v1"
+    )
+    default_model = "anthos-v2:latest"
+
+    # Check if Ollama is running and which Anthos tag is available locally
     try:
-        from anthos_cli.main import _model_flow_nous
-        _model_flow_nous(config)
-    except (KeyboardInterrupt, EOFError):
-        print()
-        print_info("Nous Portal setup cancelled.")
-    except Exception as exc:
-        logger.debug("_model_flow_nous error during quick setup: %s", exc)
-        print_warning(f"Nous Portal setup encountered an error: {exc}")
-        print_info("You can try again later with: anthos model")
+        import urllib.request
+        import json as _json
 
-    # Re-sync the wizard's config dict from disk — _model_flow_nous (and the
-    # underlying login/model save) write via their own load/save cycle, and the
-    # wizard's later save_config(config) must not clobber those values (#4172).
-    _refreshed = load_config()
-    config.clear()
-    config.update(_refreshed)
+        ollama_tags_url = base_url.rstrip("/")
+        if ollama_tags_url.endswith("/v1"):
+            ollama_tags_url = ollama_tags_url[:-3]
+        ollama_tags_url = f"{ollama_tags_url}/api/tags"
+        req = urllib.request.Request(ollama_tags_url, method="GET")
+        with urllib.request.urlopen(req, timeout=2) as resp:
+            data = _json.loads(resp.read().decode("utf-8"))
+            names = [m.get("name", "") for m in data.get("models", []) if isinstance(m, dict)]
+            if "anthos-v2:latest" in names:
+                default_model = "anthos-v2:latest"
+                print_success(f"Detected local Anthos 1 model in Ollama: {default_model}")
+            elif any("anthos-1" in n.lower() for n in names):
+                default_model = next(n for n in names if "anthos-1" in n.lower())
+                print_success(f"Detected local Anthos 1 model in Ollama: {default_model}")
+            else:
+                default_model = "hf.co/TushaeBXN/anthos-1"
+                print_info("Ollama is running, but Anthos 1 is not pulled yet.")
+                print_info("Pull it anytime with: ollama pull hf.co/TushaeBXN/anthos-1")
+    except Exception:
+        default_model = "hf.co/TushaeBXN/anthos-1"
+        print_info("Ollama not detected on localhost:11434 yet.")
+        print_info("Install Ollama (https://ollama.com) and run:")
+        print_info("  ollama pull hf.co/TushaeBXN/anthos-1")
+        print_info("Or switch to any API-key provider later with: anthos model")
+
+    model_cfg = config.get("model")
+    if not isinstance(model_cfg, dict):
+        model_cfg = {}
+        config["model"] = model_cfg
+    model_cfg["provider"] = "anthos"
+    model_cfg["default"] = default_model
+    model_cfg["base_url"] = base_url
+    save_config(config)
+    print_success(f"Configured Anthos 1 ({default_model} @ {base_url})")
 
     # Step 2: Terminal Backend — where commands run is a core decision
     setup_terminal_backend(config)

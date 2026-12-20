@@ -55,7 +55,7 @@ anthos = ProviderProfile(
     name="anthos",
     aliases=("anthos-local", "anthos-ollama", "anthos-gpu"),
     display_name="Anthos AI (Anthos 1)",
-    description=f"Anthos 1 (v3.5f) by Brian Tushae Thomas — {_mode} ({_base_url})",
+    description=f"Anthos 1 (v3.5f / hf.co/TushaeBXN/anthos-1) by Brian Tushae Thomas — {_mode} ({_base_url})",
     env_vars=("ANTHOS_API_KEY", "ANTHOS_BASE_URL"),
     base_url=_base_url,
     auth_type="api_key",
@@ -63,6 +63,7 @@ anthos = ProviderProfile(
     supports_vision=False,
     fallback_models=(
         "anthos-v2:latest",
+        "hf.co/TushaeBXN/anthos-1",
         "anthos-v2",
         "anthos-qwen-1.5b",
     ),

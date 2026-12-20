@@ -143,6 +143,11 @@ def check_compression_model_feasibility(agent: Any) -> None:
         _raw_aux_key = getattr(client, "api_key", "")
         aux_api_key = "" if (callable(_raw_aux_key) and not isinstance(_raw_aux_key, str)) else str(_raw_aux_key or "")
 
+        _resolved_aux_provider = (
+            _aux_cfg_provider
+            if _aux_cfg_provider and _aux_cfg_provider != "auto"
+            else getattr(agent, "provider", "")
+        )
         aux_context = get_model_context_length(
             aux_model,
             base_url=aux_base_url,
@@ -151,7 +156,7 @@ def check_compression_model_feasibility(agent: Any) -> None:
             # Each model must be resolved with its own provider so that
             # provider-specific paths (e.g. Bedrock static table, OpenRouter API)
             # are invoked for the correct client, not inherited from the main model.
-            provider=(_aux_cfg_provider if _aux_cfg_provider and _aux_cfg_provider != "auto" else getattr(agent, "provider", "")),
+            provider=_resolved_aux_provider,
             custom_providers=agent._custom_providers,
         )
 
@@ -162,7 +167,7 @@ def check_compression_model_feasibility(agent: Any) -> None:
         # cannot summarise a full threshold-sized window of main-model
         # content.  Mirrors the main-model rejection pattern.
         _aux_is_anthos_local = (
-            (aux_provider or "").lower() in {"anthos", "anthos-local", "anthos-ollama"}
+            (_resolved_aux_provider or "").lower() in {"anthos", "anthos-local", "anthos-ollama"}
             or (aux_model or "").lower().startswith("anthos")
         )
         _aux_min_ctx = 16_384 if _aux_is_anthos_local else MINIMUM_CONTEXT_LENGTH
