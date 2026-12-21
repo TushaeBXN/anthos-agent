@@ -12711,6 +12711,58 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
         else:
             vision_note = "No local vision model installed (run: ollama pull moondream)"
 
+    # Zero-API-key live grounding for weather / current events in Workspace chat
+    if msgs and msgs[-1].get("role") == "user":
+        last_q = msgs[-1]["content"].strip()
+        low_q = last_q.lower()
+        if any(w in low_q for w in ("weather", "forecast", "temperature", "rain", "snow")):
+            try:
+                import re as _re
+                import urllib.parse as _uparse
+                loc_match = _re.search(r"\bin\s+([A-Za-z0-9 ,.-]{2,60})", last_q, _re.IGNORECASE)
+                loc = loc_match.group(1).strip(" ?.!,") if loc_match else ""
+                wttr_url = f"https://wttr.in/{_uparse.quote(loc)}?format=j1"
+                w_req = _ureq.Request(wttr_url, headers={"User-Agent": "anthos-agent/1.0"})
+                with _ureq.urlopen(w_req, timeout=5) as w_resp:
+                    w_data = json.loads(w_resp.read().decode("utf-8"))
+                    cur = (w_data.get("current_condition") or [{}])[0]
+                    days = w_data.get("weather") or []
+                    summary_parts = []
+                    if cur:
+                        desc = ((cur.get("weatherDesc") or [{}])[0]).get("value", "")
+                        summary_parts.append(
+                            f"Current: {cur.get('temp_F')}°F ({cur.get('temp_C')}°C), {desc}, humidity {cur.get('humidity')}%"
+                        )
+                    for d in days[:2]:
+                        summary_parts.append(
+                            f"{d.get('date')}: high {d.get('maxtempF')}°F / low {d.get('mintempF')}°F"
+                        )
+                    if summary_parts:
+                        msgs[-1]["content"] = (
+                            f"[Live weather data from wttr.in for {loc or 'local area'}: "
+                            + "; ".join(summary_parts)
+                            + "]\nUse this live weather data to answer the user directly.\n\n"
+                            + last_q
+                        )
+                        vision_note = (f"{vision_note} · " if vision_note else "") + "Live weather · wttr.in"
+            except Exception:
+                pass
+        elif any(w in low_q for w in ("latest", "today", "news", "current price", "who won", "score")):
+            try:
+                import urllib.parse as _uparse
+                ddg_url = f"https://api.duckduckgo.com/?q={_uparse.quote(last_q)}&format=json&no_html=1&skip_disambig=1"
+                d_req = _ureq.Request(ddg_url, headers={"User-Agent": "anthos-agent/1.0"})
+                with _ureq.urlopen(d_req, timeout=4) as d_resp:
+                    d_data = json.loads(d_resp.read().decode("utf-8"))
+                    abstract = str(d_data.get("AbstractText") or "").strip()
+                    if abstract:
+                        msgs[-1]["content"] = (
+                            f"[Live web snippet: {abstract}]\n\n" + last_q
+                        )
+                        vision_note = (f"{vision_note} · " if vision_note else "") + "Live web"
+            except Exception:
+                pass
+
     def _call_llm() -> str:
         payload = json.dumps({
             "model": model,
