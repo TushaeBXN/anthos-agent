@@ -12789,28 +12789,52 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
     def _call_llm() -> tuple[str, list[str]]:
         used_tools: list[str] = []
         last_user_prompt = msgs[-1]["content"] if msgs else ""
-        try:
-            from run_agent import AIAgent
-
-            def _track_tool(tool_name: str, *_args, **_kwargs):
-                if tool_name and tool_name not in used_tools:
-                    used_tools.append(str(tool_name))
-
-            agent = AIAgent(
-                api_key=api_key,
-                base_url=base_url,
-                provider=provider,
-                model=model,
-                quiet_mode=True,
-                platform="cli",
-                tool_progress_callback=_track_tool,
+        # Fast path (2-4s): if we already fetched live weather/news/web/vision
+        # grounding, or for casual chat that doesn't need local file/terminal
+        # tools, call the model directly instead of spinning up the full 35-tool
+        # AIAgent prefill on every turn.
+        _low_p = last_user_prompt.lower()
+        _needs_agent_tools = (
+            not vision_note
+            and any(
+                kw in _low_p
+                for kw in (
+                    "file", "folder", "directory", "run ", "terminal", "command",
+                    "skill", "kanban", "cron", "memory", "git ", "code", "script",
+                    "browse", "open ", "search ", "create ", "edit ", "delete ",
+                )
             )
-            agent.suppress_status_output = True
-            agent.stream_delta_callback = None
-            result = agent.chat(last_user_prompt) or ""
-            return str(result), used_tools
-        except Exception as _agent_exc:
-            logger.debug("Workspace AIAgent fallback to direct chat: %s", _agent_exc)
+        )
+        if _needs_agent_tools:
+            try:
+                from run_agent import AIAgent
+
+                def _track_tool(tool_name: str, *_args, **_kwargs):
+                    if tool_name and tool_name not in used_tools:
+                        used_tools.append(str(tool_name))
+
+                def _non_interactive_clarify(question: str, choices=None) -> str:
+                    return (
+                        f"[non-interactive web workspace: proceed with your best default for: {question}]"
+                    )
+
+                agent = AIAgent(
+                    api_key=api_key,
+                    base_url=base_url,
+                    provider=provider,
+                    model=model,
+                    quiet_mode=True,
+                    platform="cli",
+                    max_iterations=6,
+                    tool_progress_callback=_track_tool,
+                    clarify_callback=_non_interactive_clarify,
+                )
+                agent.suppress_status_output = True
+                agent.stream_delta_callback = None
+                result = agent.chat(last_user_prompt) or ""
+                return str(result), used_tools
+            except Exception as _agent_exc:
+                logger.debug("Workspace AIAgent fallback to direct chat: %s", _agent_exc)
 
         payload = json.dumps({
             "model": model,
