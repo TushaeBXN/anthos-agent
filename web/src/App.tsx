@@ -62,6 +62,7 @@ import { Spinner } from "@nous-research/ui/ui/components/spinner";
 import { Typography } from "@nous-research/ui/ui/components/typography/index";
 import { cn } from "@/lib/utils";
 import { Backdrop } from "@/components/Backdrop";
+import { AnthosLogo } from "@/components/AnthosLogo";
 import { SidebarFooter } from "@/components/SidebarFooter";
 import { SidebarStatusStrip, gatewayLine } from "@/components/SidebarStatusStrip";
 import { useBelowBreakpoint } from "@nous-research/ui/hooks/use-below-breakpoint";
@@ -579,17 +580,17 @@ export default function App() {
             >
               <div
                 className={cn(
-                  "flex items-center gap-2",
+                  "flex items-center gap-2.5",
                   collapsed && "lg:hidden",
                 )}
               >
                 <PluginSlot name="header-left" />
-
+                <AnthosLogo className="h-6 w-6 shrink-0" />
                 <Typography
-                  className="font-semibold text-[0.95rem] leading-none tracking-[0.12em] uppercase"
+                  className="font-semibold text-[0.95rem] leading-none tracking-[0.10em]"
+                  style={{ color: "#F0F4FF" }}
                 >
-                  <span style={{ color: "#C9A84C" }}>Anthos</span>{" "}
-                  <span style={{ color: "#F0F4FF" }}>Agent</span>
+                  Anthos
                 </Typography>
               </div>
 

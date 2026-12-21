@@ -32,6 +32,7 @@ import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 
 import { ChatSidebar } from "@/components/ChatSidebar";
+import { AnthosChatView } from "@/components/AnthosChatView";
 import { ChatSessionList } from "@/components/ChatSessionList";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { useI18n } from "@/i18n";
@@ -117,6 +118,42 @@ function terminalLineHeightForWidth(layoutWidthPx: number): number {
 }
 
 export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
+  const [mode, setMode] = useState<"workspace" | "terminal">("workspace");
+
+  if (mode === "workspace") {
+    return <AnthosChatView onSwitchToTerminal={() => setMode("terminal")} />;
+  }
+
+  return (
+    <div className="relative flex h-full w-full min-h-0 flex-col">
+      <div
+        className="flex h-10 shrink-0 items-center justify-end px-4"
+        style={{
+          backgroundColor: "#080A0F",
+          borderBottom: "1px solid rgba(201, 168, 76, 0.12)",
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setMode("workspace")}
+          className="rounded-md px-2.5 py-1 text-xs transition-colors hover:text-[#F0F4FF]"
+          style={{
+            color: "#C9A84C",
+            backgroundColor: "rgba(21, 27, 46, 0.8)",
+            border: "1px solid rgba(201, 168, 76, 0.25)",
+          }}
+        >
+          ← Back to Workspace
+        </button>
+      </div>
+      <div className="min-h-0 flex-1">
+        <TerminalChatPage isActive={isActive} />
+      </div>
+    </div>
+  );
+}
+
+function TerminalChatPage({ isActive = true }: { isActive?: boolean }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);

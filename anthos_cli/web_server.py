@@ -12627,6 +12627,127 @@ async def post_plugin_visibility(request: Request, name: str, body: _PluginVisib
     return {"ok": True, "name": name, "hidden": body.hidden}
 
 
+class _NativeChatRequest(BaseModel):
+    messages: list[dict]
+    model: Optional[str] = None
+    image_data_url: Optional[str] = None
+
+
+@app.post("/api/chat/send")
+async def post_native_chat(request: Request, body: _NativeChatRequest):
+    """Lightweight native chat endpoint for the Anthos web workspace.
+
+    Calls the configured OpenAI-compatible inference endpoint (defaulting to
+    local Ollama / Anthos 1) and optionally routes attached images through any
+    installed local Ollama vision model (e.g. moondream, qwen2.5vl, llava).
+    """
+    _require_token(request)
+    import time as _time
+    import urllib.request as _ureq
+
+    t0 = _time.monotonic()
+    cfg = load_config()
+    model_cfg = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+    provider = str(model_cfg.get("provider") or "anthos")
+    model = (body.model or str(model_cfg.get("default") or "anthos-v2:latest")).strip()
+    base_url = (
+        str(model_cfg.get("base_url") or "").strip()
+        or os.getenv("ANTHOS_BASE_URL", "").strip()
+        or "http://localhost:11434/v1"
+    ).rstrip("/")
+    if not base_url.endswith("/v1"):
+        base_url = f"{base_url}/v1"
+    api_key = os.getenv("ANTHOS_API_KEY", "").strip() or "ollama"
+
+    msgs = [
+        {"role": str(m.get("role", "user")), "content": str(m.get("content", ""))}
+        for m in (body.messages or [])
+        if isinstance(m, dict)
+    ]
+
+    vision_note: Optional[str] = None
+    if body.image_data_url:
+        # Try local Ollama vision model if available
+        ollama_root = base_url[:-3] if base_url.endswith("/v1") else base_url
+        vision_model = None
+        try:
+            with _ureq.urlopen(f"{ollama_root}/api/tags", timeout=2) as resp:
+                tags = json.loads(resp.read().decode("utf-8"))
+                for entry in tags.get("models", []):
+                    name = str(entry.get("name", ""))
+                    low = name.lower()
+                    if any(k in low for k in ("vl", "llava", "moondream", "vision", "minicpm-v")):
+                        vision_model = name
+                        break
+        except Exception:
+            vision_model = None
+
+        if vision_model:
+            try:
+                b64 = body.image_data_url.split(",", 1)[1] if "," in body.image_data_url else body.image_data_url
+                v_payload = json.dumps({
+                    "model": vision_model,
+                    "prompt": "Describe this image concisely and accurately, including any visible text, UI elements, or errors.",
+                    "images": [b64],
+                    "stream": False,
+                }).encode("utf-8")
+                v_req = _ureq.Request(
+                    f"{ollama_root}/api/generate",
+                    data=v_payload,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with _ureq.urlopen(v_req, timeout=60) as v_resp:
+                    v_data = json.loads(v_resp.read().decode("utf-8"))
+                    v_text = str(v_data.get("response") or "").strip()
+                    if v_text and msgs:
+                        msgs[-1]["content"] = (
+                            f"[Attached image analyzed by local vision ({vision_model}): {v_text}]\n\n"
+                            + msgs[-1]["content"]
+                        )
+                        vision_note = f"Vision · {vision_model}"
+            except Exception as exc:
+                vision_note = f"Vision error: {exc}"
+        else:
+            vision_note = "No local vision model installed (run: ollama pull moondream)"
+
+    def _call_llm() -> str:
+        payload = json.dumps({
+            "model": model,
+            "messages": msgs,
+            "stream": False,
+        }).encode("utf-8")
+        req = _ureq.Request(
+            f"{base_url}/chat/completions",
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+            method="POST",
+        )
+        with _ureq.urlopen(req, timeout=120) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            choices = data.get("choices") or []
+            if choices and isinstance(choices[0], dict):
+                return str((choices[0].get("message") or {}).get("content") or "")
+            return ""
+
+    try:
+        reply = await asyncio.to_thread(_call_llm)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Inference error ({provider}/{model}): {exc}")
+
+    elapsed_ms = int((_time.monotonic() - t0) * 1000)
+    return {
+        "reply": reply,
+        "model": model,
+        "provider": provider,
+        "vision_note": vision_note,
+        "elapsed_ms": elapsed_ms,
+    }
+
+
 @app.get("/dashboard-plugins/{plugin_name}/{file_path:path}")
 async def serve_plugin_asset(plugin_name: str, file_path: str):
     """Serve static assets from a dashboard plugin directory.
