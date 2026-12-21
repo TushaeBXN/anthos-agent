@@ -22,6 +22,8 @@ import {
   Activity,
   BarChart3,
   BookOpen,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Code,
   Cpu,
@@ -103,7 +105,7 @@ import { api } from "@/lib/api";
 import type { StatusResponse } from "@/lib/api";
 
 function RootRedirect() {
-  return <Navigate to="/sessions" replace />;
+  return <Navigate to="/chat" replace />;
 }
 
 function UnknownRouteFallback({ pluginsLoading }: { pluginsLoading: boolean }) {
@@ -159,6 +161,15 @@ const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
 function ChatRouteSink() {
   return null;
 }
+
+const PRIMARY_NAV_PATHS = new Set([
+  "/chat",
+  "/sessions",
+  "/skills",
+  "/channels",
+  "/files",
+  "/models",
+]);
 
 const BUILTIN_NAV_REST: NavItem[] = [
   {
@@ -352,6 +363,7 @@ export default function App() {
   const { manifests, loading: pluginsLoading } = usePlugins();
   const { theme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   const [collapsed, setCollapsed] = useState(() => {
@@ -543,9 +555,9 @@ export default function App() {
             id="app-sidebar"
             aria-label={t.app.navigation}
             className={cn(
-              "fixed top-0 left-0 z-50 flex h-dvh max-h-dvh w-64 min-h-0 flex-col",
-              "border-r border-current/20",
-              "bg-background-base/95 backdrop-blur-sm",
+              "fixed top-0 left-0 z-50 flex h-dvh max-h-dvh w-60 min-h-0 flex-col",
+              "border-r border-[#C9A84C]/15",
+              "bg-[#111520]/95 backdrop-blur-md",
               "transition-[transform] duration-200 ease-out",
               mobileOpen ? "translate-x-0" : "-translate-x-full",
               "lg:sticky lg:top-0 lg:translate-x-0 lg:shrink-0 lg:overflow-hidden",
@@ -553,7 +565,7 @@ export default function App() {
               collapsed && "lg:w-14",
             )}
             style={{
-              background: "var(--component-sidebar-background)",
+              background: "var(--component-sidebar-background, #111520)",
               clipPath: "var(--component-sidebar-clip-path)",
               borderImage: "var(--component-sidebar-border-image)",
             }}
@@ -561,7 +573,7 @@ export default function App() {
             <div
               className={cn(
                 "flex h-14 shrink-0 items-center gap-2",
-                "border-b border-current/20",
+                "border-b border-[#C9A84C]/15",
                 collapsed ? "lg:justify-center lg:px-0" : "px-4 justify-between",
               )}
             >
@@ -574,12 +586,10 @@ export default function App() {
                 <PluginSlot name="header-left" />
 
                 <Typography
-                  className="font-bold text-[1.125rem] leading-[0.95] tracking-[0.0525rem] text-midground uppercase"
-                  style={{ mixBlendMode: "plus-lighter" }}
+                  className="font-semibold text-[0.95rem] leading-none tracking-[0.12em] uppercase"
                 >
-                  Anthos
-                  <br />
-                  Agent
+                  <span style={{ color: "#C9A84C" }}>Anthos</span>{" "}
+                  <span style={{ color: "#F0F4FF" }}>Agent</span>
                 </Typography>
               </div>
 
@@ -617,17 +627,54 @@ export default function App() {
               aria-label={t.app.navigation}
             >
               <ul className="flex flex-col">
-                {sidebarNav.coreItems.map((item) => (
-                  <SidebarNavLink
-                    closeMobile={closeMobile}
-                    collapsed={isDesktopCollapsed}
-                    item={item}
-                    key={item.path}
-                    t={t}
-                    tooltipWarmRef={tooltipWarmRef}
-                  />
-                ))}
+                {sidebarNav.coreItems
+                  .filter((item) => PRIMARY_NAV_PATHS.has(item.path))
+                  .map((item) => (
+                    <SidebarNavLink
+                      closeMobile={closeMobile}
+                      collapsed={isDesktopCollapsed}
+                      item={item}
+                      key={item.path}
+                      t={t}
+                      tooltipWarmRef={tooltipWarmRef}
+                    />
+                  ))}
               </ul>
+
+              {sidebarNav.coreItems.some((item) => !PRIMARY_NAV_PATHS.has(item.path)) && (
+                <div className="mt-2 border-t border-[#C9A84C]/10 pt-2">
+                  {!isDesktopCollapsed && (
+                    <button
+                      type="button"
+                      onClick={() => setMoreOpen((v) => !v)}
+                      className="flex w-full items-center justify-between px-5 py-1.5 text-xs uppercase tracking-[0.12em] text-[#8B9BB4] transition-colors hover:text-[#F0F4FF]"
+                    >
+                      <span>More</span>
+                      {moreOpen ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  )}
+                  {(moreOpen || isDesktopCollapsed) && (
+                    <ul className="flex flex-col">
+                      {sidebarNav.coreItems
+                        .filter((item) => !PRIMARY_NAV_PATHS.has(item.path))
+                        .map((item) => (
+                          <SidebarNavLink
+                            closeMobile={closeMobile}
+                            collapsed={isDesktopCollapsed}
+                            item={item}
+                            key={item.path}
+                            t={t}
+                            tooltipWarmRef={tooltipWarmRef}
+                          />
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              )}
 
               {sidebarNav.pluginItems.length > 0 && (
                 <div
