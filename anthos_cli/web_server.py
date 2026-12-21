@@ -12747,7 +12747,30 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
                         vision_note = (f"{vision_note} · " if vision_note else "") + "Live weather · wttr.in"
             except Exception:
                 pass
-        elif any(w in low_q for w in ("latest", "today", "news", "current price", "who won", "score")):
+        elif any(w in low_q for w in ("news", "headlines", "going on in the world", "current events", "breaking")):
+            try:
+                import xml.etree.ElementTree as _ET
+                rss_url = "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"
+                n_req = _ureq.Request(rss_url, headers={"User-Agent": "anthos-agent/1.0"})
+                with _ureq.urlopen(n_req, timeout=5) as n_resp:
+                    root = _ET.fromstring(n_resp.read())
+                    headlines = []
+                    for item in root.findall(".//item")[:8]:
+                        title = (item.findtext("title") or "").strip()
+                        pub = (item.findtext("pubDate") or "").strip()
+                        if title:
+                            headlines.append(f"- {title} ({pub})" if pub else f"- {title}")
+                    if headlines:
+                        msgs[-1]["content"] = (
+                            "[Live top headlines from Google News RSS right now:\n"
+                            + "\n".join(headlines)
+                            + "\n]\nSummarize these real live headlines clearly for the user.\n\n"
+                            + last_q
+                        )
+                        vision_note = (f"{vision_note} · " if vision_note else "") + "Live news · Google News"
+            except Exception:
+                pass
+        elif any(w in low_q for w in ("latest", "today", "current price", "who won", "score")):
             try:
                 import urllib.parse as _uparse
                 ddg_url = f"https://api.duckduckgo.com/?q={_uparse.quote(last_q)}&format=json&no_html=1&skip_disambig=1"
