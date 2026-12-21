@@ -12786,7 +12786,32 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
             except Exception:
                 pass
 
-    def _call_llm() -> str:
+    def _call_llm() -> tuple[str, list[str]]:
+        used_tools: list[str] = []
+        last_user_prompt = msgs[-1]["content"] if msgs else ""
+        try:
+            from run_agent import AIAgent
+
+            def _track_tool(tool_name: str, *_args, **_kwargs):
+                if tool_name and tool_name not in used_tools:
+                    used_tools.append(str(tool_name))
+
+            agent = AIAgent(
+                api_key=api_key,
+                base_url=base_url,
+                provider=provider,
+                model=model,
+                quiet_mode=True,
+                platform="cli",
+                tool_progress_callback=_track_tool,
+            )
+            agent.suppress_status_output = True
+            agent.stream_delta_callback = None
+            result = agent.chat(last_user_prompt) or ""
+            return str(result), used_tools
+        except Exception as _agent_exc:
+            logger.debug("Workspace AIAgent fallback to direct chat: %s", _agent_exc)
+
         payload = json.dumps({
             "model": model,
             "messages": msgs,
@@ -12805,13 +12830,17 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
             data = json.loads(resp.read().decode("utf-8"))
             choices = data.get("choices") or []
             if choices and isinstance(choices[0], dict):
-                return str((choices[0].get("message") or {}).get("content") or "")
-            return ""
+                return str((choices[0].get("message") or {}).get("content") or ""), used_tools
+            return "", used_tools
 
     try:
-        reply = await asyncio.to_thread(_call_llm)
+        reply, used_tools = await asyncio.to_thread(_call_llm)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Inference error ({provider}/{model}): {exc}")
+
+    if used_tools:
+        tools_badge = "Tools · " + ", ".join(used_tools[:4])
+        vision_note = f"{vision_note} · {tools_badge}" if vision_note else tools_badge
 
     elapsed_ms = int((_time.monotonic() - t0) * 1000)
     return {
