@@ -38,6 +38,22 @@ const THINKING_PHRASES = [
   "Distilling…",
   "Reasoning…",
   "Crystallizing…",
+  "Germinating…",
+  "Pollinating ideas…",
+  "Branching…",
+  "Percolating…",
+  "Cross-checking…",
+  "Triangulating…",
+  "Calibrating…",
+  "Composing…",
+  "Unfurling…",
+  "Mapping signals…",
+  "Refining…",
+  "Sifting…",
+  "Converging…",
+  "Blooming…",
+  "Aligning…",
+  "Verifying…",
 ];
 
 function extractFirstCodeBlock(text: string): CodeArtifact | null {
@@ -66,9 +82,9 @@ export function AnthosChatView({
 
   useEffect(() => {
     if (!sending) {
-      setThinkingIdx(0);
       return;
     }
+    setThinkingIdx(Math.floor(Math.random() * THINKING_PHRASES.length));
     const timer = window.setInterval(() => {
       setThinkingIdx((prev) => (prev + 1) % THINKING_PHRASES.length);
     }, 2200);
