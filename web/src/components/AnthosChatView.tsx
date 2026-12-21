@@ -54,6 +54,12 @@ const THINKING_PHRASES = [
   "Blooming…",
   "Aligning…",
   "Verifying…",
+  "Vibing…",
+  "Politic'n…",
+  "Plotting…",
+  "Marinate'n…",
+  "Let me cook…",
+  "Peeping game…",
 ];
 
 function extractFirstCodeBlock(text: string): CodeArtifact | null {
