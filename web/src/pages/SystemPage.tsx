@@ -806,16 +806,16 @@ export default function SystemPage() {
         </Card>
       </section>
 
-      {/* ── Portal ────────────────────────────────────────────────── */}
+      {/* ── Anthos Runtime & Tool Routing ─────────────────────────── */}
       <section className="flex flex-col gap-3">
         <H2 variant="sm" className="flex items-center gap-2 text-muted-foreground">
-          <Globe className="h-4 w-4" /> Nous Portal
+          <Globe className="h-4 w-4" /> Anthos Runtime &amp; Tool Routing
         </H2>
         <Card>
           <CardContent className="flex flex-col gap-3 py-4">
             <div className="flex items-center gap-3">
-              <Badge tone={portal?.logged_in ? "success" : "secondary"}>
-                {portal?.logged_in ? "logged in" : "not logged in"}
+              <Badge tone={portal?.provider === "anthos" || portal?.logged_in ? "success" : "secondary"}>
+                {portal?.provider === "anthos" ? "local" : portal?.logged_in ? "connected" : "ready"}
               </Badge>
               {portal?.provider && (
                 <span className="text-sm text-muted-foreground">
@@ -823,12 +823,12 @@ export default function SystemPage() {
                 </span>
               )}
               <a
-                href={portal?.subscription_url || "https://portal.nousresearch.com/manage-subscription"}
+                href="https://huggingface.co/TushaeBXN/anthos-1"
                 target="_blank"
                 rel="noreferrer"
                 className="ml-auto text-xs text-primary underline"
               >
-                Manage subscription
+                Anthos 1 on Hugging Face
               </a>
             </div>
             {portal?.features && portal.features.length > 0 && (
@@ -844,11 +844,10 @@ export default function SystemPage() {
                 ))}
               </div>
             )}
-            {!portal?.logged_in && (
-              <p className="text-xs text-muted-foreground">
-                Log in with <span className="font-mono">anthos portal</span>.
-              </p>
-            )}
+            <p className="text-xs text-muted-foreground">
+              Switch models or configure API-key providers anytime with{" "}
+              <span className="font-mono">anthos model</span>.
+            </p>
           </CardContent>
         </Card>
       </section>
