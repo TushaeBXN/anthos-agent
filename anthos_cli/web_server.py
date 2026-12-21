@@ -2212,7 +2212,7 @@ async def get_portal_status():
         "portal_url": auth.get("portal_base_url"),
         "inference_url": auth.get("inference_base_url"),
         "provider": str((model_cfg or {}).get("provider") or ""),
-        "subscription_url": "https://portal.nousresearch.com/manage-subscription",
+        "subscription_url": "https://huggingface.co/TushaeBXN/anthos-1",
         "features": features,
     }
 
@@ -4450,7 +4450,7 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
     "email": {
         "name": "Email",
         "description": "Talk to Anthos through an IMAP/SMTP mailbox.",
-        "docs_url": "https://anthos-agent.nousresearch.com/docs/user-guide/messaging/",
+        "docs_url": "https://github.com/TushaeBXN/anthos-agent#readme",
         "env_vars": (
             "EMAIL_ADDRESS",
             "EMAIL_PASSWORD",
@@ -4517,7 +4517,7 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
     "weixin": {
         "name": "Weixin / WeChat (Personal)",
         "description": "Connect a personal WeChat account through Tencent's iLink Bot API.",
-        "docs_url": "https://anthos-agent.nousresearch.com/docs/user-guide/messaging/weixin/",
+        "docs_url": "https://github.com/TushaeBXN/anthos-agent#readme",
         "env_vars": ("WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN", "WEIXIN_BASE_URL"),
         "required_env": ("WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN"),
     },
@@ -4548,7 +4548,7 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
     "api_server": {
         "name": "API server",
         "description": "Expose Anthos as an OpenAI-compatible HTTP API for tools like Open WebUI.",
-        "docs_url": "https://anthos-agent.nousresearch.com/docs/user-guide/messaging/",
+        "docs_url": "https://github.com/TushaeBXN/anthos-agent#readme",
         "env_vars": (
             "API_SERVER_ENABLED",
             "API_SERVER_KEY",
@@ -4561,7 +4561,7 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
     "webhook": {
         "name": "Webhooks",
         "description": "Receive events from GitHub, GitLab, and other webhook sources.",
-        "docs_url": "https://anthos-agent.nousresearch.com/docs/user-guide/messaging/webhooks/",
+        "docs_url": "https://github.com/TushaeBXN/anthos-agent#readme",
         "env_vars": ("WEBHOOK_ENABLED", "WEBHOOK_PORT", "WEBHOOK_SECRET"),
         "required_env": (),
     },
@@ -5707,7 +5707,7 @@ _OAUTH_PROVIDER_CATALOG: tuple[Dict[str, Any], ...] = (
         "name": "Nous Portal",
         "flow": "device_code",
         "cli_command": "anthos auth add nous",
-        "docs_url": "https://portal.nousresearch.com",
+        "docs_url": "https://tushaebxn.github.io/anthos/",
         "status_fn": None,  # dispatched via auth.get_nous_auth_status
     },
     {
@@ -5747,7 +5747,7 @@ _OAUTH_PROVIDER_CATALOG: tuple[Dict[str, Any], ...] = (
         # lands back on the loopback listener — no code to copy/paste.
         "flow": "loopback",
         "cli_command": "anthos auth add xai-oauth",
-        "docs_url": "https://anthos-agent.nousresearch.com/docs/guides/xai-grok-oauth",
+        "docs_url": "https://github.com/TushaeBXN/anthos-agent#readme",
         "status_fn": None,  # dispatched via auth.get_xai_oauth_auth_status
     },
     {
