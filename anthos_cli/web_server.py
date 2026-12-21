@@ -11838,8 +11838,8 @@ def mount_spa(application: FastAPI):
 # Built-in dashboard themes — label + description only.  The actual color
 # definitions live in the frontend (web/src/themes/presets.ts).
 _BUILTIN_DASHBOARD_THEMES = [
-    {"name": "default",       "label": "Anthos Teal",         "description": "Classic dark teal — the canonical Anthos look"},
-    {"name": "default-large", "label": "Anthos Teal (Large)", "description": "Anthos Teal with bigger fonts and roomier spacing"},
+    {"name": "default",       "label": "Anthos Gold",         "description": "Deep obsidian navy and signature Anthos gold — matching tushaebxn.github.io/anthos"},
+    {"name": "default-large", "label": "Anthos Gold (Large)", "description": "Anthos Gold with bigger fonts and roomier spacing"},
     {"name": "nous-blue",     "label": "Nous Blue",           "description": "Light mode — vivid Nous-blue accents on cream canvas"},
     {"name": "midnight",      "label": "Midnight",            "description": "Deep blue-violet with cool accents"},
     {"name": "ember",     "label": "Ember",          "description": "Warm crimson and bronze — forge vibes"},

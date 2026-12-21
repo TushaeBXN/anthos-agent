@@ -44,10 +44,10 @@ export const defaultTheme: DashboardTheme = {
   description: "Deep obsidian navy and signature Anthos gold — matching tushaebxn.github.io/anthos",
   palette: {
     background: { hex: "#080A0F", alpha: 1 },
-    midground: { hex: "#E6CFA0", alpha: 1 },
+    midground: { hex: "#F0F4FF", alpha: 1 },
     foreground: { hex: "#F0F4FF", alpha: 0 },
-    warmGlow: "rgba(201, 168, 76, 0.30)",
-    noiseOpacity: 0.75,
+    warmGlow: "rgba(201, 168, 76, 0.14)",
+    noiseOpacity: 0,
   },
   typography: {
     ...DEFAULT_TYPOGRAPHY,
@@ -303,8 +303,8 @@ export const nousBlueTheme: DashboardTheme = {
  */
 export const defaultLargeTheme: DashboardTheme = {
   name: "default-large",
-  label: "Anthos Teal (Large)",
-  description: "Anthos Teal with bigger fonts and roomier spacing",
+  label: "Anthos Gold (Large)",
+  description: "Anthos Gold with bigger fonts and roomier spacing",
   palette: defaultTheme.palette,
   typography: {
     ...DEFAULT_TYPOGRAPHY,

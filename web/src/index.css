@@ -53,16 +53,16 @@
   --foreground: color-mix(in srgb, #F0F4FF 0%, transparent);
   --foreground-base: #F0F4FF;
   --foreground-alpha: 0;
-  --midground: color-mix(in srgb, #E6CFA0 100%, transparent);
-  --midground-base: #E6CFA0;
+  --midground: color-mix(in srgb, #F0F4FF 100%, transparent);
+  --midground-base: #F0F4FF;
   --midground-alpha: 1;
   --background: color-mix(in srgb, #080A0F 100%, transparent);
   --background-base: #080A0F;
   --background-alpha: 1;
 
   /* Consumed by <Backdrop />; also theme-switchable. */
-  --warm-glow: rgba(201, 168, 76, 0.30);
-  --noise-opacity-mul: 0.75;
+  --warm-glow: rgba(201, 168, 76, 0.14);
+  --noise-opacity-mul: 0;
 
   /* Typography tokens — rewritten by ThemeProvider. Defaults match the
      system stack so themes that don't override look native. */
