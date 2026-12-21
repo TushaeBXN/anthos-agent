@@ -6,7 +6,6 @@ import {
   Copy,
   Eye,
   ImagePlus,
-  Loader2,
   Sparkles,
   Terminal,
   X,
@@ -28,6 +27,17 @@ interface CodeArtifact {
   lang: string;
   code: string;
 }
+
+const THINKING_PHRASES = [
+  "Thinking in streams…",
+  "Coagulating…",
+  "Synthesizing…",
+  "Connecting threads…",
+  "Weaving context…",
+  "Distilling…",
+  "Reasoning…",
+  "Crystallizing…",
+];
 
 function extractFirstCodeBlock(text: string): CodeArtifact | null {
   const match = text.match(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/);
@@ -51,6 +61,18 @@ export function AnthosChatView({
   const [activeArtifact, setActiveArtifact] = useState<CodeArtifact | null>(null);
   const [copiedArtifact, setCopiedArtifact] = useState(false);
   const [activeModel, setActiveModel] = useState("Anthos 1 (4B) · Local");
+  const [thinkingIdx, setThinkingIdx] = useState(0);
+
+  useEffect(() => {
+    if (!sending) {
+      setThinkingIdx(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setThinkingIdx((prev) => (prev + 1) % THINKING_PHRASES.length);
+    }, 2200);
+    return () => window.clearInterval(timer);
+  }, [sending]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -285,9 +307,18 @@ export function AnthosChatView({
             )}
 
             {sending && (
-              <div className="flex items-center gap-2 text-xs" style={{ color: "#8B9BB4" }}>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: "#C9A84C" }} />
-                <span>Thinking…</span>
+              <div className="flex items-center gap-2.5 pl-1 text-xs" style={{ color: "#C9A84C" }}>
+                <span
+                  className="inline-flex items-center justify-center animate-pulse"
+                  style={{
+                    filter: "drop-shadow(0 0 8px rgba(201, 168, 76, 0.75))",
+                  }}
+                >
+                  <AnthosLogo gold className="h-4 w-4" />
+                </span>
+                <span className="tracking-wide transition-opacity duration-300">
+                  {THINKING_PHRASES[thinkingIdx]}
+                </span>
               </div>
             )}
 
