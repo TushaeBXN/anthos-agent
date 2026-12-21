@@ -12762,9 +12762,11 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
                             headlines.append(f"- {title} ({pub})" if pub else f"- {title}")
                     if headlines:
                         msgs[-1]["content"] = (
-                            "[Live top headlines from Google News RSS right now:\n"
+                            "[Verified live headlines from Google News RSS right now:\n"
                             + "\n".join(headlines)
-                            + "\n]\nSummarize these real live headlines clearly for the user.\n\n"
+                            + "\n]\nPresent these headlines cleanly as a concise bulleted rundown. "
+                            "Stick strictly to the facts and names written in the headlines above — "
+                            "do NOT invent or guess extra people, dates, or background details not in the headlines.\n\n"
                             + last_q
                         )
                         vision_note = (f"{vision_note} · " if vision_note else "") + "Live news · Google News"
