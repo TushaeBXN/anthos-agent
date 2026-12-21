@@ -12770,19 +12770,63 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
                         vision_note = (f"{vision_note} · " if vision_note else "") + "Live news · Google News"
             except Exception:
                 pass
-        elif any(w in low_q for w in ("latest", "today", "current price", "who won", "score")):
+        elif any(
+            w in low_q
+            for w in (
+                "latest", "today", "current", "price", "who won", "score",
+                "search", "look up", "find out", "what is ", "who is ",
+                "when did", "how much", "http://", "https://",
+            )
+        ):
             try:
+                import html as _html
+                import re as _re
                 import urllib.parse as _uparse
-                ddg_url = f"https://api.duckduckgo.com/?q={_uparse.quote(last_q)}&format=json&no_html=1&skip_disambig=1"
-                d_req = _ureq.Request(ddg_url, headers={"User-Agent": "anthos-agent/1.0"})
-                with _ureq.urlopen(d_req, timeout=4) as d_resp:
-                    d_data = json.loads(d_resp.read().decode("utf-8"))
-                    abstract = str(d_data.get("AbstractText") or "").strip()
-                    if abstract:
-                        msgs[-1]["content"] = (
-                            f"[Live web snippet: {abstract}]\n\n" + last_q
-                        )
-                        vision_note = (f"{vision_note} · " if vision_note else "") + "Live web"
+
+                url_match = _re.search(r"https?://\S+", last_q)
+                if url_match:
+                    # Direct article reader (read_article style)
+                    target_url = url_match.group(0).rstrip(".,);]")
+                    a_req = _ureq.Request(target_url, headers={"User-Agent": "Mozilla/5.0 (compatible; AnthosAgent/1.0)"})
+                    with _ureq.urlopen(a_req, timeout=6) as a_resp:
+                        raw_html = a_resp.read(120_000).decode("utf-8", errors="ignore")
+                        cleaned = _re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", raw_html)
+                        cleaned = _html.unescape(_re.sub(r"<[^>]+>", " ", cleaned))
+                        cleaned = _re.sub(r"\s+", " ", cleaned).strip()[:3500]
+                        if cleaned:
+                            msgs[-1]["content"] = (
+                                f"[Live webpage text from {target_url}:\n{cleaned}\n]\n\n" + last_q
+                            )
+                            vision_note = (f"{vision_note} · " if vision_note else "") + "Live page read"
+                else:
+                    # Zero-API-key DuckDuckGo HTML web search (Amy-style multi-result snippets)
+                    ddg_url = "https://html.duckduckgo.com/html/?" + _uparse.urlencode({"q": last_q})
+                    d_req = _ureq.Request(
+                        ddg_url,
+                        headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"},
+                    )
+                    with _ureq.urlopen(d_req, timeout=6) as d_resp:
+                        raw_ddg = d_resp.read(180_000).decode("utf-8", errors="ignore")
+                        titles = _re.findall(r'class="result__a"[^>]*>(.*?)</a>', raw_ddg, _re.S)
+                        snippets = _re.findall(r'class="result__snippet"[^>]*>(.*?)</(?:a|div|span)>', raw_ddg, _re.S)
+                        results = []
+                        for i in range(min(len(titles), 6)):
+                            t_clean = _html.unescape(_re.sub(r"<[^>]+>", "", titles[i])).strip()
+                            s_clean = (
+                                _html.unescape(_re.sub(r"<[^>]+>", "", snippets[i])).strip()
+                                if i < len(snippets)
+                                else ""
+                            )
+                            if t_clean:
+                                results.append(f"- {t_clean}: {s_clean}" if s_clean else f"- {t_clean}")
+                        if results:
+                            msgs[-1]["content"] = (
+                                "[Live web search results:\n"
+                                + "\n".join(results)
+                                + "\n]\nUse these live web search results to answer the user accurately and directly.\n\n"
+                                + last_q
+                            )
+                            vision_note = (f"{vision_note} · " if vision_note else "") + f"Web search · {len(results)} results"
             except Exception:
                 pass
 
