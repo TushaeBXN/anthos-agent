@@ -7,6 +7,7 @@ import {
   Eye,
   ImagePlus,
   Sparkles,
+  Square,
   Terminal,
   X,
 } from "lucide-react";
@@ -76,6 +77,15 @@ export function AnthosChatView({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const handleStop = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    setSending(false);
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -113,6 +123,9 @@ export function AnthosChatView({
     setError(null);
     setSending(true);
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
       const token = await getSessionToken();
       const headers: Record<string, string> = {
@@ -124,6 +137,7 @@ export function AnthosChatView({
       const res = await fetch(`${ANTHOS_BASE_PATH}/api/chat/send`, {
         method: "POST",
         headers,
+        signal: controller.signal,
         body: JSON.stringify({
           messages: nextMessages.map((m) => ({
             role: m.role,
@@ -157,8 +171,22 @@ export function AnthosChatView({
         setActiveArtifact(artifact);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `a-${Date.now()}`,
+            role: "assistant",
+            content: "Stopped.",
+          },
+        ]);
+      } else {
+        setError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setSending(false);
     }
   }, [attachedImage, input, messages, sending]);
@@ -409,19 +437,36 @@ export function AnthosChatView({
                 </button>
               </div>
 
-              <button
-                type="button"
-                disabled={sending || (!input.trim() && !attachedImage)}
-                onClick={handleSend}
-                className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity disabled:opacity-35"
-                style={{
-                  backgroundColor: "#C9A84C",
-                  color: "#0A0800",
-                }}
-                aria-label="Send message"
-              >
-                <ArrowUp className="h-4 w-4" />
-              </button>
+              {sending ? (
+                <button
+                  type="button"
+                  onClick={handleStop}
+                  className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-90"
+                  style={{
+                    backgroundColor: "rgba(201, 168, 76, 0.2)",
+                    border: "1px solid #C9A84C",
+                    color: "#C9A84C",
+                  }}
+                  title="Stop generating"
+                  aria-label="Stop generating"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!input.trim() && !attachedImage}
+                  onClick={handleSend}
+                  className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity disabled:opacity-35"
+                  style={{
+                    backgroundColor: "#C9A84C",
+                    color: "#0A0800",
+                  }}
+                  aria-label="Send message"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
         </div>
