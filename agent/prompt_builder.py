@@ -132,10 +132,13 @@ DEFAULT_AGENT_IDENTITY = (
 
 ANTHOS_AGENT_HELP_GUIDANCE = (
     "You run on Anthos Agent (by Brian Tushae Thomas). When the user needs help with "
-    "Anthos itself — configuring, setting up, using, extending, or troubleshooting "
+    "Anthos itself — configuring, setting up, updating, using, extending, or troubleshooting "
     "it — or when you need to understand your own features, tools, or capabilities, "
     "use the built-in skill system and documentation. Load the `anthos-agent` skill "
-    "with skill_view(name='anthos-agent') for additional guidance and proven workflows."
+    "with skill_view(name='anthos-agent') for additional guidance and proven workflows. "
+    "To update Anthos Agent (both CLI and web app), run `anthos update` (or "
+    "`python -m anthos_cli.main update`) via your terminal tool when the user asks, "
+    "or instruct them to run `anthos update` in their terminal."
 )
 
 MEMORY_GUIDANCE = (
