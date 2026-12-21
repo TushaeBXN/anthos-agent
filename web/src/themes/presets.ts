@@ -58,12 +58,16 @@ export const defaultTheme: DashboardTheme = {
   },
   layout: DEFAULT_LAYOUT,
   colorOverrides: {
+    card: "#151B2E",
+    secondary: "#111520",
+    mutedForeground: "#8B9BB4",
+    primary: "#C9A84C",
+    primaryForeground: "#0A0800",
     warning: "#C9A84C",
-    info: "#8B9BB4",
   },
   seriesColors: {
-    inputToken: "#C9A84C",
-    outputToken: "#8B9BB4",
+    inputTokenAccent: "#C9A84C",
+    outputTokenAccent: "#8B9BB4",
   },
   terminalBackground: "#080A0F",
 };
