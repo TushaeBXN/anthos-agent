@@ -40,18 +40,32 @@ const DEFAULT_LAYOUT: ThemeLayout = {
 
 export const defaultTheme: DashboardTheme = {
   name: "default",
-  label: "Anthos Teal",
-  description: "Classic dark teal — the canonical Anthos look",
+  label: "Anthos Gold",
+  description: "Deep obsidian navy and signature Anthos gold — matching tushaebxn.github.io/anthos",
   palette: {
-    background: { hex: "#041c1c", alpha: 1 },
-    midground: { hex: "#ffe6cb", alpha: 1 },
-    foreground: { hex: "#ffffff", alpha: 0 },
-    warmGlow: "rgba(255, 189, 56, 0.35)",
-    noiseOpacity: 1,
+    background: { hex: "#080A0F", alpha: 1 },
+    midground: { hex: "#E6CFA0", alpha: 1 },
+    foreground: { hex: "#F0F4FF", alpha: 0 },
+    warmGlow: "rgba(201, 168, 76, 0.30)",
+    noiseOpacity: 0.75,
   },
-  typography: DEFAULT_TYPOGRAPHY,
+  typography: {
+    ...DEFAULT_TYPOGRAPHY,
+    fontSans: `"Space Grotesk", ${SYSTEM_SANS}`,
+    fontMono: `"JetBrains Mono", ${SYSTEM_MONO}`,
+    fontUrl:
+      "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap",
+  },
   layout: DEFAULT_LAYOUT,
-  terminalBackground: "#000000",
+  colorOverrides: {
+    warning: "#C9A84C",
+    info: "#8B9BB4",
+  },
+  seriesColors: {
+    inputToken: "#C9A84C",
+    outputToken: "#8B9BB4",
+  },
+  terminalBackground: "#080A0F",
 };
 
 export const midnightTheme: DashboardTheme = {
