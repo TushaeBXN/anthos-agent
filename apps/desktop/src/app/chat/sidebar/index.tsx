@@ -1331,10 +1331,36 @@ function SidebarSessionsSection({
   // to avoid a double scroll container.
   const resolvedContentClassName = cn(contentClassName, flatVirtualized && 'overflow-y-visible')
 
+  const clearAllButton =
+    !pinned && sessions.length > 0 ? (
+      <button
+        type="button"
+        onClick={e => {
+          e.stopPropagation()
+          if (window.confirm(`Clear all ${sessions.length} unpinned sessions?`)) {
+            for (const s of sessions) {
+              onDeleteSession(s.id)
+            }
+          }
+        }}
+        className="rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
+        title="Clear all unpinned sessions"
+      >
+        Clear
+      </button>
+    ) : null
+
   return (
     <SidebarGroup className={rootClassName}>
       <SidebarSectionHeader
-        action={headerAction}
+        action={
+          clearAllButton || headerAction ? (
+            <div className="flex items-center gap-1">
+              {clearAllButton}
+              {headerAction}
+            </div>
+          ) : undefined
+        }
         icon={labelIcon}
         label={label}
         meta={labelMeta}
