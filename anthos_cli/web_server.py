@@ -12787,19 +12787,66 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
 
                 url_match = _re.search(r"https?://\S+", last_q)
                 if url_match:
-                    # Direct article reader (read_article style)
                     target_url = url_match.group(0).rstrip(".,);]")
-                    a_req = _ureq.Request(target_url, headers={"User-Agent": "Mozilla/5.0 (compatible; AnthosAgent/1.0)"})
-                    with _ureq.urlopen(a_req, timeout=6) as a_resp:
-                        raw_html = a_resp.read(120_000).decode("utf-8", errors="ignore")
-                        cleaned = _re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", raw_html)
-                        cleaned = _html.unescape(_re.sub(r"<[^>]+>", " ", cleaned))
-                        cleaned = _re.sub(r"\s+", " ", cleaned).strip()[:3500]
-                        if cleaned:
+                    gh_match = _re.match(r"https?://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$", target_url)
+                    if gh_match:
+                        # Public GitHub repo reader via free GitHub REST API (no key needed)
+                        import base64 as _b64
+                        owner, repo = gh_match.group(1), gh_match.group(2).removesuffix(".git")
+                        gh_headers = {
+                            "User-Agent": "AnthosAgent/1.0",
+                            "Accept": "application/vnd.github+json",
+                        }
+                        parts = [f"GitHub repository: {owner}/{repo}"]
+                        try:
+                            with _ureq.urlopen(_ureq.Request(f"https://api.github.com/repos/{owner}/{repo}", headers=gh_headers), timeout=6) as r:
+                                meta = json.loads(r.read().decode("utf-8"))
+                                if meta.get("description"):
+                                    parts.append(f"Description: {meta['description']}")
+                                if meta.get("language"):
+                                    parts.append(f"Primary language: {meta['language']}")
+                                if meta.get("topics"):
+                                    parts.append(f"Topics: {', '.join(meta['topics'])}")
+                        except Exception:
+                            pass
+                        try:
+                            with _ureq.urlopen(_ureq.Request(f"https://api.github.com/repos/{owner}/{repo}/contents", headers=gh_headers), timeout=6) as r:
+                                items = json.loads(r.read().decode("utf-8"))
+                                if isinstance(items, list):
+                                    names = [f"{i.get('name')}{'/' if i.get('type') == 'dir' else ''}" for i in items[:30]]
+                                    parts.append("Files: " + ", ".join(names))
+                        except Exception:
+                            pass
+                        try:
+                            with _ureq.urlopen(_ureq.Request(f"https://api.github.com/repos/{owner}/{repo}/readme", headers=gh_headers), timeout=6) as r:
+                                rdata = json.loads(r.read().decode("utf-8"))
+                                if rdata.get("content"):
+                                    readme_txt = _b64.b64decode(rdata["content"]).decode("utf-8", errors="ignore").strip()[:2800]
+                                    if readme_txt:
+                                        parts.append(f"README:\n{readme_txt}")
+                        except Exception:
+                            pass
+                        if len(parts) > 1:
                             msgs[-1]["content"] = (
-                                f"[Live webpage text from {target_url}:\n{cleaned}\n]\n\n" + last_q
+                                "[Verified public GitHub repository contents:\n"
+                                + "\n".join(parts)
+                                + "\n]\nUse these exact repository details to answer the user directly.\n\n"
+                                + last_q
                             )
-                            vision_note = (f"{vision_note} · " if vision_note else "") + "Live page read"
+                            vision_note = (f"{vision_note} · " if vision_note else "") + f"GitHub · {owner}/{repo}"
+                    else:
+                        # Direct article reader (read_article style)
+                        a_req = _ureq.Request(target_url, headers={"User-Agent": "Mozilla/5.0 (compatible; AnthosAgent/1.0)"})
+                        with _ureq.urlopen(a_req, timeout=6) as a_resp:
+                            raw_html = a_resp.read(120_000).decode("utf-8", errors="ignore")
+                            cleaned = _re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", raw_html)
+                            cleaned = _html.unescape(_re.sub(r"<[^>]+>", " ", cleaned))
+                            cleaned = _re.sub(r"\s+", " ", cleaned).strip()[:3500]
+                            if cleaned:
+                                msgs[-1]["content"] = (
+                                    f"[Live webpage text from {target_url}:\n{cleaned}\n]\n\n" + last_q
+                                )
+                                vision_note = (f"{vision_note} · " if vision_note else "") + "Live page read"
                 else:
                     # Zero-API-key DuckDuckGo HTML web search (Amy-style multi-result snippets)
                     from anthos_core.secret_scrubber import scrub_outbound_secrets
