@@ -85,6 +85,26 @@ export function AnthosChatView({
   const [copiedArtifact, setCopiedArtifact] = useState(false);
   const [activeModel, setActiveModel] = useState("Anthos 1 (4B) · Local");
   const [thinkingIdx, setThinkingIdx] = useState(0);
+  const [artifactWidth, setArtifactWidth] = useState(480);
+  const draggingRef = useRef(false);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!draggingRef.current) return;
+      const next = Math.min(760, Math.max(320, window.innerWidth - e.clientX));
+      setArtifactWidth(next);
+    };
+    const onUp = () => {
+      draggingRef.current = false;
+      document.body.style.cursor = "";
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, []);
 
   useEffect(() => {
     if (!sending) {
@@ -494,55 +514,70 @@ export function AnthosChatView({
         </div>
       </div>
 
-      {/* Collapsible Artifact Side-Pane */}
+      {/* Resizable Artifact Side-Pane */}
       {activeArtifact && (
-        <aside
-          className="hidden w-96 shrink-0 flex-col lg:flex"
-          style={{
-            backgroundColor: "#111520",
-            borderLeft: "1px solid rgba(201, 168, 76, 0.14)",
-          }}
-        >
+        <>
           <div
-            className="flex h-12 items-center justify-between px-4"
-            style={{ borderBottom: "1px solid rgba(201, 168, 76, 0.12)" }}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize artifact panel"
+            onMouseDown={() => {
+              draggingRef.current = true;
+              document.body.style.cursor = "col-resize";
+            }}
+            className="hidden w-1.5 shrink-0 cursor-col-resize transition-colors hover:bg-[#C9A84C]/30 lg:block"
+            style={{ backgroundColor: "rgba(201, 168, 76, 0.12)" }}
+          />
+          <aside
+            className="hidden shrink-0 flex-col lg:flex"
+            style={{
+              width: `${artifactWidth}px`,
+              backgroundColor: "#111520",
+            }}
           >
-            <div className="flex items-center gap-2 text-xs font-medium" style={{ color: "#F0F4FF" }}>
-              <Code2 className="h-3.5 w-3.5" style={{ color: "#C9A84C" }} />
-              <span>Artifact · {activeArtifact.lang}</span>
+            <div
+              className="flex h-12 items-center justify-between px-4"
+              style={{ borderBottom: "1px solid rgba(201, 168, 76, 0.12)" }}
+            >
+              <div className="flex items-center gap-2 text-xs font-medium" style={{ color: "#F0F4FF" }}>
+                <Code2 className="h-3.5 w-3.5" style={{ color: "#C9A84C" }} />
+                <span>Artifact · {activeArtifact.lang}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleCopyArtifact}
+                  className="rounded p-1.5 text-xs transition-colors hover:text-[#F0F4FF]"
+                  style={{ color: "#8B9BB4" }}
+                  title="Copy code"
+                >
+                  {copiedArtifact ? (
+                    <Check className="h-3.5 w-3.5" style={{ color: "#C9A84C" }} />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveArtifact(null)}
+                  className="rounded p-1.5 text-xs transition-colors hover:text-[#F0F4FF]"
+                  style={{ color: "#8B9BB4" }}
+                  title="Close artifact"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={handleCopyArtifact}
-                className="rounded p-1.5 text-xs transition-colors hover:text-[#F0F4FF]"
-                style={{ color: "#8B9BB4" }}
-                title="Copy code"
-              >
-                {copiedArtifact ? (
-                  <Check className="h-3.5 w-3.5" style={{ color: "#C9A84C" }} />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveArtifact(null)}
-                className="rounded p-1.5 text-xs transition-colors hover:text-[#F0F4FF]"
-                style={{ color: "#8B9BB4" }}
-                title="Close artifact"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-          <pre
-            className="flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed"
-            style={{ color: "#F0F4FF" }}
-          >
-            <code>{activeArtifact.code}</code>
-          </pre>
-        </aside>
+            <pre
+              className="flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"
+              style={{ color: "#F0F4FF", backgroundColor: "transparent" }}
+            >
+              <code style={{ backgroundColor: "transparent", color: "#F0F4FF", padding: 0 }}>
+                {activeArtifact.code}
+              </code>
+            </pre>
+          </aside>
+        </>
       )}
     </div>
   );
