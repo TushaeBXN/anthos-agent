@@ -7,12 +7,12 @@ export function Backdrop() {
     <>
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-0 z-0"
+        className="pointer-events-none fixed inset-0 -z-10"
         style={{ backgroundColor: "var(--ui-bg-chrome, #080A0F)" }}
       />
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-0 z-0"
+        className="pointer-events-none fixed inset-0 -z-10"
         style={{
           background:
             "radial-gradient(ellipse 65% 45% at 15% 0%, rgba(201, 168, 76, 0.14), transparent 70%)",
