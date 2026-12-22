@@ -196,6 +196,7 @@ export function ModelMenuPanel({ gateway, onSelectModel, requestGateway }: Model
           label: id === 'anthos-v2:latest' ? 'Anthos 1 (4B)' : id,
           variants: [{ id, label: id }],
           defaultId: id,
+          fastId: null,
         })),
       })
     }
