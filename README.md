@@ -33,6 +33,22 @@ Launch the native Anthos Desktop app (requires Node.js 20.19+ or 22.12+):
 anthos desktop
 ```
 
+## Anthos 1 (4B) — Local-First Model
+
+Anthos Agent is built to run **Anthos 1 (`v3.5f`)** out of the box — a custom post-trained 4B model published on Hugging Face at [`TushaeBXN/anthos-1`](https://huggingface.co/TushaeBXN/anthos-1):
+
+- **Size & Format:** `2.38 GiB` (`Q4_K_M` GGUF) — runs 100% locally via Ollama at \$0 cloud cost.
+- **Hardware:** Runs smoothly on Apple Silicon (M1–M4, 8 GB+ unified memory) or any modern CPU/GPU with Ollama.
+- **Verification-First:** Trained for grounded responses, low hallucination, and honest abstention when live data isn't available.
+- **Quick Setup:**
+  ```bash
+  ollama pull hf.co/TushaeBXN/anthos-1
+  anthos setup
+  ```
+- **Model Independence:** Need more horsepower for heavy multi-file refactors? Switch to any local Ollama model or API-key provider (OpenRouter, Anthropic, OpenAI, Gemini, etc.) anytime with `anthos model`.
+
+> **Licensing:** Anthos Agent is open-source under the [MIT License](LICENSE) (the **Anthos Intelligence** name and logo are reserved trademarks).
+
 ---
 
 ## Features
