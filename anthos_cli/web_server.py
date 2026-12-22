@@ -12836,11 +12836,12 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
                         except Exception:
                             pass
                         if len(parts) > 1:
+                            user_question = _re.sub(r"https?://\S+", "", last_q).strip() or "What do you think of this repository? Give a concise overview of what it does and its structure."
                             msgs[-1]["content"] = (
-                                "[Verified public GitHub repository contents:\n"
+                                "The system has already fetched this public GitHub repository for you:\n\n"
                                 + "\n".join(parts)
-                                + "\n]\nUse these exact repository details to answer the user directly.\n\n"
-                                + last_q
+                                + "\n\nUsing ONLY the fetched repository details above (do not say you cannot access links), answer the user's request: "
+                                + user_question
                             )
                             vision_note = (f"{vision_note} · " if vision_note else "") + f"GitHub · {owner}/{repo}"
                     else:
