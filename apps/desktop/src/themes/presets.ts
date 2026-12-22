@@ -87,7 +87,7 @@ export const nousTheme: DesktopTheme = {
     destructive: '#C0473A',
     destructiveForeground: '#FEF2F2',
     sidebarBackground: '#111520',
-    sidebarBorder: 'rgba(201, 168, 76, 0.14)',
+    sidebarBorder: 'rgba(201, 168, 76, 0.45)',
     userBubble: '#151B2E',
     userBubbleBorder: 'rgba(201, 168, 76, 0.22)'
   },

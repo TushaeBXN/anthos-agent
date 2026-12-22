@@ -401,7 +401,7 @@
     --ui-green: #55a583;
     --ui-cyan: #6f9ba6;
 
-    --sidebar-edge-border: color-mix(in srgb, var(--ui-base) 12%, transparent);
+    --sidebar-edge-border: rgba(201, 168, 76, 0.45);
     --composer-ring-strength: 1.3;
     --backdrop-invert-mul: 0;
 
