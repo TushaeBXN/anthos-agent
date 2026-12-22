@@ -12772,12 +12772,21 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
                         vision_note = (f"{vision_note} · " if vision_note else "") + "Live news · Google News"
             except Exception:
                 pass
-        elif any(
-            w in low_q
-            for w in (
-                "latest", "today", "current", "price", "who won", "score",
-                "search", "look up", "find out", "what is ", "who is ",
-                "when did", "how much", "http://", "https://",
+        elif (
+            any(
+                w in low_q
+                for w in (
+                    "latest", "today", "current", "price", "who won", "score",
+                    "search", "look up", "find out", "what is ", "who is ",
+                    "when did", "how much", "http://", "https://",
+                    "better", " vs ", "versus", "compare", "specs", "benchmark",
+                    "review", "released", "worth it",
+                )
+            )
+            or (
+                "?" in last_q
+                and len(last_q) >= 24
+                and not any(g in low_q for g in ("how are you", "are you ok", "are you good", "what are you up"))
             )
         ):
             try:
