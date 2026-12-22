@@ -194,9 +194,6 @@ export function ModelMenuPanel({ gateway, onSelectModel, requestGateway }: Model
         families: [
           {
             id: activeId,
-            label: 'Anthos 1 (4B)',
-            variants: [{ id: activeId, label: 'Anthos 1 (4B)' }],
-            defaultId: activeId,
             fastId: null,
           },
         ],
