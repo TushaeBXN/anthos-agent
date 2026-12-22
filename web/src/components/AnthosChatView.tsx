@@ -123,9 +123,16 @@ export function AnthosChatView({
     if (!sending) {
       return;
     }
-    setThinkingIdx(Math.floor(Math.random() * THINKING_PHRASES.length));
+    const pickNext = (current: number) => {
+      let next = Math.floor(Math.random() * THINKING_PHRASES.length);
+      if (next === current && THINKING_PHRASES.length > 1) {
+        next = (next + 1) % THINKING_PHRASES.length;
+      }
+      return next;
+    };
+    setThinkingIdx((prev) => pickNext(prev));
     const timer = window.setInterval(() => {
-      setThinkingIdx((prev) => (prev + 1) % THINKING_PHRASES.length);
+      setThinkingIdx((prev) => pickNext(prev));
     }, 2200);
     return () => window.clearInterval(timer);
   }, [sending]);
