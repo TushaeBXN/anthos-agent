@@ -169,10 +169,22 @@ export function ModelMenuPanel({ gateway, onSelectModel, requestGateway }: Model
     )
   }
 
-  const groups = useMemo(
-    () => groupModels(providers ?? [], search, { model: optionsModel, provider: optionsProvider }, effectiveVisibleModels),
-    [providers, search, optionsModel, optionsProvider, effectiveVisibleModels]
-  )
+  const groups = useMemo(() => {
+    const built = groupModels(
+      providers ?? [],
+      search,
+      { model: optionsModel, provider: optionsProvider },
+      effectiveVisibleModels,
+    )
+    return [...built].sort((a, b) => {
+      const rank = (slug: string) => {
+        if (slug === optionsProvider) return 0
+        if (slug === 'anthos' || slug.startsWith('anthos')) return 1
+        return 2
+      }
+      return rank(a.provider.slug) - rank(b.provider.slug)
+    })
+  }, [providers, search, optionsModel, optionsProvider, effectiveVisibleModels])
 
   return (
     <>
