@@ -2440,12 +2440,23 @@ def text_to_speech_tool(
                 wav_path = str(Path(file_path).with_suffix(".wav")) if "file_path" in locals() and file_path else str(
                     Path(tempfile.gettempdir()) / f"anthos_tts_{int(time.time() * 1000)}.wav"
                 )
-                subprocess.run(
-                    ["say", "-o", wav_path, "--data-format=LEI16@22050", text],
-                    check=True,
+                macos_voice = os.getenv("ANTHOS_MACOS_VOICE", "Daniel").strip()
+                say_cmd = ["say"]
+                if macos_voice:
+                    say_cmd.extend(["-v", macos_voice])
+                say_cmd.extend(["-o", wav_path, "--data-format=LEI16@22050", text])
+                res = subprocess.run(
+                    say_cmd,
                     capture_output=True,
                     timeout=30,
                 )
+                if res.returncode != 0:
+                    subprocess.run(
+                        ["say", "-o", wav_path, "--data-format=LEI16@22050", text],
+                        check=True,
+                        capture_output=True,
+                        timeout=30,
+                    )
                 if os.path.exists(wav_path) and os.path.getsize(wav_path) > 0:
                     logger.info("TTS fallback succeeded via macOS say: %s", wav_path)
                     return json.dumps({
