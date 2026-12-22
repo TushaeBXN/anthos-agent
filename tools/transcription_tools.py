@@ -1137,6 +1137,26 @@ def _transcribe_local(file_path: str, model_name: str) -> Dict[str, Any]:
         if _forced_lang:
             transcribe_kwargs["language"] = _forced_lang
 
+        # Compatibility shim: some faster-whisper + PyAV version pairs pass
+        # `metadata_errors="ignore"` to `av.open()`, which raises TypeError on
+        # PyAV builds that don't accept that kwarg.
+        try:
+            import av as _av
+            if not getattr(_av.open, "_anthos_metadata_shim", False):
+                _orig_av_open = _av.open
+                def _compat_av_open(*args, **kwargs):
+                    try:
+                        return _orig_av_open(*args, **kwargs)
+                    except TypeError as _te:
+                        if "metadata_errors" in str(_te) and "metadata_errors" in kwargs:
+                            kwargs.pop("metadata_errors", None)
+                            return _orig_av_open(*args, **kwargs)
+                        raise
+                _compat_av_open._anthos_metadata_shim = True  # type: ignore[attr-defined]
+                _av.open = _compat_av_open
+        except Exception:
+            pass
+
         try:
             segments, info = _local_model.transcribe(file_path, **transcribe_kwargs)
             transcript = " ".join(segment.text.strip() for segment in segments)
