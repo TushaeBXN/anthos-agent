@@ -181,23 +181,25 @@ export function ModelMenuPanel({ gateway, onSelectModel, requestGateway }: Model
     )
     const result = [...built]
     if (!hasAnthos && (!search.trim() || 'anthos'.includes(search.trim().toLowerCase()))) {
-      const activeId =
-        optionsProvider === 'anthos' && optionsModel ? optionsModel : 'anthos-v2:latest'
-      const models = Array.from(new Set([activeId, 'anthos-v2:latest', 'hf.co/TushaeBXN/anthos-1']))
+      const activeId = optionsModel || 'anthos-v2:latest'
+      const activeSlug = optionsProvider || 'anthos'
+      const models = [activeId]
       result.unshift({
         provider: {
-          slug: 'anthos',
+          slug: activeSlug,
           name: 'Anthos (Local)',
           models,
           authenticated: true,
         } as ModelOptionProvider,
-        families: models.map(id => ({
-          id,
-          label: id === 'anthos-v2:latest' ? 'Anthos 1 (4B)' : id,
-          variants: [{ id, label: id }],
-          defaultId: id,
-          fastId: null,
-        })),
+        families: [
+          {
+            id: activeId,
+            label: 'Anthos 1 (4B)',
+            variants: [{ id: activeId, label: 'Anthos 1 (4B)' }],
+            defaultId: activeId,
+            fastId: null,
+          },
+        ],
       })
     }
     return result.sort((a, b) => {
