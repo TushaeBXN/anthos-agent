@@ -2434,24 +2434,30 @@ def text_to_speech_tool(
         logger.error("%s", error_msg, exc_info=True)
         return tool_error(error_msg, success=False)
     except Exception as e:
-        # Automatic local macOS fallback when cloud TTS (e.g. Edge 403) fails
-        if sys.platform == "darwin" and shutil.which("say"):
+        # Automatic local macOS fallback when cloud/neural TTS fails
+        import shutil as _shutil
+        import subprocess as _subprocess
+        import sys as _sys
+        import tempfile as _tempfile
+        import time as _time
+
+        if _sys.platform == "darwin" and _shutil.which("say"):
             try:
                 wav_path = str(Path(file_path).with_suffix(".wav")) if "file_path" in locals() and file_path else str(
-                    Path(tempfile.gettempdir()) / f"anthos_tts_{int(time.time() * 1000)}.wav"
+                    Path(_tempfile.gettempdir()) / f"anthos_tts_{int(_time.time() * 1000)}.wav"
                 )
                 macos_voice = os.getenv("ANTHOS_MACOS_VOICE", "Daniel").strip()
                 say_cmd = ["say"]
                 if macos_voice:
                     say_cmd.extend(["-v", macos_voice])
                 say_cmd.extend(["-o", wav_path, "--data-format=LEI16@22050", text])
-                res = subprocess.run(
+                res = _subprocess.run(
                     say_cmd,
                     capture_output=True,
                     timeout=30,
                 )
                 if res.returncode != 0:
-                    subprocess.run(
+                    _subprocess.run(
                         ["say", "-o", wav_path, "--data-format=LEI16@22050", text],
                         check=True,
                         capture_output=True,
