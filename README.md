@@ -5,24 +5,22 @@
 [![Typecheck](https://github.com/TushaeBXN/anthos-agent/actions/workflows/typecheck.yml/badge.svg)](https://github.com/TushaeBXN/anthos-agent/actions/workflows/typecheck.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-![Anthos Agent TUI Preview](docs/design/anthos-agent-tui-preview.png)
+![Anthos Agent Terminal Preview](docs/design/anthos-agent-tui-preview.png)
 
-> *The gold terminal. `anthos --tui` with the `anthos-star` skin — showing the full tool palette and skill library on first launch.*
+> *The Anthos Agent Terminal (`anthos dashboard` → Terminal / `anthos --tui`) — full 35-tool palette, 78 skills, and local Anthos 1 (4B) runtime.*
 
 **The self-improving AI agent built by [Brian Tushae Thomas](https://github.com/TushaeBXN).** Built on top of the open-source Hermes Agent framework (MIT licensed, by Nous Research), Anthos Agent features a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions.
 
 Use any model you want — OpenRouter (200+ models), OpenAI, Anthropic, or your own endpoint. Switch with `anthos model` — no code changes, no lock-in.
 
-## Desktop app
+## Web Workspace (`anthos dashboard`)
 
-![Anthos Agent desktop app](docs/design/anthos-agent-desktop.webp)
+![Anthos Agent Web Workspace](docs/design/anthos-agent-web-workspace.png)
 
-Anthos Agent also has a desktop app. It needs Node.js 20.19+ or 22.12+. After [Quick Install](#quick-install), start it from the repository folder (`~/.anthos/anthos-agent` if you used the installer):
+Launch the clean obsidian-and-gold Anthos Web Workspace (with native chat, local image-to-text, live weather/news/GitHub repo reader, resizable Artifact side-pane, and 1-click Terminal toggle):
 
 ```bash
-cd ~/.anthos/anthos-agent   # or your own clone
-npm ci
-npm run --prefix apps/desktop dev
+anthos dashboard
 ```
 
 ---
