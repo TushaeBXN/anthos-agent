@@ -2434,6 +2434,29 @@ def text_to_speech_tool(
         logger.error("%s", error_msg, exc_info=True)
         return tool_error(error_msg, success=False)
     except Exception as e:
+        # Automatic local macOS fallback when cloud TTS (e.g. Edge 403) fails
+        if sys.platform == "darwin" and shutil.which("say"):
+            try:
+                wav_path = str(Path(file_path).with_suffix(".wav")) if "file_path" in locals() and file_path else str(
+                    Path(tempfile.gettempdir()) / f"anthos_tts_{int(time.time() * 1000)}.wav"
+                )
+                subprocess.run(
+                    ["say", "-o", wav_path, "--data-format=LEI16@22050", text],
+                    check=True,
+                    capture_output=True,
+                    timeout=30,
+                )
+                if os.path.exists(wav_path) and os.path.getsize(wav_path) > 0:
+                    logger.info("TTS fallback succeeded via macOS say: %s", wav_path)
+                    return json.dumps({
+                        "success": True,
+                        "file_path": wav_path,
+                        "media_tag": f"MEDIA:{wav_path}",
+                        "provider": "macos-say",
+                        "voice_compatible": False,
+                    }, ensure_ascii=False)
+            except Exception as _say_exc:
+                logger.debug("macOS say TTS fallback failed: %s", _say_exc)
         # Unexpected errors
         error_msg = f"TTS generation failed ({provider}): {e}"
         logger.error("%s", error_msg, exc_info=True)
