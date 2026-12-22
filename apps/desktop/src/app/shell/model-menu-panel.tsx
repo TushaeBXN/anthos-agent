@@ -176,7 +176,30 @@ export function ModelMenuPanel({ gateway, onSelectModel, requestGateway }: Model
       { model: optionsModel, provider: optionsProvider },
       effectiveVisibleModels,
     )
-    return [...built].sort((a, b) => {
+    const hasAnthos = built.some(
+      g => g.provider.slug === 'anthos' || g.provider.slug.startsWith('anthos')
+    )
+    const result = [...built]
+    if (!hasAnthos && (!search.trim() || 'anthos'.includes(search.trim().toLowerCase()))) {
+      const activeId =
+        optionsProvider === 'anthos' && optionsModel ? optionsModel : 'anthos-v2:latest'
+      const models = Array.from(new Set([activeId, 'anthos-v2:latest', 'hf.co/TushaeBXN/anthos-1']))
+      result.unshift({
+        provider: {
+          slug: 'anthos',
+          name: 'Anthos (Local)',
+          models,
+          authenticated: true,
+        } as ModelOptionProvider,
+        families: models.map(id => ({
+          id,
+          label: id === 'anthos-v2:latest' ? 'Anthos 1 (4B)' : id,
+          variants: [{ id, label: id }],
+          defaultId: id,
+        })),
+      })
+    }
+    return result.sort((a, b) => {
       const rank = (slug: string) => {
         if (slug === optionsProvider) return 0
         if (slug === 'anthos' || slug.startsWith('anthos')) return 1
