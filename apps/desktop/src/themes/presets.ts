@@ -35,8 +35,8 @@ const nousTintTransparent = (pct: number) => `color-mix(in srgb, ${NOUS_BLUE} ${
  */
 export const nousTheme: DesktopTheme = {
   name: 'nous',
-  label: 'Anthos',
-  description: 'Glass neutrals with Anthos blue accents',
+  label: 'Anthos Gold',
+  description: 'Deep obsidian navy and signature Anthos gold — matching tushaebxn.github.io/anthos',
   colors: {
     background: '#F8FAFF',
     foreground: '#17171A',
@@ -65,36 +65,36 @@ export const nousTheme: DesktopTheme = {
     userBubbleBorder: nousTintTransparent(24)
   },
   darkColors: {
-    background: '#0D2F86',
-    foreground: PSYCHE_WARM,
-    card: '#12378F',
-    cardForeground: PSYCHE_WARM,
-    muted: '#183F9A',
-    mutedForeground: '#B5C7F3',
-    popover: '#123A96',
-    popoverForeground: PSYCHE_WARM,
-    primary: PSYCHE_WARM,
-    primaryForeground: '#0D2F86',
-    secondary: '#1B45A4',
-    secondaryForeground: '#E0E8FF',
-    accent: PSYCHE_BLUE,
+    background: '#080A0F',
+    foreground: '#F0F4FF',
+    card: '#151B2E',
+    cardForeground: '#F0F4FF',
+    muted: '#111520',
+    mutedForeground: '#8B9BB4',
+    popover: '#151B2E',
+    popoverForeground: '#F0F4FF',
+    primary: '#C9A84C',
+    primaryForeground: '#0A0800',
+    secondary: '#111520',
+    secondaryForeground: '#F0F4FF',
+    accent: '#151B2E',
     accentForeground: '#F0F4FF',
-    border: '#3158AD',
-    input: '#0B2566',
-    ring: PSYCHE_WARM,
-    midground: NOUS_BLUE,
-    composerRing: PSYCHE_WARM,
+    border: 'rgba(201, 168, 76, 0.16)',
+    input: '#151B2E',
+    ring: '#C9A84C',
+    midground: '#C9A84C',
+    composerRing: '#C9A84C',
     destructive: '#C0473A',
     destructiveForeground: '#FEF2F2',
-    sidebarBackground: '#09286F',
-    sidebarBorder: '#234A9C',
-    userBubble: '#143B91',
-    userBubbleBorder: '#3A63BD'
+    sidebarBackground: '#111520',
+    sidebarBorder: 'rgba(201, 168, 76, 0.14)',
+    userBubble: '#151B2E',
+    userBubbleBorder: 'rgba(201, 168, 76, 0.22)'
   },
   typography: {
-    fontSans: SYSTEM_SANS,
-    fontMono: `"Courier Prime", ${SYSTEM_MONO}`,
-    fontUrl: 'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap'
+    fontSans: `"Space Grotesk", ${SYSTEM_SANS}`,
+    fontMono: `"JetBrains Mono", ${SYSTEM_MONO}`,
+    fontUrl: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap'
   }
 }
 
