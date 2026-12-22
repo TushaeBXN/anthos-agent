@@ -12802,7 +12802,9 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
                             vision_note = (f"{vision_note} · " if vision_note else "") + "Live page read"
                 else:
                     # Zero-API-key DuckDuckGo HTML web search (Amy-style multi-result snippets)
-                    ddg_url = "https://html.duckduckgo.com/html/?" + _uparse.urlencode({"q": last_q})
+                    from anthos_core.secret_scrubber import scrub_outbound_secrets
+                    safe_q = scrub_outbound_secrets(last_q)
+                    ddg_url = "https://html.duckduckgo.com/html/?" + _uparse.urlencode({"q": safe_q})
                     d_req = _ureq.Request(
                         ddg_url,
                         headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"},
@@ -12913,6 +12915,21 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
         vision_note = f"{vision_note} · {tools_badge}" if vision_note else tools_badge
 
     elapsed_ms = int((_time.monotonic() - t0) * 1000)
+    try:
+        from anthos_core.trajectory_logger import log_workspace_trajectory
+
+        log_workspace_trajectory(
+            model=model,
+            provider=provider,
+            prompt=msgs[-1]["content"] if msgs else "",
+            reply=reply,
+            tools_used=used_tools,
+            grounding_note=vision_note,
+            elapsed_ms=elapsed_ms,
+            had_image=bool(body.image_data_url),
+        )
+    except Exception:
+        pass
     return {
         "reply": reply,
         "model": model,
