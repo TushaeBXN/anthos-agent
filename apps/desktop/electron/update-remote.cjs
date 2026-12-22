@@ -12,8 +12,8 @@
  * testable without booting Electron (main.cjs requires('electron') at load).
  */
 
-const OFFICIAL_REPO_HTTPS_URL = 'https://github.com/NousResearch/anthos-agent.git'
-const OFFICIAL_REPO_CANONICAL = 'github.com/nousresearch/anthos-agent'
+const OFFICIAL_REPO_HTTPS_URL = 'https://github.com/TushaeBXN/anthos-agent.git'
+const OFFICIAL_REPO_CANONICAL = 'github.com/tushaebxn/anthos-agent'
 
 // Normalize common GitHub remote URL forms to `host/owner/repo` (lowercased,
 // no trailing slash, no .git suffix) so SSH and HTTPS forms of the same repo
