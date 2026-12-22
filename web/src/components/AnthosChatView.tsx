@@ -60,6 +60,19 @@ const THINKING_PHRASES = [
   "Marinate'n…",
   "Let me cook…",
   "Peeping game…",
+  "Brainstorming…",
+  "Pondering…",
+  "Contemplating…",
+  "Musing…",
+  "Deliberating…",
+  "Reflecting…",
+  "Processing…",
+  "Analyzing…",
+  "Computing…",
+  "Formulating…",
+  "Ruminating…",
+  "Mulling…",
+  "Cogitating…",
 ];
 
 function extractFirstCodeBlock(text: string): CodeArtifact | null {
