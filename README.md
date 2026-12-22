@@ -23,6 +23,16 @@ Launch the clean obsidian-and-gold Anthos Web Workspace (with native chat, local
 anthos dashboard
 ```
 
+## Desktop App (`anthos desktop`)
+
+![Anthos Agent Desktop App](docs/design/anthos-agent-desktop.png)
+
+Launch the native Anthos Desktop app (requires Node.js 20.19+ or 22.12+):
+
+```bash
+anthos desktop
+```
+
 ---
 
 ## Features
