@@ -45,8 +45,8 @@ export function ArtLines({ lines }: { lines: [string, string][] }) {
 // fits the available columns. Thresholds are picked so each tier reads
 // comfortably without forcing wrap or truncation drift on box-drawing edges.
 const _ORG = (t: { brand: { orgName: string } }) => t.brand.orgName
-const TAG_FULL = (org: string) => `${org} · Messenger of the Digital Gods`
-const TAG_MID = 'Messenger of the Digital Gods'
+const TAG_FULL = (org: string) => `${org} · Think in Streams`
+const TAG_MID = 'Think in Streams'
 const TAG_TINY = (org: string) => org
 const HIDE_BELOW = 34
 const COMPACT_FROM = 58
