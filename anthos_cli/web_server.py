@@ -12967,7 +12967,9 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Inference error ({provider}/{model}): {exc}")
 
-    # Test-time self-repair: verify Python blocks and run 1 silent repair pass if needed
+    # Test-time self-repair: verify Python blocks, run up to 2 repair passes,
+    # and explicitly surface the exact error if verification still fails so
+    # Anthos never misleads the user with unverified/broken code.
     try:
         from anthos_core.code_verifier import verify_python_reply
 
@@ -12975,39 +12977,54 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
         if had_py and passed:
             vision_note = f"{vision_note} · Code verified ✓" if vision_note else "Code verified ✓"
         elif had_py and not passed:
-            repair_msgs = [
-                *msgs,
-                {"role": "assistant", "content": reply},
-                {
+            repair_msgs = [*msgs]
+            current_reply = reply
+            current_err = err_out
+            rep_ok = False
+            for _attempt in range(2):
+                repair_msgs.append({"role": "assistant", "content": current_reply})
+                repair_msgs.append({
                     "role": "user",
                     "content": (
-                        "Your Python code failed verification with this error:\n"
-                        f"{err_out}\n\n"
-                        "Fix the bug and return the complete corrected response with working Python code."
+                        "Automated Python verification failed with this exact error:\n"
+                        f"{current_err}\n\n"
+                        "Fix every bug causing this error and return the complete corrected Python code."
                     ),
-                },
-            ]
-            def _repair_call() -> str:
-                payload = json.dumps({"model": model, "messages": repair_msgs, "stream": False}).encode("utf-8")
-                req = _ureq.Request(
-                    f"{base_url}/chat/completions",
-                    data=payload,
-                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
-                    method="POST",
-                )
-                with _ureq.urlopen(req, timeout=120) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                    choices = data.get("choices") or []
-                    if choices and isinstance(choices[0], dict):
-                        return str((choices[0].get("message") or {}).get("content") or "")
-                    return ""
+                })
 
-            repaired = await asyncio.to_thread(_repair_call)
-            if repaired:
-                rep_ok, _, _ = await asyncio.to_thread(verify_python_reply, repaired)
-                reply = repaired
-                badge = "Auto-repaired ✓" if rep_ok else "Code check failed"
-                vision_note = f"{vision_note} · {badge}" if vision_note else badge
+                def _repair_call() -> str:
+                    payload = json.dumps({"model": model, "messages": repair_msgs, "stream": False}).encode("utf-8")
+                    req = _ureq.Request(
+                        f"{base_url}/chat/completions",
+                        data=payload,
+                        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                        method="POST",
+                    )
+                    with _ureq.urlopen(req, timeout=120) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                        choices = data.get("choices") or []
+                        if choices and isinstance(choices[0], dict):
+                            return str((choices[0].get("message") or {}).get("content") or "")
+                        return ""
+
+                repaired = await asyncio.to_thread(_repair_call)
+                if not repaired:
+                    break
+                current_reply = repaired
+                rep_ok, current_err, _ = await asyncio.to_thread(verify_python_reply, current_reply)
+                if rep_ok:
+                    break
+
+            reply = current_reply
+            if rep_ok:
+                vision_note = f"{vision_note} · Auto-repaired ✓" if vision_note else "Auto-repaired ✓"
+            else:
+                vision_note = f"{vision_note} · Verification failed" if vision_note else "Verification failed"
+                reply = (
+                    f"> **Automated verification failed** — the Python code below did NOT pass `py_compile`/`unittest`:\n"
+                    f"> ```\n> {current_err.splitlines()[-1] if current_err else 'Unknown verification error'}\n> ```\n\n"
+                    + reply
+                )
     except Exception:
         pass
 
