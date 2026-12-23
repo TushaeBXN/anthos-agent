@@ -12967,6 +12967,50 @@ async def post_native_chat(request: Request, body: _NativeChatRequest):
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Inference error ({provider}/{model}): {exc}")
 
+    # Test-time self-repair: verify Python blocks and run 1 silent repair pass if needed
+    try:
+        from anthos_core.code_verifier import verify_python_reply
+
+        passed, err_out, had_py = await asyncio.to_thread(verify_python_reply, reply)
+        if had_py and passed:
+            vision_note = f"{vision_note} · Code verified ✓" if vision_note else "Code verified ✓"
+        elif had_py and not passed:
+            repair_msgs = [
+                *msgs,
+                {"role": "assistant", "content": reply},
+                {
+                    "role": "user",
+                    "content": (
+                        "Your Python code failed verification with this error:\n"
+                        f"{err_out}\n\n"
+                        "Fix the bug and return the complete corrected response with working Python code."
+                    ),
+                },
+            ]
+            def _repair_call() -> str:
+                payload = json.dumps({"model": model, "messages": repair_msgs, "stream": False}).encode("utf-8")
+                req = _ureq.Request(
+                    f"{base_url}/chat/completions",
+                    data=payload,
+                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                    method="POST",
+                )
+                with _ureq.urlopen(req, timeout=120) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    choices = data.get("choices") or []
+                    if choices and isinstance(choices[0], dict):
+                        return str((choices[0].get("message") or {}).get("content") or "")
+                    return ""
+
+            repaired = await asyncio.to_thread(_repair_call)
+            if repaired:
+                rep_ok, _, _ = await asyncio.to_thread(verify_python_reply, repaired)
+                reply = repaired
+                badge = "Auto-repaired ✓" if rep_ok else "Code check failed"
+                vision_note = f"{vision_note} · {badge}" if vision_note else badge
+    except Exception:
+        pass
+
     if used_tools:
         tools_badge = "Tools · " + ", ".join(used_tools[:4])
         vision_note = f"{vision_note} · {tools_badge}" if vision_note else tools_badge
