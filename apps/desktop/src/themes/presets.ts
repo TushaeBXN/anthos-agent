@@ -21,48 +21,43 @@ const SYSTEM_MONO =
 
 export const DEFAULT_TYPOGRAPHY: DesktopThemeTypography = { fontSans: SYSTEM_SANS, fontMono: SYSTEM_MONO }
 
-const NOUS_BLUE = '#0053FD'
-const PSYCHE_BLUE = '#1540B1'
-const PSYCHE_WARM = '#FFE6CB'
-
-const nousTint = (pct: number) => `color-mix(in srgb, ${NOUS_BLUE} ${pct}%, #FFFFFF)`
-const nousTintTransparent = (pct: number) => `color-mix(in srgb, ${NOUS_BLUE} ${pct}%, transparent)`
+const ANTHOS_GOLD = '#B38E35'
+const anthosTint = (pct: number) => `color-mix(in srgb, ${ANTHOS_GOLD} ${pct}%, #FFFFFF)`
+const anthosTintTransparent = (pct: number) => `color-mix(in srgb, ${ANTHOS_GOLD} ${pct}%, transparent)`
 
 /**
- * Anthos — canonical Anthos desktop identity. The palette keeps the current
- * glass geometry neutral, then lets the old bb/gui blue and psyche cream
- * return as accent seeds.
+ * Anthos — canonical Anthos desktop identity (Obsidian & Gold).
  */
 export const nousTheme: DesktopTheme = {
   name: 'nous',
   label: 'Anthos Gold',
   description: 'Deep obsidian navy and signature Anthos gold — matching tushaebxn.github.io/anthos',
   colors: {
-    background: '#F8FAFF',
-    foreground: '#17171A',
+    background: '#FAF8F3',
+    foreground: '#141418',
     card: '#FFFFFF',
-    cardForeground: '#17171A',
-    muted: nousTint(5),
-    mutedForeground: '#666678',
+    cardForeground: '#141418',
+    muted: anthosTint(6),
+    mutedForeground: '#68645A',
     popover: '#FFFFFF',
-    popoverForeground: '#17171A',
-    primary: NOUS_BLUE,
-    primaryForeground: '#FCFCFC',
-    secondary: nousTint(7),
-    secondaryForeground: '#242432',
-    accent: nousTint(10),
-    accentForeground: '#202030',
-    border: nousTintTransparent(22),
-    input: nousTintTransparent(30),
-    ring: NOUS_BLUE,
-    midground: NOUS_BLUE,
-    composerRing: NOUS_BLUE,
+    popoverForeground: '#141418',
+    primary: ANTHOS_GOLD,
+    primaryForeground: '#FFFFFF',
+    secondary: anthosTint(8),
+    secondaryForeground: '#24221C',
+    accent: anthosTint(12),
+    accentForeground: '#201E18',
+    border: anthosTintTransparent(24),
+    input: anthosTintTransparent(32),
+    ring: ANTHOS_GOLD,
+    midground: ANTHOS_GOLD,
+    composerRing: ANTHOS_GOLD,
     destructive: '#C72E4D',
     destructiveForeground: '#FFFFFF',
-    sidebarBackground: '#F3F7FF',
-    sidebarBorder: nousTintTransparent(18),
-    userBubble: nousTint(6),
-    userBubbleBorder: nousTintTransparent(24)
+    sidebarBackground: '#F5F2EA',
+    sidebarBorder: anthosTintTransparent(26),
+    userBubble: anthosTint(8),
+    userBubbleBorder: anthosTintTransparent(26)
   },
   darkColors: {
     background: '#080A0F',
