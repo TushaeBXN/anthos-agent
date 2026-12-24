@@ -879,14 +879,14 @@ def test_launch_tui_exports_model_provider_and_toolsets(monkeypatch, main_mod):
 
     with pytest.raises(SystemExit):
         main_mod._launch_tui(
-            model="nous/anthos-test", provider="nous", toolsets="web, terminal"
+            model="anthos/anthos-test", provider="anthos", toolsets="web, terminal"
         )
 
     env = captured["env"]
-    assert env["ANTHOS_MODEL"] == "nous/anthos-test"
-    assert env["ANTHOS_INFERENCE_MODEL"] == "nous/anthos-test"
-    assert env["ANTHOS_TUI_PROVIDER"] == "nous"
-    assert env["ANTHOS_INFERENCE_PROVIDER"] == "nous"
+    assert env["ANTHOS_MODEL"] == "anthos/anthos-test"
+    assert env["ANTHOS_INFERENCE_MODEL"] == "anthos/anthos-test"
+    assert env["ANTHOS_TUI_PROVIDER"] == "anthos"
+    assert env["ANTHOS_INFERENCE_PROVIDER"] == "anthos"
     assert env["ANTHOS_TUI_TOOLSETS"] == "web,terminal"
     active_path = Path(env["ANTHOS_TUI_ACTIVE_SESSION_FILE"])
     assert active_path.name.startswith("anthos-tui-active-session-")

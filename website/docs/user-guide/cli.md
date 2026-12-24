@@ -9,7 +9,7 @@ description: "Master the Anthos Agent terminal interface — commands, keybindin
 Anthos Agent's CLI is a full terminal user interface (TUI) — not a web UI. It features multiline editing, slash-command autocomplete, conversation history, interrupt-and-redirect, and streaming tool output. Built for people who live in the terminal.
 
 :::tip First-time setup
-One command — `anthos setup --portal` — and you're ready to `anthos chat`. See [Nous Portal](/integrations/nous-portal).
+One command — `anthos setup --portal` — and you're ready to `anthos chat`. See [Anthos Portal](/integrations/anthos-portal).
 :::
 
 :::tip
@@ -29,7 +29,7 @@ anthos chat -q "Hello"
 anthos chat --model "anthropic/claude-sonnet-4"
 
 # With a specific provider
-anthos chat --provider nous        # Use Nous Portal
+anthos chat --provider anthos        # Use Anthos Portal
 anthos chat --provider openrouter  # Force OpenRouter
 
 # With specific toolsets

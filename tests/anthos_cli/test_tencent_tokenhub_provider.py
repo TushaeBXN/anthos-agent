@@ -186,12 +186,12 @@ class TestTencentTokenhubCanonicalProvider:
 
 
 # =============================================================================
-# OpenRouter / Nous Portal curated lists
+# OpenRouter / Anthos Portal curated lists
 # =============================================================================
 
 
-class TestTencentInOpenRouterAndNous:
-    """tencent/hy3-preview:free and tencent/hy3-preview should appear in OpenRouter and Nous curated lists."""
+class TestTencentInOpenRouterAndAnthos:
+    """tencent/hy3-preview:free and tencent/hy3-preview should appear in OpenRouter and Anthos curated lists."""
 
     def test_in_openrouter_fallback(self):
         from anthos_cli.models import OPENROUTER_MODELS
@@ -204,9 +204,9 @@ class TestTencentInOpenRouterAndNous:
         ids = [mid for mid, _ in OPENROUTER_MODELS]
         assert "tencent/hy3-preview" in ids
 
-    def test_in_nous_provider_models(self):
+    def test_in_anthos_provider_models(self):
         from anthos_cli.models import _PROVIDER_MODELS
-        assert "tencent/hy3-preview" in _PROVIDER_MODELS["nous"]
+        assert "tencent/hy3-preview" in _PROVIDER_MODELS["anthos"]
 
 
 # =============================================================================

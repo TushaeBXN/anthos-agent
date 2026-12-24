@@ -98,7 +98,7 @@ anthos chat [flags]
   -q, --query TEXT          Single query, non-interactive
   -m, --model MODEL         Model (e.g. anthropic/claude-sonnet-4)
   -t, --toolsets LIST       Comma-separated toolsets
-  --provider PROVIDER       Force provider (openrouter, anthropic, nous, etc.)
+  --provider PROVIDER       Force provider (openrouter, anthropic, anthos, etc.)
   -v, --verbose             Verbose output
   -Q, --quiet               Suppress banner, spinner, tool previews
   --checkpoints             Enable filesystem checkpoints (/rollback)
@@ -118,7 +118,7 @@ anthos config env-path      Print .env path
 anthos config check         Check for missing/outdated config
 anthos config migrate       Update config with new options
 anthos auth                 交互式凭据管理器
-anthos auth add PROVIDER    添加 OAuth 或 API key 凭据（例如 nous、openai-codex、qwen-oauth）
+anthos auth add PROVIDER    添加 OAuth 或 API key 凭据（例如 anthos、openai-codex、qwen-oauth）
 anthos auth list            列出已存储的凭据
 anthos auth remove PROVIDER 移除已存储的凭据
 anthos doctor [--fix]       Check dependencies and config
@@ -386,7 +386,7 @@ Profiles 使用 `~/.anthos/profiles/<name>/`，布局相同。
 |----------|------|-------------|
 | OpenRouter | API key | `OPENROUTER_API_KEY` |
 | Anthropic | API key | `ANTHROPIC_API_KEY` |
-| Nous Portal | OAuth | `anthos auth` |
+| Anthos Portal | OAuth | `anthos auth` |
 | OpenAI Codex | OAuth | `anthos auth` |
 | GitHub Copilot | Token | `COPILOT_GITHUB_TOKEN` |
 | Google Gemini | API key | `GOOGLE_API_KEY` 或 `GEMINI_API_KEY` |
@@ -810,7 +810,7 @@ anthos-agent/
 ├── run_agent.py          # AIAgent — core conversation loop
 ├── model_tools.py        # Tool discovery and dispatch
 ├── toolsets.py           # Toolset definitions
-├── cli.py                # Interactive CLI (HermesCLI)
+├── cli.py                # Interactive CLI (AnthosCLI)
 ├── anthos_state.py       # SQLite session store
 ├── agent/                # Prompt builder, context compression, memory, model routing, credential pooling, skill dispatch
 ├── anthos_cli/           # CLI subcommands, config, setup, commands
@@ -857,7 +857,7 @@ registry.register(
 
 自动发现：任何包含顶层 `registry.register()` 调用的 `tools/*.py` 文件都会自动导入——无需手动列出。
 
-所有处理器必须返回 JSON 字符串。路径使用 `get_hermes_home()`，永远不要硬编码 `~/.anthos`。
+所有处理器必须返回 JSON 字符串。路径使用 `get_anthos_home()`，永远不要硬编码 `~/.anthos`。
 
 ### 添加斜杠命令
 
@@ -941,6 +941,6 @@ Optional body.
 
 - **永远不要破坏 prompt 缓存** — 不要在对话中途更改上下文、工具或系统 prompt
 - **消息角色交替** — 永远不要连续出现两条 assistant 或两条 user 消息
-- 所有路径使用 `anthos_constants` 中的 `get_hermes_home()`（profile 安全）
+- 所有路径使用 `anthos_constants` 中的 `get_anthos_home()`（profile 安全）
 - 配置值放入 `config.yaml`，密钥放入 `.env`
 - 新工具需要 `check_fn`，以便仅在满足要求时才显示

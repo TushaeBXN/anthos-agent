@@ -216,7 +216,7 @@ tool_prefix: "▏"
 
 [Anthos Mod](https://github.com/cocktailpeanut/anthos-mod) is a community-built web UI for creating and managing skins visually. Instead of writing YAML by hand, you get a point-and-click editor with live preview.
 
-![Anthos Mod skin editor](https://raw.githubusercontent.com/cocktailpeanut/anthos-mod/master/nous.png)
+![Anthos Mod skin editor](https://raw.githubusercontent.com/cocktailpeanut/anthos-mod/master/anthos.png)
 
 **What it does:**
 

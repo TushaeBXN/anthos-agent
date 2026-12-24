@@ -25,7 +25,7 @@ That's it. `coder` is now its own Anthos profile with its own config, memory, an
 ## Creating a profile
 
 :::tip
-Quickest setup: run `anthos setup --portal` inside the new profile to wire up models + tools at once. See [Nous Portal](/integrations/nous-portal).
+Quickest setup: run `anthos setup --portal` inside the new profile to wire up models + tools at once. See [Anthos Portal](/integrations/anthos-portal).
 :::
 
 ### Blank profile

@@ -40,7 +40,7 @@ def _setup_doctor_env(monkeypatch, tmp_path, venv_name="venv"):
     # Stub auth checks
     try:
         from anthos_cli import auth as _auth_mod
-        monkeypatch.setattr(_auth_mod, "get_nous_auth_status", lambda: {})
+        monkeypatch.setattr(_auth_mod, "get_anthos_auth_status", lambda: {})
         monkeypatch.setattr(_auth_mod, "get_codex_auth_status", lambda: {})
     except Exception:
         pass
@@ -122,7 +122,7 @@ class TestDoctorCommandInstallation:
         cmd_link_dir = tmp_path / ".local" / "bin"
         cmd_link_dir.mkdir(parents=True)
         cmd_link = cmd_link_dir / "anthos"
-        wrong_target = tmp_path / "wrong_hermes"
+        wrong_target = tmp_path / "wrong_anthos"
         wrong_target.write_text("#!/usr/bin/env python\n")
         cmd_link.symlink_to(wrong_target)
 
@@ -140,7 +140,7 @@ class TestDoctorCommandInstallation:
         cmd_link_dir = tmp_path / ".local" / "bin"
         cmd_link_dir.mkdir(parents=True)
         cmd_link = cmd_link_dir / "anthos"
-        wrong_target = tmp_path / "wrong_hermes"
+        wrong_target = tmp_path / "wrong_anthos"
         wrong_target.write_text("#!/usr/bin/env python\n")
         cmd_link.symlink_to(wrong_target)
 
@@ -175,7 +175,7 @@ class TestDoctorCommandInstallation:
         monkeypatch.setitem(sys.modules, "model_tools", fake_model_tools)
         try:
             from anthos_cli import auth as _auth_mod
-            monkeypatch.setattr(_auth_mod, "get_nous_auth_status", lambda: {})
+            monkeypatch.setattr(_auth_mod, "get_anthos_auth_status", lambda: {})
             monkeypatch.setattr(_auth_mod, "get_codex_auth_status", lambda: {})
         except Exception:
             pass
@@ -260,7 +260,7 @@ class TestDoctorCommandInstallation:
         monkeypatch.setitem(sys.modules, "model_tools", fake_model_tools)
         try:
             from anthos_cli import auth as _auth_mod
-            monkeypatch.setattr(_auth_mod, "get_nous_auth_status", lambda: {})
+            monkeypatch.setattr(_auth_mod, "get_anthos_auth_status", lambda: {})
             monkeypatch.setattr(_auth_mod, "get_codex_auth_status", lambda: {})
         except Exception:
             pass

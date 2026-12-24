@@ -1,11 +1,11 @@
-"""Tests for the Nous-Anthos-3/4 non-agentic warning detector.
+"""Tests for the Anthos-Anthos-3/4 non-agentic warning detector.
 
 Prior to this check, the warning fired on any model whose name contained
 ``"anthos"`` anywhere (case-insensitive). That false-positived on unrelated
 local Modelfiles such as ``anthos-brain:qwen3-14b-ctx16k`` — a tool-capable
 Qwen3 wrapper that happens to live under the "anthos" tag namespace.
 
-``is_nous_anthos_non_agentic`` should only match the actual Nous Research
+``is_anthos_anthos_non_agentic`` should only match the actual Anthos Intelligence
 Anthos-3 / Anthos-4 chat family.
 """
 
@@ -16,29 +16,29 @@ import pytest
 from anthos_cli.model_switch import (
     _ANTHOS_MODEL_WARNING,
     _check_anthos_model_warning,
-    is_nous_anthos_non_agentic,
+    is_anthos_anthos_non_agentic,
 )
 
 
 @pytest.mark.parametrize(
     "model_name",
     [
-        "NousResearch/Hermes-3-Llama-3.1-70B",
-        "NousResearch/Hermes-3-Llama-3.1-405B",
-        "hermes-3",
-        "Hermes-3",
-        "hermes-4",
-        "hermes-4-405b",
-        "hermes_4_70b",
-        "openrouter/hermes3:70b",
-        "openrouter/nousresearch/hermes-4-405b",
-        "NousResearch/Hermes3",
-        "hermes-3.1",
+        "AnthosIntelligence/Anthos-3-Llama-3.1-70B",
+        "AnthosIntelligence/Anthos-3-Llama-3.1-405B",
+        "anthos-3",
+        "Anthos-3",
+        "anthos-4",
+        "anthos-4-405b",
+        "anthos_4_70b",
+        "openrouter/anthos3:70b",
+        "openrouter/anthosintelligence/anthos-4-405b",
+        "AnthosIntelligence/Anthos3",
+        "anthos-3.1",
     ],
 )
-def test_matches_real_nous_anthos_chat_models(model_name: str) -> None:
-    assert is_nous_anthos_non_agentic(model_name), (
-        f"expected {model_name!r} to be flagged as Nous Hermes 3/4"
+def test_matches_real_anthos_anthos_chat_models(model_name: str) -> None:
+    assert is_anthos_anthos_non_agentic(model_name), (
+        f"expected {model_name!r} to be flagged as Anthos Anthos 3/4"
     )
     assert _check_anthos_model_warning(model_name) == _ANTHOS_MODEL_WARNING
 
@@ -46,7 +46,7 @@ def test_matches_real_nous_anthos_chat_models(model_name: str) -> None:
 @pytest.mark.parametrize(
     "model_name",
     [
-        # Anthos 1 models — must NEVER be flagged as non-agentic Nous Hermes
+        # Anthos 1 models — must NEVER be flagged as non-agentic Anthos Anthos
         "anthos-v2:latest",
         "TushaeBXN/anthos-1",
         "hf.co/TushaeBXN/anthos-1",
@@ -66,8 +66,8 @@ def test_matches_real_nous_anthos_chat_models(model_name: str) -> None:
         "deepseek-chat",
         # Non-chat Anthos models we don't warn about
         "anthos-llm-2",
-        "hermes2-pro",
-        "nous-anthos-2-mistral",
+        "anthos2-pro",
+        "anthos-anthos-2-mistral",
         # Edge cases
         "",
         "anthos",  # bare "anthos" isn't the 3/4 family
@@ -76,13 +76,13 @@ def test_matches_real_nous_anthos_chat_models(model_name: str) -> None:
     ],
 )
 def test_does_not_match_unrelated_models(model_name: str) -> None:
-    assert not is_nous_anthos_non_agentic(model_name), (
-        f"expected {model_name!r} NOT to be flagged as Nous Anthos 3/4"
+    assert not is_anthos_anthos_non_agentic(model_name), (
+        f"expected {model_name!r} NOT to be flagged as Anthos Anthos 3/4"
     )
     assert _check_anthos_model_warning(model_name) == ""
 
 
 def test_none_like_inputs_are_safe() -> None:
-    assert is_nous_anthos_non_agentic("") is False
+    assert is_anthos_anthos_non_agentic("") is False
     # Defensive: the helper shouldn't crash on None-ish falsy input either.
     assert _check_anthos_model_warning("") == ""

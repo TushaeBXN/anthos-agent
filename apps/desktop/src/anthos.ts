@@ -670,12 +670,12 @@ export function getGlobalModelOptions(opts?: { refresh?: boolean }): Promise<Mod
 export interface RecommendedDefaultModel {
   provider: string
   model: string
-  /** True/false for Nous (free vs paid tier); null for other providers. */
+  /** True/false for Anthos (free vs paid tier); null for other providers. */
   free_tier: boolean | null
 }
 
 // Recommended default model for a freshly-authenticated provider. Mirrors the
-// curation `anthos model` does — for Nous it honors the free/paid tier so a
+// curation `anthos model` does — for Anthos it honors the free/paid tier so a
 // free user gets a free model instead of a paid default.
 export function getRecommendedDefaultModel(provider: string): Promise<RecommendedDefaultModel> {
   return window.anthosDesktop.api<RecommendedDefaultModel>({

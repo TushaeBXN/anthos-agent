@@ -5,7 +5,7 @@ import type { SlashCommand } from '../types.js'
 
 export const creditsCommands: SlashCommand[] = [
   {
-    help: 'Show Nous credit balance and top up',
+    help: 'Show Anthos credit balance and top up',
     name: 'credits',
     run: (_arg, ctx) => {
       ctx.gateway
@@ -13,11 +13,11 @@ export const creditsCommands: SlashCommand[] = [
         .then(
           ctx.guarded<CreditsViewResponse>(view => {
             if (!view.logged_in) {
-              ctx.transcript.sys('💳 Not logged into Nous Portal — run /portal to log in.')
+              ctx.transcript.sys('💳 Not logged into Anthos Portal — run /portal to log in.')
               return
             }
 
-            const lines = ['💳 Nous credits', ...view.balance_lines]
+            const lines = ['💳 Anthos credits', ...view.balance_lines]
 
             if (view.identity_line) {
               lines.push('', view.identity_line)

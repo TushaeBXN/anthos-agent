@@ -15,7 +15,7 @@ Author in-repo SKILL.md: frontmatter, validator, structure, and writing-quality 
 | | |
 |---|---|
 | Source | Bundled (installed by default) |
-| Path | `skills/software-development/hermes-agent-skill-authoring` |
+| Path | `skills/software-development/anthos-agent-skill-authoring` |
 | Version | `1.1.0` |
 | Author | Anthos Agent |
 | License | MIT |

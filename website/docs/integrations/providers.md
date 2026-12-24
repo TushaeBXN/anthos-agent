@@ -14,7 +14,7 @@ You need at least one way to connect to an LLM. Use `anthos model` to switch pro
 
 | Provider | Setup |
 |----------|-------|
-| **Nous Portal** | `anthos model` (OAuth, subscription-based) |
+| **Anthos Portal** | `anthos model` (OAuth, subscription-based) |
 | **OpenAI Codex** | `anthos model` (ChatGPT OAuth, uses Codex models) |
 | **GitHub Copilot** | `anthos model` (OAuth device code flow, `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`) |
 | **GitHub Copilot ACP** | `anthos model` (spawns local `copilot --acp --stdio`) |
@@ -58,19 +58,19 @@ In the `model:` config section, you can use either `default:` or `model:` as the
 :::
 
 
-### Nous Portal
+### Anthos Portal
 
-[Nous Portal](https://portal.nousresearch.com) is Anthos Intelligence's unified subscription gateway and **the recommended way to run Anthos Agent**. One OAuth login covers 300+ frontier agentic models (Claude, GPT, Gemini, DeepSeek, Qwen, Kimi, GLM, MiniMax, Grok, ...) plus the [Tool Gateway](/user-guide/features/tool-gateway) (web search, image generation, TTS, browser automation) plus [Nous Chat](https://chat.nousresearch.com) — billed against your Nous subscription instead of separate per-provider accounts.
+[Anthos Portal](https://portal.anthosintelligence.com) is Anthos Intelligence's unified subscription gateway and **the recommended way to run Anthos Agent**. One OAuth login covers 300+ frontier agentic models (Claude, GPT, Gemini, DeepSeek, Qwen, Kimi, GLM, MiniMax, Grok, ...) plus the [Tool Gateway](/user-guide/features/tool-gateway) (web search, image generation, TTS, browser automation) plus [Anthos Chat](https://chat.anthosintelligence.com) — billed against your Anthos subscription instead of separate per-provider accounts.
 
 ```bash
 anthos setup --portal     # fresh install — OAuth + provider + gateway in one command
-anthos model              # existing install — pick "Nous Portal" from the list
+anthos model              # existing install — pick "Anthos Portal" from the list
 anthos portal info        # inspect login + routing at any time
 ```
 
-Don't have a subscription yet? Get one at [portal.nousresearch.com/manage-subscription](https://portal.nousresearch.com/manage-subscription).
+Don't have a subscription yet? Get one at [portal.anthosintelligence.com/manage-subscription](https://portal.anthosintelligence.com/manage-subscription).
 
-**For full details:** see the dedicated [Nous Portal integration page](/integrations/nous-portal) (what's in the subscription, model catalog, troubleshooting) and the step-by-step [Run Anthos Agent with Nous Portal guide](/guides/run-anthos-with-nous-portal).
+**For full details:** see the dedicated [Anthos Portal integration page](/integrations/anthos-portal) (what's in the subscription, model catalog, troubleshooting) and the step-by-step [Run Anthos Agent with Anthos Portal guide](/guides/run-anthos-with-anthos-portal).
 
 **Client identification.** Every Portal request from Anthos Agent carries a `client=anthos-client-v<version>` tag (e.g. `client=anthos-client-v0.13.0`) auto-aligned to your installed release. This is sent on all Portal pathways — main chat loop, auxiliary calls, compression summarizer, web extraction — and lets Portal-side telemetry distinguish Anthos traffic from other clients. No config required; the tag updates automatically when you `anthos update`.
 
@@ -84,11 +84,11 @@ If a token refresh fails with a terminal error (HTTP 4xx, `invalid_grant`, revok
 :::
 
 :::warning
-Even when using Nous Portal, Codex, or a custom endpoint, some tools (vision, web summarization, MoA) use a separate "auxiliary" model. By default (`auxiliary.*.provider: "auto"`), Anthos routes these tasks to your **main chat model** — the same model you picked in `anthos model`. You can override each task individually to route it to a cheaper/faster model (e.g. Gemini Flash on OpenRouter) — see [Auxiliary Models](/user-guide/configuration#auxiliary-models).
+Even when using Anthos Portal, Codex, or a custom endpoint, some tools (vision, web summarization, MoA) use a separate "auxiliary" model. By default (`auxiliary.*.provider: "auto"`), Anthos routes these tasks to your **main chat model** — the same model you picked in `anthos model`. You can override each task individually to route it to a cheaper/faster model (e.g. Gemini Flash on OpenRouter) — see [Auxiliary Models](/user-guide/configuration#auxiliary-models).
 :::
 
-:::tip Nous Tool Gateway
-Paid Nous Portal subscribers also get access to the **[Tool Gateway](/user-guide/features/tool-gateway)** — web search, image generation, TTS, and browser automation routed through your subscription. No extra API keys needed. On a fresh install, `anthos setup --portal` logs you in, sets Nous as your provider, and turns the gateway on in one command. Existing users can enable it from `anthos model` or per-tool from `anthos tools`. Inspect routing at any time with `anthos portal info`.
+:::tip Anthos Tool Gateway
+Paid Anthos Portal subscribers also get access to the **[Tool Gateway](/user-guide/features/tool-gateway)** — web search, image generation, TTS, and browser automation routed through your subscription. No extra API keys needed. On a fresh install, `anthos setup --portal` logs you in, sets Anthos as your provider, and turns the gateway on in one command. Existing users can enable it from `anthos model` or per-tool from `anthos tools`. Inspect routing at any time with `anthos portal info`.
 :::
 
 ### Two Commands for Model Management
@@ -1111,7 +1111,7 @@ Anthos uses a multi-source resolution chain to detect the correct context window
 4. **Endpoint `/models`** — queries your server's API (local/custom endpoints)
 5. **Anthropic `/v1/models`** — queries Anthropic's API for `max_input_tokens` (API-key users only)
 6. **OpenRouter API** — live model metadata from OpenRouter
-7. **Nous Portal** — suffix-matches Nous model IDs against OpenRouter metadata
+7. **Anthos Portal** — suffix-matches Anthos model IDs against OpenRouter metadata
 8. **[models.dev](https://models.dev)** — community-maintained registry with provider-specific context lengths for 3800+ models across 100+ providers
 9. **Fallback defaults** — broad model family patterns (128K default)
 
@@ -1333,7 +1333,7 @@ model:
 
 | Use Case | Recommended |
 |----------|-------------|
-| **Just want it to work** | OpenRouter (default) or Nous Portal |
+| **Just want it to work** | OpenRouter (default) or Anthos Portal |
 | **Local models, easy setup** | Ollama |
 | **Production GPU serving** | vLLM or SGLang |
 | **Mac / no GPU** | Ollama or llama.cpp |
@@ -1446,7 +1446,7 @@ fallback_model:
 
 When activated, the fallback swaps the model and provider mid-session without losing your conversation. The chain is tried entry-by-entry; activation is one-shot per session.
 
-Supported providers: `openrouter`, `nous`, `novita`, `openai-codex`, `copilot`, `copilot-acp`, `anthropic`, `gemini`, `qwen-oauth`, `huggingface`, `zai`, `kimi-coding`, `kimi-coding-cn`, `minimax`, `minimax-cn`, `minimax-oauth`, `deepseek`, `nvidia`, `xai`, `xai-oauth`, `ollama-cloud`, `bedrock`, `azure-foundry`, `opencode-zen`, `opencode-go`, `kilocode`, `xiaomi`, `arcee`, `gmi`, `stepfun`, `lmstudio`, `alibaba`, `alibaba-coding-plan`, `tencent-tokenhub`, `custom`.
+Supported providers: `openrouter`, `anthos`, `novita`, `openai-codex`, `copilot`, `copilot-acp`, `anthropic`, `gemini`, `qwen-oauth`, `huggingface`, `zai`, `kimi-coding`, `kimi-coding-cn`, `minimax`, `minimax-cn`, `minimax-oauth`, `deepseek`, `nvidia`, `xai`, `xai-oauth`, `ollama-cloud`, `bedrock`, `azure-foundry`, `opencode-zen`, `opencode-go`, `kilocode`, `xiaomi`, `arcee`, `gmi`, `stepfun`, `lmstudio`, `alibaba`, `alibaba-coding-plan`, `tencent-tokenhub`, `custom`.
 
 :::tip
 Fallback is configured exclusively through `config.yaml` — or interactively via `anthos fallback`. For full details on when it triggers, how the chain advances, and how it interacts with auxiliary tasks and delegation, see [Fallback Providers](/user-guide/features/fallback-providers).

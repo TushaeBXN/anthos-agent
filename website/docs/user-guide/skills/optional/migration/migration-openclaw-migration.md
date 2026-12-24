@@ -21,7 +21,7 @@ Migrate a user's OpenClaw customization footprint into Anthos Agent. Imports Ant
 | License | MIT |
 | Platforms | linux, macos, windows |
 | Tags | `Migration`, `OpenClaw`, `Anthos`, `Memory`, `Persona`, `Import` |
-| Related skills | [`anthos-agent`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-hermes-agent) |
+| Related skills | [`anthos-agent`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-anthos-agent) |
 
 ## Reference: full SKILL.md
 

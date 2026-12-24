@@ -951,7 +951,7 @@ def test_named_custom_provider_does_not_shadow_builtin_provider(monkeypatch):
         lambda: {
             "custom_providers": [
                 {
-                    "name": "nous",
+                    "name": "anthos",
                     "base_url": "http://localhost:1234/v1",
                     "api_key": "shadow-key",
                 }
@@ -960,21 +960,21 @@ def test_named_custom_provider_does_not_shadow_builtin_provider(monkeypatch):
     )
     monkeypatch.setattr(
         rp,
-        "resolve_nous_runtime_credentials",
+        "resolve_anthos_runtime_credentials",
         lambda **kwargs: {
-            "base_url": "https://inference-api.nousresearch.com/v1",
-            "api_key": "nous-runtime-key",
+            "base_url": "https://inference-api.anthosintelligence.com/v1",
+            "api_key": "anthos-runtime-key",
             "source": "portal",
             "expires_at": None,
         },
     )
 
-    resolved = rp.resolve_runtime_provider(requested="nous")
+    resolved = rp.resolve_runtime_provider(requested="anthos")
 
-    assert resolved["provider"] == "nous"
-    assert resolved["base_url"] == "https://inference-api.nousresearch.com/v1"
-    assert resolved["api_key"] == "nous-runtime-key"
-    assert resolved["requested_provider"] == "nous"
+    assert resolved["provider"] == "anthos"
+    assert resolved["base_url"] == "https://inference-api.anthosintelligence.com/v1"
+    assert resolved["api_key"] == "anthos-runtime-key"
+    assert resolved["requested_provider"] == "anthos"
 
 
 def test_named_custom_provider_wins_over_builtin_alias(monkeypatch):
@@ -1006,8 +1006,8 @@ def test_named_custom_provider_wins_over_builtin_alias(monkeypatch):
 
 
 def test_named_custom_provider_skipped_for_canonical_built_in(monkeypatch):
-    """Companion to the test above: ``nous`` is a canonical provider name
-    (``resolve_provider('nous') == 'nous'``), so a custom entry with that name
+    """Companion to the test above: ``anthos`` is a canonical provider name
+    (``resolve_provider('anthos') == 'anthos'``), so a custom entry with that name
     should NOT be returned — the built-in wins as before.
     """
     monkeypatch.setattr(
@@ -1016,7 +1016,7 @@ def test_named_custom_provider_skipped_for_canonical_built_in(monkeypatch):
         lambda: {
             "custom_providers": [
                 {
-                    "name": "nous",
+                    "name": "anthos",
                     "base_url": "http://localhost:1234/v1",
                     "api_key": "shadow-key",
                 }
@@ -1024,7 +1024,7 @@ def test_named_custom_provider_skipped_for_canonical_built_in(monkeypatch):
         },
     )
 
-    entry = rp._get_named_custom_provider("nous")
+    entry = rp._get_named_custom_provider("anthos")
 
     assert entry is None
 
@@ -1081,13 +1081,13 @@ def test_explicit_openrouter_honors_openrouter_base_url_over_pool(monkeypatch):
 
 
 def test_resolve_requested_provider_precedence(monkeypatch):
-    monkeypatch.setenv("ANTHOS_INFERENCE_PROVIDER", "nous")
+    monkeypatch.setenv("ANTHOS_INFERENCE_PROVIDER", "anthos")
     monkeypatch.setattr(rp, "_get_model_config", lambda: {"provider": "openai-codex"})
     assert rp.resolve_requested_provider("openrouter") == "openrouter"
     assert rp.resolve_requested_provider() == "openai-codex"
 
     monkeypatch.setattr(rp, "_get_model_config", lambda: {})
-    assert rp.resolve_requested_provider() == "nous"
+    assert rp.resolve_requested_provider() == "anthos"
 
     monkeypatch.delenv("ANTHOS_INFERENCE_PROVIDER", raising=False)
     assert rp.resolve_requested_provider() == "auto"
@@ -1546,8 +1546,8 @@ def test_custom_provider_no_key_gets_placeholder(monkeypatch):
     assert resolved["base_url"] == "http://localhost:8080/v1"
 
 
-def test_auto_detected_nous_auth_failure_falls_through_to_openrouter(monkeypatch):
-    """When auto-detect picks Nous but credentials are revoked, fall through to OpenRouter."""
+def test_auto_detected_anthos_auth_failure_falls_through_to_openrouter(monkeypatch):
+    """When auto-detect picks Anthos but credentials are revoked, fall through to OpenRouter."""
     from anthos_cli.auth import AuthError
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-or-key")
@@ -1556,18 +1556,18 @@ def test_auto_detected_nous_auth_failure_falls_through_to_openrouter(monkeypatch
     monkeypatch.delenv("OPENROUTER_BASE_URL", raising=False)
     monkeypatch.setattr(rp, "load_config", lambda: {})
 
-    # resolve_provider returns "nous" (stale active_provider in auth.json)
-    monkeypatch.setattr(rp, "resolve_provider", lambda *a, **k: "nous")
+    # resolve_provider returns "anthos" (stale active_provider in auth.json)
+    monkeypatch.setattr(rp, "resolve_provider", lambda *a, **k: "anthos")
     # load_pool returns empty pool so we hit the direct credential resolution
     monkeypatch.setattr(rp, "load_pool", lambda p: type("P", (), {
         "has_credentials": lambda self: False,
     })())
-    # Nous credential resolution fails with revoked token
+    # Anthos credential resolution fails with revoked token
     monkeypatch.setattr(
-        rp, "resolve_nous_runtime_credentials",
+        rp, "resolve_anthos_runtime_credentials",
         lambda **kw: (_ for _ in ()).throw(
             AuthError("Refresh session has been revoked",
-                      provider="nous", code="invalid_grant", relogin_required=True)
+                      provider="anthos", code="invalid_grant", relogin_required=True)
         ),
     )
 
@@ -1604,29 +1604,29 @@ def test_auto_detected_codex_auth_failure_falls_through_to_openrouter(monkeypatc
     assert resolved["api_key"] == "test-or-key"
 
 
-def test_explicit_nous_auth_failure_still_raises(monkeypatch):
-    """When user explicitly requests Nous and auth fails, the error should propagate."""
+def test_explicit_anthos_auth_failure_still_raises(monkeypatch):
+    """When user explicitly requests Anthos and auth fails, the error should propagate."""
     from anthos_cli.auth import AuthError
     import pytest
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-or-key")
     monkeypatch.setattr(rp, "load_config", lambda: {})
 
-    monkeypatch.setattr(rp, "resolve_provider", lambda *a, **k: "nous")
+    monkeypatch.setattr(rp, "resolve_provider", lambda *a, **k: "anthos")
     monkeypatch.setattr(rp, "load_pool", lambda p: type("P", (), {
         "has_credentials": lambda self: False,
     })())
     monkeypatch.setattr(
-        rp, "resolve_nous_runtime_credentials",
+        rp, "resolve_anthos_runtime_credentials",
         lambda **kw: (_ for _ in ()).throw(
             AuthError("Refresh session has been revoked",
-                      provider="nous", code="invalid_grant", relogin_required=True)
+                      provider="anthos", code="invalid_grant", relogin_required=True)
         ),
     )
 
-    # With explicit "nous", should raise — don't silently switch providers
+    # With explicit "anthos", should raise — don't silently switch providers
     with pytest.raises(AuthError, match="Refresh session has been revoked"):
-        rp.resolve_runtime_provider(requested="nous")
+        rp.resolve_runtime_provider(requested="anthos")
 
 
 def test_openrouter_provider_not_affected_by_custom_fix(monkeypatch):

@@ -5298,14 +5298,14 @@ def _(rid, params: dict) -> dict:
         if agent is not None
         else {"calls": 0, "input": 0, "output": 0, "total": 0}
     )
-    # Nous credits block — agent-independent (a portal fetch), so it shows even
+    # Anthos credits block — agent-independent (a portal fetch), so it shows even
     # with zero API calls or on a resumed session. The TUI /usage panel renders
-    # these lines regardless of `calls`. Fail-open: [] when not logged into Nous
+    # these lines regardless of `calls`. Fail-open: [] when not logged into Anthos
     # or on any portal hiccup.
     try:
-        from agent.account_usage import nous_credits_lines
+        from agent.account_usage import anthos_credits_lines
 
-        credits = nous_credits_lines()
+        credits = anthos_credits_lines()
         if credits:
             usage["credits_lines"] = credits
     except Exception:
@@ -5315,9 +5315,9 @@ def _(rid, params: dict) -> dict:
 
 @method("credits.view")
 def _(rid, params: dict) -> dict:
-    """Structured Nous credit view for the TUI /credits command.
+    """Structured Anthos credit view for the TUI /credits command.
 
-    Account-independent (a portal fetch gated on "a Nous account is logged in"),
+    Account-independent (a portal fetch gated on "a Anthos account is logged in"),
     so it works with no live agent / on a resumed session — same as the /usage
     credits block. Returns the surface-agnostic CreditsView fields so the TUI can
     render a clickable top-up <Link>. Fail-open: a portal hiccup or logged-out
@@ -5353,12 +5353,12 @@ def _(rid, params: dict) -> dict:
 # Ink side can branch on the typed billing error code (insufficient_scope,
 # rate_limited, no_payment_method, …) to render the right affordance instead of
 # landing in a generic catch. The data-building lives in the shared core
-# (agent/billing_view.py + anthos_cli/nous_billing.py) — same as /credits.
+# (agent/billing_view.py + anthos_cli/anthos_billing.py) — same as /credits.
 
 
 def _serialize_billing_error(exc) -> dict:
     """Map a BillingError into the result.error envelope the TUI branches on."""
-    from anthos_cli.nous_billing import (
+    from anthos_cli.anthos_billing import (
         BillingRateLimited,
         BillingScopeRequired,
     )
@@ -5457,7 +5457,7 @@ def _(rid, params: dict) -> dict:
     supplied, the server-side core mints a fresh one and returns it so the TUI can
     reuse it on retry of the SAME purchase.
     """
-    from anthos_cli.nous_billing import BillingError, post_charge
+    from anthos_cli.anthos_billing import BillingError, post_charge
     from agent.billing_view import new_idempotency_key
 
     amount = params.get("amount_usd")
@@ -5481,7 +5481,7 @@ def _(rid, params: dict) -> dict:
 
     The poll. Caller drives the 2s/5-min cadence; this is a single status read.
     """
-    from anthos_cli.nous_billing import BillingError, get_charge_status
+    from anthos_cli.anthos_billing import BillingError, get_charge_status
 
     charge_id = params.get("charge_id")
     if not charge_id:
@@ -5510,7 +5510,7 @@ def _(rid, params: dict) -> dict:
 
     params: {enabled: bool, threshold: number, top_up_amount: number}.
     """
-    from anthos_cli.nous_billing import BillingError, patch_auto_top_up
+    from anthos_cli.anthos_billing import BillingError, patch_auto_top_up
 
     try:
         enabled = bool(params.get("enabled"))
@@ -5542,7 +5542,7 @@ def _(rid, params: dict) -> dict:
     """
     sid = params.get("session_id") or ""
     try:
-        from anthos_cli.auth import step_up_nous_billing_scope
+        from anthos_cli.auth import step_up_anthos_billing_scope
 
         def _on_verification(url: str, code: str) -> None:
             _emit(
@@ -5551,7 +5551,7 @@ def _(rid, params: dict) -> dict:
                 {"verification_url": url, "user_code": code},
             )
 
-        granted = step_up_nous_billing_scope(
+        granted = step_up_anthos_billing_scope(
             open_browser=False, on_verification=_on_verification
         )
         return _ok(rid, {"ok": True, "granted": bool(granted)})

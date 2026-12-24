@@ -1295,10 +1295,10 @@ def test_resolve_model_strips_config_model(monkeypatch):
     monkeypatch.delenv("ANTHOS_MODEL", raising=False)
     monkeypatch.delenv("ANTHOS_INFERENCE_MODEL", raising=False)
     monkeypatch.setattr(
-        server, "_load_cfg", lambda: {"model": {"default": " nous/anthos-test "}}
+        server, "_load_cfg", lambda: {"model": {"default": " anthos/anthos-test "}}
     )
 
-    assert server._resolve_model() == "nous/anthos-test"
+    assert server._resolve_model() == "anthos/anthos-test"
 
 
 def _sync_test_session(**extra):
@@ -1320,8 +1320,8 @@ def _patch_config_model(monkeypatch, model, provider=""):
 
 
 def test_config_sync_switches_unpinned_session(monkeypatch):
-    _patch_config_model(monkeypatch, "new/model", provider="nous")
-    session = _sync_test_session(config_model_seen=("old/model", "nous"))
+    _patch_config_model(monkeypatch, "new/model", provider="anthos")
+    session = _sync_test_session(config_model_seen=("old/model", "anthos"))
     calls = []
     monkeypatch.setattr(
         server,
@@ -1334,11 +1334,11 @@ def test_config_sync_switches_unpinned_session(monkeypatch):
     assert calls == [
         (
             "sid",
-            "new/model --provider nous",
+            "new/model --provider anthos",
             {"confirm_expensive_model": True, "pin_session_override": False},
         )
     ]
-    assert session["config_model_seen"] == ("new/model", "nous")
+    assert session["config_model_seen"] == ("new/model", "anthos")
 
 
 def test_config_sync_treats_auto_provider_as_unset(monkeypatch):
@@ -1400,7 +1400,7 @@ def test_config_sync_adopts_baseline_when_agent_already_on_target(monkeypatch):
 
 
 def test_config_sync_switches_when_only_provider_differs(monkeypatch):
-    _patch_config_model(monkeypatch, "old/model", provider="nous")
+    _patch_config_model(monkeypatch, "old/model", provider="anthos")
     session = _sync_test_session(config_model_seen=("old/model", ""))
     calls = []
     monkeypatch.setattr(
@@ -1411,7 +1411,7 @@ def test_config_sync_switches_when_only_provider_differs(monkeypatch):
 
     server._sync_agent_model_with_config("sid", session)
 
-    assert calls == ["old/model --provider nous"]
+    assert calls == ["old/model --provider anthos"]
 
 
 def test_config_sync_failure_emits_error_once_per_edit(monkeypatch):
@@ -1456,23 +1456,23 @@ def test_config_sync_config_wins_over_env_seed(monkeypatch):
 
 
 def test_startup_runtime_uses_tui_provider_env(monkeypatch):
-    monkeypatch.setenv("ANTHOS_MODEL", "nous/anthos-test")
-    monkeypatch.setenv("ANTHOS_TUI_PROVIDER", "nous")
+    monkeypatch.setenv("ANTHOS_MODEL", "anthos/anthos-test")
+    monkeypatch.setenv("ANTHOS_TUI_PROVIDER", "anthos")
     monkeypatch.delenv("ANTHOS_INFERENCE_PROVIDER", raising=False)
 
-    assert server._resolve_startup_runtime() == ("nous/anthos-test", "nous")
+    assert server._resolve_startup_runtime() == ("anthos/anthos-test", "anthos")
 
 
 def test_startup_runtime_does_not_treat_inference_provider_as_explicit(monkeypatch):
-    monkeypatch.setenv("ANTHOS_MODEL", "nous/anthos-test")
+    monkeypatch.setenv("ANTHOS_MODEL", "anthos/anthos-test")
     monkeypatch.delenv("ANTHOS_TUI_PROVIDER", raising=False)
-    monkeypatch.setenv("ANTHOS_INFERENCE_PROVIDER", "nous")
+    monkeypatch.setenv("ANTHOS_INFERENCE_PROVIDER", "anthos")
     monkeypatch.setattr(
         "anthos_cli.models.detect_static_provider_for_model",
         lambda model, provider: None,
     )
 
-    assert server._resolve_startup_runtime() == ("nous/anthos-test", None)
+    assert server._resolve_startup_runtime() == ("anthos/anthos-test", None)
 
 
 def test_startup_runtime_detects_provider_for_model_env(monkeypatch):
@@ -5481,13 +5481,13 @@ def test_model_options_does_not_overwrite_curated_models(monkeypatch):
     Regression: earlier versions of this handler unconditionally replaced
     each provider's curated ``models`` field with ``provider_model_ids()``
     (live /models catalog).  That pulled in hundreds of non-agentic models
-    for providers like Nous whose /models endpoint returns image/video
+    for providers like Anthos whose /models endpoint returns image/video
     generators, rerankers, embeddings, and TTS models alongside chat models.
     """
     curated_providers = [
         {
-            "slug": "nous",
-            "name": "Nous",
+            "slug": "anthos",
+            "name": "Anthos",
             "models": ["moonshotai/kimi-k2.5", "anthropic/claude-opus-4.7"],
             "total_models": 30,
             "source": "built-in",
@@ -5514,13 +5514,13 @@ def test_model_options_does_not_overwrite_curated_models(monkeypatch):
 
     assert "result" in resp, resp
     providers = resp["result"]["providers"]
-    nous = next((p for p in providers if p.get("slug") == "nous"), None)
-    assert nous is not None
-    assert nous["models"] == [
+    anthos = next((p for p in providers if p.get("slug") == "anthos"), None)
+    assert anthos is not None
+    assert anthos["models"] == [
         "moonshotai/kimi-k2.5",
         "anthropic/claude-opus-4.7",
     ]
-    assert nous["total_models"] == 30
+    assert anthos["total_models"] == 30
     # Handler must not consult the live catalog — curated is the truth.
     live_fetch.assert_not_called()
     # list_authenticated_providers is the single source.

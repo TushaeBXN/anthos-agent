@@ -2,13 +2,13 @@ import { useCallback } from 'react'
 
 import { useTheme } from './context'
 
-// Retired skin names land on the canonical Nous skin so old muscle memory works.
+// Retired skin names land on the canonical Anthos skin so old muscle memory works.
 const ALIASES: Record<string, string> = {
   ares: 'ember',
-  default: 'nous',
-  gold: 'nous',
-  anthos: 'nous',
-  'nous-light': 'nous'
+  default: 'anthos',
+  gold: 'anthos',
+  anthos: 'anthos',
+  'anthos-light': 'anthos'
 }
 
 export function useSkinCommand() {

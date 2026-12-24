@@ -16,8 +16,8 @@ Anthos reads environment variables from the process environment and, for user-ma
 | `OPENROUTER_BASE_URL` | Override the OpenRouter-compatible base URL |
 | `ANTHOS_OPENROUTER_CACHE` | Enable OpenRouter response caching (`1`/`true`/`yes`/`on`). Overrides `openrouter.response_cache` in config.yaml. See [Response Caching](https://openrouter.ai/docs/guides/features/response-caching). |
 | `ANTHOS_OPENROUTER_CACHE_TTL` | Cache TTL in seconds (1-86400). Overrides `openrouter.response_cache_ttl` in config.yaml. |
-| `NOUS_BASE_URL` | Override Nous Portal base URL (rarely needed; development/testing only) |
-| `NOUS_INFERENCE_BASE_URL` | Override Nous inference endpoint directly |
+| `ANTHOS_BASE_URL` | Override Anthos Portal base URL (rarely needed; development/testing only) |
+| `ANTHOS_INFERENCE_BASE_URL` | Override Anthos inference endpoint directly |
 | `OPENAI_API_KEY` | API key for custom OpenAI-compatible endpoints (used with `OPENAI_BASE_URL`) |
 | `OPENAI_BASE_URL` | Base URL for custom endpoint (VLLM, SGLang, etc.) |
 | `LM_API_KEY` | API key for LM Studio (`lmstudio` provider). Often a placeholder for local servers |
@@ -115,10 +115,10 @@ For native Anthropic auth, Anthos prefers Claude Code's own credential files whe
 
 | Variable | Description |
 |----------|-------------|
-| `ANTHOS_PORTAL_BASE_URL` | Override Nous Portal URL (for development/testing) |
-| `NOUS_INFERENCE_BASE_URL` | Override Nous inference API URL |
-| `ANTHOS_NOUS_MIN_KEY_TTL_SECONDS` | Min agent key TTL before re-mint (default: 1800 = 30min) |
-| `ANTHOS_NOUS_TIMEOUT_SECONDS` | HTTP timeout for Nous credential / token flows |
+| `ANTHOS_PORTAL_BASE_URL` | Override Anthos Portal URL (for development/testing) |
+| `ANTHOS_INFERENCE_BASE_URL` | Override Anthos inference API URL |
+| `ANTHOS_ANTHOS_MIN_KEY_TTL_SECONDS` | Min agent key TTL before re-mint (default: 1800 = 30min) |
+| `ANTHOS_ANTHOS_TIMEOUT_SECONDS` | HTTP timeout for Anthos credential / token flows |
 | `ANTHOS_DUMP_REQUESTS` | Dump API request payloads to log files (`true`/`false`) |
 | `ANTHOS_PREFILL_MESSAGES_FILE` | Path to a JSON file of ephemeral prefill messages injected at API-call time |
 | `ANTHOS_TIMEZONE` | IANA timezone override (for example `America/New_York`) |
@@ -175,15 +175,15 @@ Environment variables for the bundled [`observability/langfuse`](/user-guide/fea
 | `ANTHOS_LANGFUSE_DEBUG` | `true` enables verbose plugin logging to `agent.log` |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_BASE_URL` | Standard Langfuse SDK names. Accepted as fallbacks when the `ANTHOS_LANGFUSE_*` equivalents are unset. |
 
-### Nous Tool Gateway
+### Anthos Tool Gateway
 
-These variables configure the [Tool Gateway](/user-guide/features/tool-gateway) for paid Nous subscribers or self-hosted gateway deployments. Most users don't need to set these — the gateway is configured automatically via `anthos model` or `anthos tools`.
+These variables configure the [Tool Gateway](/user-guide/features/tool-gateway) for paid Anthos subscribers or self-hosted gateway deployments. Most users don't need to set these — the gateway is configured automatically via `anthos model` or `anthos tools`.
 
 | Variable | Description |
 |----------|-------------|
-| `TOOL_GATEWAY_DOMAIN` | Base domain for Tool Gateway routing (default: `nousresearch.com`) |
+| `TOOL_GATEWAY_DOMAIN` | Base domain for Tool Gateway routing (default: `anthosintelligence.com`) |
 | `TOOL_GATEWAY_SCHEME` | HTTP or HTTPS scheme for gateway URLs (default: `https`) |
-| `TOOL_GATEWAY_USER_TOKEN` | Auth token for the Tool Gateway (normally auto-populated from Nous auth) |
+| `TOOL_GATEWAY_USER_TOKEN` | Auth token for the Tool Gateway (normally auto-populated from Anthos auth) |
 | `FIRECRAWL_GATEWAY_URL` | Override URL for the Firecrawl gateway endpoint specifically |
 
 ## Terminal Backend
@@ -457,7 +457,7 @@ For cloud sandbox backends, persistence is filesystem-oriented. `TERMINAL_LIFETI
 
 Auth for the [web dashboard](/user-guide/features/web-dashboard) and for connecting [Anthos Desktop to a remote backend](/user-guide/features/web-dashboard#connecting-anthos-desktop-to-a-remote-backend). Per the secrets-only convention, credentials belong in `~/.anthos/.env`; the OAuth `client_id` is better set under `dashboard.oauth` in `config.yaml` (env wins when set).
 
-Three dashboard-auth providers ship in the box. For a remote Anthos Desktop connection or any internet-facing dashboard, the recommended provider is **OAuth (Nous Portal)** — set `ANTHOS_DASHBOARD_OAUTH_CLIENT_ID` (provision it with `anthos dashboard register`). The bundled **username/password** provider (`ANTHOS_DASHBOARD_BASIC_AUTH_*`) is the quickest option for a backend on a trusted LAN or behind a VPN, but is not suitable for direct public-internet exposure. To authenticate against your own identity provider, use the **self-hosted OIDC** provider (`ANTHOS_DASHBOARD_OIDC_*`). Either way, a non-loopback bind (`anthos dashboard --host 0.0.0.0`) engages the auth gate. See [Web Dashboard → Authentication](/user-guide/features/web-dashboard#authentication-gated-mode) for the full picture.
+Three dashboard-auth providers ship in the box. For a remote Anthos Desktop connection or any internet-facing dashboard, the recommended provider is **OAuth (Anthos Portal)** — set `ANTHOS_DASHBOARD_OAUTH_CLIENT_ID` (provision it with `anthos dashboard register`). The bundled **username/password** provider (`ANTHOS_DASHBOARD_BASIC_AUTH_*`) is the quickest option for a backend on a trusted LAN or behind a VPN, but is not suitable for direct public-internet exposure. To authenticate against your own identity provider, use the **self-hosted OIDC** provider (`ANTHOS_DASHBOARD_OIDC_*`). Either way, a non-loopback bind (`anthos dashboard --host 0.0.0.0`) engages the auth gate. See [Web Dashboard → Authentication](/user-guide/features/web-dashboard#authentication-gated-mode) for the full picture.
 
 | Variable | Description |
 |----------|-------------|
@@ -466,13 +466,13 @@ Three dashboard-auth providers ship in the box. For a remote Anthos Desktop conn
 | `ANTHOS_DASHBOARD_BASIC_AUTH_PASSWORD_HASH` | scrypt password hash for the basic provider (preferred — no plaintext at rest). Compute with `python -c "from plugins.dashboard_auth.basic import hash_password; print(hash_password('PW'))"`. Overrides `dashboard.basic_auth.password_hash`. |
 | `ANTHOS_DASHBOARD_BASIC_AUTH_SECRET` | HMAC key (32+ bytes, base64/hex/raw) signing the basic provider's stateless session tokens. Set explicitly so sessions survive restarts / span multiple workers; blank → random per-process (you'll be logged out on every restart). Overrides `dashboard.basic_auth.secret`. |
 | `ANTHOS_DASHBOARD_BASIC_AUTH_TTL_SECONDS` | Access-token lifetime for the basic provider (default 12h). Overrides `dashboard.basic_auth.session_ttl_seconds`. |
-| `ANTHOS_DASHBOARD_OAUTH_CLIENT_ID` | OAuth client id (`agent:{instance_id}`) for the gated/public dashboard, activating the Nous (`plugins/dashboard_auth/nous`) provider. Overrides `dashboard.oauth.client_id`. Provision it with `anthos dashboard register`. |
+| `ANTHOS_DASHBOARD_OAUTH_CLIENT_ID` | OAuth client id (`agent:{instance_id}`) for the gated/public dashboard, activating the Anthos (`plugins/dashboard_auth/anthos`) provider. Overrides `dashboard.oauth.client_id`. Provision it with `anthos dashboard register`. |
 | `ANTHOS_DASHBOARD_PUBLIC_URL` | Complete public URL the dashboard is reached at, for OAuth callback construction behind reverse proxies. Overrides `dashboard.public_url`. |
 | `ANTHOS_DASHBOARD_OIDC_ISSUER` | OIDC issuer URL for the bundled self-hosted OIDC provider (`plugins/dashboard_auth/self_hosted`). Required to activate it. Overrides `dashboard.oauth.self_hosted.issuer`. |
 | `ANTHOS_DASHBOARD_OIDC_CLIENT_ID` | Public OIDC client id (authorization-code + PKCE) for the self-hosted OIDC provider. Required to activate it. Overrides `dashboard.oauth.self_hosted.client_id`. |
 | `ANTHOS_DASHBOARD_OIDC_SCOPES` | Requested OIDC scopes for the self-hosted OIDC provider (default `openid profile email`). Overrides `dashboard.oauth.self_hosted.scopes`. |
 | `ANTHOS_DESKTOP_REMOTE_URL` | (Desktop side) Base URL of the remote backend, e.g. `http://host:9119`. When set, overrides the in-app Gateway URL; you still sign in from the Gateway settings panel (OAuth redirect or username/password, whichever the backend advertises). |
-| `ANTHOS_DESKTOP_HERMES` | Desktop backend command override. Used by packagers/Nix or troubleshooting to point Electron at a specific `anthos` executable after backend probing. |
+| `ANTHOS_DESKTOP_ANTHOS` | Desktop backend command override. Used by packagers/Nix or troubleshooting to point Electron at a specific `anthos` executable after backend probing. |
 | `ANTHOS_DESKTOP_ANTHOS_ROOT` | Desktop source-checkout override used by `anthos desktop --anthos-root`; checked before the packaged first-launch install or an existing `anthos` on `PATH`. |
 | `ANTHOS_DESKTOP_IGNORE_EXISTING` | Set to `1` to make Desktop ignore an existing `anthos` on `PATH` during backend resolution. Equivalent to `anthos desktop --ignore-existing`. |
 | `ANTHOS_DESKTOP_CWD` | Initial project directory for Desktop chat sessions. Set by `anthos desktop --cwd`. |

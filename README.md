@@ -9,7 +9,7 @@
 
 > *The Anthos Agent Terminal (`anthos dashboard` → Terminal / `anthos --tui`) — full 35-tool palette, 78 skills, and local Anthos 1 (4B) runtime.*
 
-**The self-improving AI agent built by [Brian Tushae Thomas](https://github.com/TushaeBXN).** Built on top of the open-source Hermes Agent framework (MIT licensed, by Nous Research), Anthos Agent features a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions.
+**The self-improving AI agent built by [Brian Tushae Thomas](https://github.com/TushaeBXN).** Built on top of the open-source Anthos Agent framework (MIT licensed, by Anthos Intelligence), Anthos Agent features a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions.
 
 Use any model you want — OpenRouter (200+ models), OpenAI, Anthropic, or your own endpoint. Switch with `anthos model` — no code changes, no lock-in.
 
@@ -220,7 +220,7 @@ This repo is maintained by [Anthos Intelligence Company](https://anthosintellige
 | Area | What changed |
 |---|---|
 | **Branding & identity** | `anthos-star` skin with the official gold palette, ✦⚕✦ prompt symbol, braille logo art, and "Think in Streams" tagline set as the default theme |
-| **Internal naming** | All internal `hermes`-prefixed symbols renamed to `anthos` throughout Python, TypeScript, i18n, tests, and docs — 80 files, clean codebase |
+| **Internal naming** | All internal `anthos`-prefixed symbols renamed to `anthos` throughout Python, TypeScript, i18n, tests, and docs — 80 files, clean codebase |
 | **Operating principles** | "Called Before You Say I Can't" skill — Anthos Intelligence's core operating doctrine baked in as an always-available agent skill |
 | **Org-aware UI** | Skin engine wired to show Anthos Intelligence name and icon instead of upstream placeholder branding |
 | **License** | MIT — open source. "Think in Streams" is a trademark of Anthos Intelligence Company LLC |

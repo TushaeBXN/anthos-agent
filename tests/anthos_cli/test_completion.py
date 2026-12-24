@@ -143,7 +143,7 @@ class TestGenerateZsh:
     def test_registers_compdef_instead_of_invoking_completion_function(self):
         out = generate_zsh(_make_parser())
         assert 'compdef _anthos_complete anthos' in out
-        assert '_hermes "$@"' not in out
+        assert '_anthos "$@"' not in out
 
     def test_preserves_valid_zsh_arguments_alias_syntax(self):
         out = generate_zsh(_make_parser())

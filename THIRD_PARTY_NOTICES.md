@@ -1,13 +1,13 @@
 # Third-party notices
 
-Anthos Agent is a fork of Hermes Agent. The license of the original work is reproduced below, as it requires.
+Anthos Agent is a fork of Anthos Agent. The license of the original work is reproduced below, as it requires.
 
-## Hermes Agent
+## Anthos Agent
 
 ```text
 MIT License
 
-Copyright (c) 2025 Nous Research
+Copyright (c) 2025 Anthos Intelligence
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

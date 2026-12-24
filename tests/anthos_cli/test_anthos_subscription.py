@@ -1,7 +1,7 @@
-"""Tests for Nous subscription feature detection."""
+"""Tests for Anthos subscription feature detection."""
 
-from anthos_cli.nous_account import NousPortalAccountInfo, NousToolAccessInfo
-from anthos_cli import nous_subscription as ns
+from anthos_cli.anthos_account import AnthosPortalAccountInfo, AnthosToolAccessInfo
+from anthos_cli import anthos_subscription as ns
 
 
 _POOL_COVERAGE = {
@@ -14,8 +14,8 @@ _POOL_COVERAGE = {
 }
 
 
-def _account(*, logged_in: bool, paid: bool | None = None) -> NousPortalAccountInfo:
-    return NousPortalAccountInfo(
+def _account(*, logged_in: bool, paid: bool | None = None) -> AnthosPortalAccountInfo:
+    return AnthosPortalAccountInfo(
         logged_in=logged_in,
         source="jwt" if logged_in else "none",
         fresh=False,
@@ -23,39 +23,39 @@ def _account(*, logged_in: bool, paid: bool | None = None) -> NousPortalAccountI
     )
 
 
-def _pool_account() -> NousPortalAccountInfo:
+def _pool_account() -> AnthosPortalAccountInfo:
     """A $0 subscriber with a live free tool pool (no paid access)."""
-    return NousPortalAccountInfo(
+    return AnthosPortalAccountInfo(
         logged_in=True,
         source="jwt",
         fresh=False,
         paid_service_access=False,
-        tool_access=NousToolAccessInfo(enabled=True, coverage=_POOL_COVERAGE),
+        tool_access=AnthosToolAccessInfo(enabled=True, coverage=_POOL_COVERAGE),
     )
 
 
-def test_get_nous_subscription_features_recognizes_direct_exa_backend(monkeypatch):
+def test_get_anthos_subscription_features_recognizes_direct_exa_backend(monkeypatch):
     env = {"EXA_API_KEY": "exa-test"}
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=False)
+        ns, "get_anthos_portal_account_info", lambda: _account(logged_in=False)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "web")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
     monkeypatch.setattr(ns, "resolve_openai_audio_api_key", lambda: "")
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
 
-    features = ns.get_nous_subscription_features({"web": {"backend": "exa"}})
+    features = ns.get_anthos_subscription_features({"web": {"backend": "exa"}})
 
     assert features.web.available is True
     assert features.web.active is True
-    assert features.web.managed_by_nous is False
+    assert features.web.managed_by_anthos is False
     assert features.web.direct_override is True
     assert features.web.current_provider == "exa"
 
 
-def test_get_nous_subscription_features_force_fresh_forwards_account_request(monkeypatch):
+def test_get_anthos_subscription_features_force_fresh_forwards_account_request(monkeypatch):
     calls = []
 
     def fake_account_info(*, force_fresh=False):
@@ -63,25 +63,25 @@ def test_get_nous_subscription_features_force_fresh_forwards_account_request(mon
         return _account(logged_in=True, paid=True)
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
-    monkeypatch.setattr(ns, "get_nous_portal_account_info", fake_account_info)
+    monkeypatch.setattr(ns, "get_anthos_portal_account_info", fake_account_info)
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: False)
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
     monkeypatch.setattr(ns, "resolve_openai_audio_api_key", lambda: "")
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: False)
 
-    features = ns.get_nous_subscription_features({}, force_fresh=True)
+    features = ns.get_anthos_subscription_features({}, force_fresh=True)
 
     assert features.account_info is not None
     assert features.account_info.paid_service_access is True
     assert calls == [True]
 
 
-def test_get_nous_subscription_features_prefers_managed_modal_in_auto_mode(monkeypatch):
-    monkeypatch.setattr("tools.tool_backend_helpers.managed_nous_tools_enabled", lambda: True)
+def test_get_anthos_subscription_features_prefers_managed_modal_in_auto_mode(monkeypatch):
+    monkeypatch.setattr("tools.tool_backend_helpers.managed_anthos_tools_enabled", lambda: True)
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_anthos_portal_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "terminal")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
@@ -89,20 +89,20 @@ def test_get_nous_subscription_features_prefers_managed_modal_in_auto_mode(monke
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: True)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: vendor == "modal")
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_anthos_subscription_features(
         {"terminal": {"backend": "modal", "modal_mode": "auto"}}
     )
 
     assert features.modal.available is True
     assert features.modal.active is True
-    assert features.modal.managed_by_nous is True
+    assert features.modal.managed_by_anthos is True
     assert features.modal.direct_override is False
 
 
-def test_get_nous_subscription_features_marks_browser_use_as_managed_when_gateway_ready(monkeypatch):
+def test_get_anthos_subscription_features_marks_browser_use_as_managed_when_gateway_ready(monkeypatch):
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_anthos_portal_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: True)
@@ -114,18 +114,18 @@ def test_get_nous_subscription_features_marks_browser_use_as_managed_when_gatewa
         lambda vendor: vendor == "browser-use",
     )
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_anthos_subscription_features(
         {"browser": {"cloud_provider": "browser-use"}}
     )
 
     assert features.browser.available is True
     assert features.browser.active is True
-    assert features.browser.managed_by_nous is True
+    assert features.browser.managed_by_anthos is True
     assert features.browser.direct_override is False
     assert features.browser.current_provider == "Browser Use"
 
 
-def test_get_nous_subscription_features_uses_direct_browserbase_when_no_managed_gateway(monkeypatch):
+def test_get_anthos_subscription_features_uses_direct_browserbase_when_no_managed_gateway(monkeypatch):
     """When direct Browserbase keys are set and no managed gateway is available,
     the unconfigured fallback should pick Browserbase as a direct provider."""
     env = {
@@ -135,7 +135,7 @@ def test_get_nous_subscription_features_uses_direct_browserbase_when_no_managed_
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_anthos_portal_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: True)
@@ -147,21 +147,21 @@ def test_get_nous_subscription_features_uses_direct_browserbase_when_no_managed_
         lambda vendor: False,  # No managed gateway available
     )
 
-    features = ns.get_nous_subscription_features({})
+    features = ns.get_anthos_subscription_features({})
 
     assert features.browser.available is True
     assert features.browser.active is True
-    assert features.browser.managed_by_nous is False
+    assert features.browser.managed_by_anthos is False
     assert features.browser.direct_override is True
     assert features.browser.current_provider == "Browserbase"
 
 
-def test_get_nous_subscription_features_prefers_camofox_over_managed_browser_use(monkeypatch):
+def test_get_anthos_subscription_features_prefers_camofox_over_managed_browser_use(monkeypatch):
     env = {"CAMOFOX_URL": "http://localhost:9377"}
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_anthos_portal_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
@@ -173,18 +173,18 @@ def test_get_nous_subscription_features_prefers_camofox_over_managed_browser_use
         lambda vendor: vendor == "browser-use",
     )
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_anthos_subscription_features(
         {"browser": {"cloud_provider": "browser-use"}}
     )
 
     assert features.browser.available is True
     assert features.browser.active is True
-    assert features.browser.managed_by_nous is False
+    assert features.browser.managed_by_anthos is False
     assert features.browser.direct_override is True
     assert features.browser.current_provider == "Camofox"
 
 
-def test_get_nous_subscription_features_requires_agent_browser_for_browserbase(monkeypatch):
+def test_get_anthos_subscription_features_requires_agent_browser_for_browserbase(monkeypatch):
     env = {
         "BROWSERBASE_API_KEY": "bb-key",
         "BROWSERBASE_PROJECT_ID": "bb-project",
@@ -192,7 +192,7 @@ def test_get_nous_subscription_features_requires_agent_browser_for_browserbase(m
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=False)
+        ns, "get_anthos_portal_account_info", lambda: _account(logged_in=False)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
@@ -200,22 +200,22 @@ def test_get_nous_subscription_features_requires_agent_browser_for_browserbase(m
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: False)
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_anthos_subscription_features(
         {"browser": {"cloud_provider": "browserbase"}}
     )
 
     assert features.browser.available is False
     assert features.browser.active is False
-    assert features.browser.managed_by_nous is False
+    assert features.browser.managed_by_anthos is False
     assert features.browser.current_provider == "Browserbase"
 
 
-def test_get_nous_subscription_features_does_not_treat_quoted_false_as_gateway_opt_in(monkeypatch):
+def test_get_anthos_subscription_features_does_not_treat_quoted_false_as_gateway_opt_in(monkeypatch):
     env = {"EXA_API_KEY": "exa-test"}
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_anthos_portal_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "web")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
@@ -223,13 +223,13 @@ def test_get_nous_subscription_features_does_not_treat_quoted_false_as_gateway_o
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: vendor == "firecrawl")
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_anthos_subscription_features(
         {"web": {"backend": "exa", "use_gateway": "false"}}
     )
 
     assert features.web.available is True
     assert features.web.active is True
-    assert features.web.managed_by_nous is False
+    assert features.web.managed_by_anthos is False
     assert features.web.direct_override is True
     assert features.web.current_provider == "exa"
 
@@ -237,7 +237,7 @@ def test_get_nous_subscription_features_does_not_treat_quoted_false_as_gateway_o
 def test_get_gateway_eligible_tools_ignores_quoted_false_opt_in(monkeypatch):
     # Paid account: entitled to every category, including video.
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda **kw: _account(logged_in=True, paid=True)
+        ns, "get_anthos_portal_account_info", lambda **kw: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(
         ns,
@@ -254,7 +254,7 @@ def test_get_gateway_eligible_tools_ignores_quoted_false_opt_in(monkeypatch):
 
     unconfigured, has_direct, already_managed = ns.get_gateway_eligible_tools(
         {
-            "model": {"provider": "nous"},
+            "model": {"provider": "anthos"},
             "web": {"use_gateway": "false"},
         }
     )
@@ -273,7 +273,7 @@ def _stub_browser_probes(monkeypatch, *, has_agent_browser, chromium, lightpanda
     """
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=False)
+        ns, "get_anthos_portal_account_info", lambda: _account(logged_in=False)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: has_agent_browser)
@@ -296,20 +296,20 @@ def test_local_browser_unavailable_without_chromium(monkeypatch):
     """
     _stub_browser_probes(monkeypatch, has_agent_browser=True, chromium=False)
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_anthos_subscription_features(
         {"browser": {"cloud_provider": "local"}}
     )
 
     assert features.browser.available is False
     assert features.browser.active is False
-    assert features.browser.managed_by_nous is False
+    assert features.browser.managed_by_anthos is False
     assert features.browser.current_provider == "Local browser"
 
 
 def test_local_browser_available_with_chromium(monkeypatch):
     _stub_browser_probes(monkeypatch, has_agent_browser=True, chromium=True)
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_anthos_subscription_features(
         {"browser": {"cloud_provider": "local"}}
     )
 
@@ -328,7 +328,7 @@ def test_local_browser_available_with_lightpanda_without_chromium(monkeypatch):
         monkeypatch, has_agent_browser=True, chromium=False, lightpanda=True
     )
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_anthos_subscription_features(
         {"browser": {"cloud_provider": "local"}}
     )
 
@@ -340,7 +340,7 @@ def test_default_local_browser_unavailable_without_chromium(monkeypatch):
     """The implicit (no cloud_provider) local fallthrough is gated on Chromium too."""
     _stub_browser_probes(monkeypatch, has_agent_browser=True, chromium=False)
 
-    features = ns.get_nous_subscription_features({})
+    features = ns.get_anthos_subscription_features({})
 
     assert features.browser.available is False
     assert features.browser.current_provider == "Local browser"
@@ -352,7 +352,7 @@ def test_cloud_browserbase_available_without_local_chromium(monkeypatch):
     env = {"BROWSERBASE_API_KEY": "bb-key", "BROWSERBASE_PROJECT_ID": "bb-project"}
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=False)
+        ns, "get_anthos_portal_account_info", lambda: _account(logged_in=False)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: True)
@@ -363,7 +363,7 @@ def test_cloud_browserbase_available_without_local_chromium(monkeypatch):
     monkeypatch.setattr("tools.browser_tool._chromium_installed", lambda: False)
     monkeypatch.setattr("tools.browser_tool._using_lightpanda_engine", lambda: False)
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_anthos_subscription_features(
         {"browser": {"cloud_provider": "browserbase"}}
     )
 
@@ -374,7 +374,7 @@ def test_cloud_browserbase_available_without_local_chromium(monkeypatch):
 
 def test_get_gateway_eligible_tools_pool_excludes_video(monkeypatch):
     """A free-tool-pool user is offered the covered tools but NOT video gen."""
-    monkeypatch.setattr(ns, "get_nous_portal_account_info", lambda **kw: _pool_account())
+    monkeypatch.setattr(ns, "get_anthos_portal_account_info", lambda **kw: _pool_account())
     monkeypatch.setattr(
         ns,
         "_get_gateway_direct_credentials",
@@ -382,7 +382,7 @@ def test_get_gateway_eligible_tools_pool_excludes_video(monkeypatch):
     )
 
     unconfigured, has_direct, already_managed = ns.get_gateway_eligible_tools(
-        {"model": {"provider": "nous"}}
+        {"model": {"provider": "anthos"}}
     )
 
     assert set(unconfigured) == {"web", "image_gen", "tts", "stt", "browser"}
@@ -394,11 +394,11 @@ def test_get_gateway_eligible_tools_pool_excludes_video(monkeypatch):
 def test_get_gateway_eligible_tools_empty_when_not_entitled(monkeypatch):
     """A logged-in free user with no pool and no paid access gets nothing."""
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda **kw: _account(logged_in=True, paid=False)
+        ns, "get_anthos_portal_account_info", lambda **kw: _account(logged_in=True, paid=False)
     )
 
     unconfigured, has_direct, already_managed = ns.get_gateway_eligible_tools(
-        {"model": {"provider": "nous"}}
+        {"model": {"provider": "anthos"}}
     )
 
     assert (unconfigured, has_direct, already_managed) == ([], [], [])
@@ -425,7 +425,7 @@ def _capture_checklist(monkeypatch, *, selected_idx):
 
 def test_prompt_enable_tool_gateway_pool_offers_covered_tools_only(monkeypatch):
     """Pool user's checklist lists web/image/tts/browser and never video."""
-    monkeypatch.setattr(ns, "get_nous_portal_account_info", lambda **kw: _pool_account())
+    monkeypatch.setattr(ns, "get_anthos_portal_account_info", lambda **kw: _pool_account())
     monkeypatch.setattr(
         ns,
         "_get_gateway_direct_credentials",
@@ -433,7 +433,7 @@ def test_prompt_enable_tool_gateway_pool_offers_covered_tools_only(monkeypatch):
     )
     captured = _capture_checklist(monkeypatch, selected_idx=[])
 
-    config = {"model": {"provider": "nous"}}
+    config = {"model": {"provider": "anthos"}}
     ns.prompt_enable_tool_gateway(config)
 
     blob = " ".join(captured["items"]).lower()
@@ -445,7 +445,7 @@ def test_prompt_enable_tool_gateway_pool_offers_covered_tools_only(monkeypatch):
 
 def test_prompt_enable_tool_gateway_writes_only_selected(monkeypatch):
     """Selecting a subset writes use_gateway only for those tools."""
-    monkeypatch.setattr(ns, "get_nous_portal_account_info", lambda **kw: _pool_account())
+    monkeypatch.setattr(ns, "get_anthos_portal_account_info", lambda **kw: _pool_account())
     monkeypatch.setattr(
         ns,
         "_get_gateway_direct_credentials",
@@ -455,7 +455,7 @@ def test_prompt_enable_tool_gateway_writes_only_selected(monkeypatch):
     # Select index 0 (web) and 1 (image_gen) only.
     _capture_checklist(monkeypatch, selected_idx=[0, 1])
 
-    config = {"model": {"provider": "nous"}}
+    config = {"model": {"provider": "anthos"}}
     changed = ns.prompt_enable_tool_gateway(config)
 
     assert changed == {"web", "image_gen"}
@@ -468,7 +468,7 @@ def test_prompt_enable_tool_gateway_writes_only_selected(monkeypatch):
 def test_prompt_enable_tool_gateway_paid_user_offers_video(monkeypatch):
     """Paid users still get video gen in the offer (regression guard)."""
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda **kw: _account(logged_in=True, paid=True)
+        ns, "get_anthos_portal_account_info", lambda **kw: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(
         ns,
@@ -477,26 +477,26 @@ def test_prompt_enable_tool_gateway_paid_user_offers_video(monkeypatch):
     )
     captured = _capture_checklist(monkeypatch, selected_idx=[])
 
-    ns.prompt_enable_tool_gateway({"model": {"provider": "nous"}})
+    ns.prompt_enable_tool_gateway({"model": {"provider": "anthos"}})
 
     blob = " ".join(captured["items"]).lower()
     assert "video" in blob
 
 
-def test_apply_nous_managed_defaults_writes_video_gen_config(monkeypatch):
-    """apply_nous_managed_defaults must write video_gen.provider and
-    video_gen.use_gateway when a Nous subscriber selects video_gen
+def test_apply_anthos_managed_defaults_writes_video_gen_config(monkeypatch):
+    """apply_anthos_managed_defaults must write video_gen.provider and
+    video_gen.use_gateway when a Anthos subscriber selects video_gen
     without a direct FAL_KEY."""
-    monkeypatch.setattr(ns, "managed_nous_tools_enabled", lambda **kw: True)
+    monkeypatch.setattr(ns, "managed_anthos_tools_enabled", lambda **kw: True)
     monkeypatch.delenv("FAL_KEY", raising=False)
     monkeypatch.setattr(ns, "fal_key_is_configured", lambda: False)
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
-    config = {"model": {"provider": "nous"}}
-    changed = ns.apply_nous_managed_defaults(
+    config = {"model": {"provider": "anthos"}}
+    changed = ns.apply_anthos_managed_defaults(
         config, enabled_toolsets=["video_gen"],
     )
 
@@ -505,19 +505,19 @@ def test_apply_nous_managed_defaults_writes_video_gen_config(monkeypatch):
     assert config["video_gen"]["use_gateway"] is True
 
 
-def test_apply_nous_managed_defaults_writes_image_gen_config(monkeypatch):
-    """apply_nous_managed_defaults must write image_gen.use_gateway
-    when a Nous subscriber selects image_gen without a direct FAL_KEY."""
-    monkeypatch.setattr(ns, "managed_nous_tools_enabled", lambda **kw: True)
+def test_apply_anthos_managed_defaults_writes_image_gen_config(monkeypatch):
+    """apply_anthos_managed_defaults must write image_gen.use_gateway
+    when a Anthos subscriber selects image_gen without a direct FAL_KEY."""
+    monkeypatch.setattr(ns, "managed_anthos_tools_enabled", lambda **kw: True)
     monkeypatch.delenv("FAL_KEY", raising=False)
     monkeypatch.setattr(ns, "fal_key_is_configured", lambda: False)
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
-    config = {"model": {"provider": "nous"}}
-    changed = ns.apply_nous_managed_defaults(
+    config = {"model": {"provider": "anthos"}}
+    changed = ns.apply_anthos_managed_defaults(
         config, enabled_toolsets=["image_gen"],
     )
 
@@ -525,19 +525,19 @@ def test_apply_nous_managed_defaults_writes_image_gen_config(monkeypatch):
     assert config["image_gen"]["use_gateway"] is True
 
 
-def test_apply_nous_managed_defaults_skips_fal_tools_when_key_present(monkeypatch):
-    """When FAL_KEY is set, apply_nous_managed_defaults should not touch
+def test_apply_anthos_managed_defaults_skips_fal_tools_when_key_present(monkeypatch):
+    """When FAL_KEY is set, apply_anthos_managed_defaults should not touch
     image_gen or video_gen config — the user's direct key takes precedence."""
-    monkeypatch.setattr(ns, "managed_nous_tools_enabled", lambda **kw: True)
+    monkeypatch.setattr(ns, "managed_anthos_tools_enabled", lambda **kw: True)
     monkeypatch.setenv("FAL_KEY", "fal-direct-key")
     monkeypatch.setattr(ns, "fal_key_is_configured", lambda: True)
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
-    config = {"model": {"provider": "nous"}}
-    changed = ns.apply_nous_managed_defaults(
+    config = {"model": {"provider": "anthos"}}
+    changed = ns.apply_anthos_managed_defaults(
         config, enabled_toolsets=["image_gen", "video_gen"],
     )
 
@@ -547,22 +547,22 @@ def test_apply_nous_managed_defaults_skips_fal_tools_when_key_present(monkeypatc
     assert "video_gen" not in config
 
 
-def test_apply_nous_managed_defaults_preserves_existing_video_gen_section(monkeypatch):
+def test_apply_anthos_managed_defaults_preserves_existing_video_gen_section(monkeypatch):
     """When video_gen config already exists as a dict, the function should
     update it in-place rather than replacing it."""
-    monkeypatch.setattr(ns, "managed_nous_tools_enabled", lambda **kw: True)
+    monkeypatch.setattr(ns, "managed_anthos_tools_enabled", lambda **kw: True)
     monkeypatch.delenv("FAL_KEY", raising=False)
     monkeypatch.setattr(ns, "fal_key_is_configured", lambda: False)
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
     config = {
-        "model": {"provider": "nous"},
+        "model": {"provider": "anthos"},
         "video_gen": {"model": "pixverse-v6"},
     }
-    changed = ns.apply_nous_managed_defaults(
+    changed = ns.apply_anthos_managed_defaults(
         config, enabled_toolsets=["video_gen"],
     )
 
@@ -574,16 +574,16 @@ def test_apply_nous_managed_defaults_preserves_existing_video_gen_section(monkey
 
 
 # ---------------------------------------------------------------------------
-# ensure_nous_portal_access — inline login gate for `anthos tools`
+# ensure_anthos_portal_access — inline login gate for `anthos tools`
 # ---------------------------------------------------------------------------
 
 
-def test_ensure_nous_portal_access_fast_path_when_already_paid(monkeypatch):
+def test_ensure_anthos_portal_access_fast_path_when_already_paid(monkeypatch):
     """Already-entitled users return True without any login prompt."""
     login_called = {"v": False}
 
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
@@ -591,41 +591,41 @@ def test_ensure_nous_portal_access_fast_path_when_already_paid(monkeypatch):
         login_called["v"] = True
         return True
 
-    monkeypatch.setattr(ns, "_run_nous_portal_login_only", _login)
+    monkeypatch.setattr(ns, "_run_anthos_portal_login_only", _login)
 
-    assert ns.ensure_nous_portal_access() is True
+    assert ns.ensure_anthos_portal_access() is True
     assert login_called["v"] is False
 
 
-def test_ensure_nous_portal_access_logs_in_then_grants(monkeypatch):
+def test_ensure_anthos_portal_access_logs_in_then_grants(monkeypatch):
     """Logged-out user logs in, then entitlement re-check shows paid access."""
     states = iter([
         _account(logged_in=False, paid=None),  # initial check
         _account(logged_in=True, paid=True),   # after login
     ])
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda **kw: next(states),
+        ns, "get_anthos_portal_account_info", lambda **kw: next(states),
     )
-    monkeypatch.setattr(ns, "_run_nous_portal_login_only", lambda **kw: True)
+    monkeypatch.setattr(ns, "_run_anthos_portal_login_only", lambda **kw: True)
 
-    assert ns.ensure_nous_portal_access() is True
+    assert ns.ensure_anthos_portal_access() is True
 
 
-def test_ensure_nous_portal_access_returns_false_when_login_declined(monkeypatch):
+def test_ensure_anthos_portal_access_returns_false_when_login_declined(monkeypatch):
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=False, paid=None),
     )
-    monkeypatch.setattr(ns, "_run_nous_portal_login_only", lambda **kw: False)
+    monkeypatch.setattr(ns, "_run_anthos_portal_login_only", lambda **kw: False)
 
-    assert ns.ensure_nous_portal_access() is False
+    assert ns.ensure_anthos_portal_access() is False
 
 
-def test_ensure_nous_portal_access_false_when_logged_in_but_unpaid(monkeypatch):
+def test_ensure_anthos_portal_access_false_when_logged_in_but_unpaid(monkeypatch):
     """Logged in already but no paid access — no login attempt, returns False."""
     login_called = {"v": False}
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=True, paid=False),
     )
 
@@ -633,23 +633,23 @@ def test_ensure_nous_portal_access_false_when_logged_in_but_unpaid(monkeypatch):
         login_called["v"] = True
         return True
 
-    monkeypatch.setattr(ns, "_run_nous_portal_login_only", _login)
+    monkeypatch.setattr(ns, "_run_anthos_portal_login_only", _login)
 
-    assert ns.ensure_nous_portal_access() is False
+    assert ns.ensure_anthos_portal_access() is False
     # Already logged in, so no device-code login should be attempted.
     assert login_called["v"] is False
 
 
 # ---------------------------------------------------------------------------
-# STT — managed-by-Nous detection (Phase 4 follow-up)
+# STT — managed-by-Anthos detection (Phase 4 follow-up)
 # ---------------------------------------------------------------------------
 
-def test_stt_managed_by_nous_when_provider_openai_and_no_direct_key(monkeypatch):
-    """Default `stt.provider: openai` with a Nous sub + no direct OpenAI key
+def test_stt_managed_by_anthos_when_provider_openai_and_no_direct_key(monkeypatch):
+    """Default `stt.provider: openai` with a Anthos sub + no direct OpenAI key
     should route through the managed audio gateway."""
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: False)
@@ -662,11 +662,11 @@ def test_stt_managed_by_nous_when_provider_openai_and_no_direct_key(monkeypatch)
         lambda vendor: vendor == "openai-audio",
     )
 
-    features = ns.get_nous_subscription_features({"stt": {"provider": "openai"}})
+    features = ns.get_anthos_subscription_features({"stt": {"provider": "openai"}})
 
     assert features.stt.available is True
     assert features.stt.active is True
-    assert features.stt.managed_by_nous is True
+    assert features.stt.managed_by_anthos is True
     assert features.stt.direct_override is False
     assert features.stt.current_provider == "OpenAI Whisper"
 
@@ -676,7 +676,7 @@ def test_stt_direct_key_overrides_managed(monkeypatch):
     direct key, not the managed gateway — same precedence as TTS."""
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: False)
@@ -689,10 +689,10 @@ def test_stt_direct_key_overrides_managed(monkeypatch):
         lambda vendor: vendor == "openai-audio",
     )
 
-    features = ns.get_nous_subscription_features({"stt": {"provider": "openai"}})
+    features = ns.get_anthos_subscription_features({"stt": {"provider": "openai"}})
 
     assert features.stt.available is True
-    assert features.stt.managed_by_nous is False
+    assert features.stt.managed_by_anthos is False
     assert features.stt.direct_override is True
 
 
@@ -700,7 +700,7 @@ def test_stt_groq_provider_requires_groq_key(monkeypatch):
     env = {"GROQ_API_KEY": "groq-key"}
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_anthos_portal_account_info",
         lambda **kw: _account(logged_in=False),
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: False)
@@ -709,16 +709,16 @@ def test_stt_groq_provider_requires_groq_key(monkeypatch):
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: False)
 
-    features = ns.get_nous_subscription_features({"stt": {"provider": "groq"}})
+    features = ns.get_anthos_subscription_features({"stt": {"provider": "groq"}})
 
     assert features.stt.available is True
-    assert features.stt.managed_by_nous is False
+    assert features.stt.managed_by_anthos is False
     assert features.stt.current_provider == "Groq Whisper"
     assert features.stt.explicit_configured is True
 
 
-def test_apply_nous_managed_defaults_flips_stt_provider_to_openai_for_nous_users(monkeypatch):
-    """Fresh Nous-subscribed user with the DEFAULT_CONFIG `stt.provider: local`
+def test_apply_anthos_managed_defaults_flips_stt_provider_to_openai_for_anthos_users(monkeypatch):
+    """Fresh Anthos-subscribed user with the DEFAULT_CONFIG `stt.provider: local`
     seed should have it auto-flipped to "openai" so the managed audio
     gateway transcribes their voice notes without needing faster-whisper
     installed."""
@@ -727,19 +727,19 @@ def test_apply_nous_managed_defaults_flips_stt_provider_to_openai_for_nous_users
     # CI installs [all] extras, so faster-whisper is importable there —
     # force the "no local backend" case this test is about.
     monkeypatch.setattr(ns, "_local_stt_backend_available", lambda: False)
-    # Avoid the heavy real probing in get_nous_subscription_features.
+    # Avoid the heavy real probing in get_anthos_subscription_features.
     monkeypatch.setattr(
         ns,
-        "get_nous_subscription_features",
-        lambda config, **kw: ns.NousSubscriptionFeatures(
+        "get_anthos_subscription_features",
+        lambda config, **kw: ns.AnthosSubscriptionFeatures(
             subscribed=True,
-            nous_auth_present=True,
-            provider_is_nous=True,
+            anthos_auth_present=True,
+            provider_is_anthos=True,
             account_info=_account(logged_in=True, paid=True),
             features={
-                key: ns.NousFeatureState(
+                key: ns.AnthosFeatureState(
                     key=key, label=key, included_by_default=True,
-                    available=False, active=False, managed_by_nous=False,
+                    available=False, active=False, managed_by_anthos=False,
                     direct_override=False, toolset_enabled=False,
                     explicit_configured=False,
                 )
@@ -749,22 +749,22 @@ def test_apply_nous_managed_defaults_flips_stt_provider_to_openai_for_nous_users
     )
 
     config = {"stt": {"provider": "local"}}
-    changed = ns.apply_nous_managed_defaults(config, enabled_toolsets=[])
+    changed = ns.apply_anthos_managed_defaults(config, enabled_toolsets=[])
 
     assert "stt" in changed
     assert config["stt"]["provider"] == "openai"
 
 
 def _stt_features_stub(*, account_info):
-    return ns.NousSubscriptionFeatures(
+    return ns.AnthosSubscriptionFeatures(
         subscribed=True,
-        nous_auth_present=True,
-        provider_is_nous=True,
+        anthos_auth_present=True,
+        provider_is_anthos=True,
         account_info=account_info,
         features={
-            key: ns.NousFeatureState(
+            key: ns.AnthosFeatureState(
                 key=key, label=key, included_by_default=True,
-                available=False, active=False, managed_by_nous=False,
+                available=False, active=False, managed_by_anthos=False,
                 direct_override=False, toolset_enabled=False,
                 explicit_configured=False,
             )
@@ -773,7 +773,7 @@ def _stt_features_stub(*, account_info):
     )
 
 
-def test_apply_nous_managed_defaults_keeps_local_stt_when_backend_works(monkeypatch):
+def test_apply_anthos_managed_defaults_keeps_local_stt_when_backend_works(monkeypatch):
     """A working local backend (faster-whisper installed or custom command)
     is a strong intent signal — never flip it to the managed gateway."""
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
@@ -781,20 +781,20 @@ def test_apply_nous_managed_defaults_keeps_local_stt_when_backend_works(monkeypa
     monkeypatch.setattr(ns, "_local_stt_backend_available", lambda: True)
     monkeypatch.setattr(
         ns,
-        "get_nous_subscription_features",
+        "get_anthos_subscription_features",
         lambda config, **kw: _stt_features_stub(
             account_info=_account(logged_in=True, paid=True)
         ),
     )
 
     config = {"stt": {"provider": "local"}}
-    changed = ns.apply_nous_managed_defaults(config, enabled_toolsets=[])
+    changed = ns.apply_anthos_managed_defaults(config, enabled_toolsets=[])
 
     assert "stt" not in changed
     assert config["stt"]["provider"] == "local"
 
 
-def test_apply_nous_managed_defaults_skips_stt_when_not_entitled(monkeypatch):
+def test_apply_anthos_managed_defaults_skips_stt_when_not_entitled(monkeypatch):
     """A subscriber whose tool pool doesn't cover openai-audio must not be
     pointed at a managed gateway that will refuse them."""
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
@@ -802,35 +802,35 @@ def test_apply_nous_managed_defaults_skips_stt_when_not_entitled(monkeypatch):
     monkeypatch.setattr(ns, "_local_stt_backend_available", lambda: False)
     monkeypatch.setattr(
         ns,
-        "get_nous_subscription_features",
+        "get_anthos_subscription_features",
         lambda config, **kw: _stt_features_stub(
             account_info=_account(logged_in=True, paid=False)
         ),
     )
 
     config = {"stt": {"provider": "local"}}
-    changed = ns.apply_nous_managed_defaults(config, enabled_toolsets=[])
+    changed = ns.apply_anthos_managed_defaults(config, enabled_toolsets=[])
 
     assert "stt" not in changed
     assert config["stt"]["provider"] == "local"
 
 
-def test_apply_nous_managed_defaults_skips_stt_when_groq_key_present(monkeypatch):
+def test_apply_anthos_managed_defaults_skips_stt_when_groq_key_present(monkeypatch):
     """Don't override a user who explicitly set up Groq for STT."""
     env = {"GROQ_API_KEY": "groq-key"}
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
         ns,
-        "get_nous_subscription_features",
-        lambda config, **kw: ns.NousSubscriptionFeatures(
+        "get_anthos_subscription_features",
+        lambda config, **kw: ns.AnthosSubscriptionFeatures(
             subscribed=True,
-            nous_auth_present=True,
-            provider_is_nous=True,
+            anthos_auth_present=True,
+            provider_is_anthos=True,
             account_info=_account(logged_in=True, paid=True),
             features={
-                key: ns.NousFeatureState(
+                key: ns.AnthosFeatureState(
                     key=key, label=key, included_by_default=True,
-                    available=False, active=False, managed_by_nous=False,
+                    available=False, active=False, managed_by_anthos=False,
                     direct_override=False, toolset_enabled=False,
                     explicit_configured=False,
                 )
@@ -840,7 +840,7 @@ def test_apply_nous_managed_defaults_skips_stt_when_groq_key_present(monkeypatch
     )
 
     config = {"stt": {"provider": "local"}}
-    changed = ns.apply_nous_managed_defaults(config, enabled_toolsets=[])
+    changed = ns.apply_anthos_managed_defaults(config, enabled_toolsets=[])
 
     # STT was not flipped because the user has a Groq key configured.
     assert "stt" not in changed

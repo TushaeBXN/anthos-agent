@@ -8,13 +8,13 @@ token. See :class:`UpstreamAdapter` for the contract.
 from typing import Dict, Type
 
 from anthos_cli.proxy.adapters.base import UpstreamAdapter
-from anthos_cli.proxy.adapters.nous_portal import NousPortalAdapter
+from anthos_cli.proxy.adapters.anthos_portal import AnthosPortalAdapter
 from anthos_cli.proxy.adapters.xai import XAIGrokAdapter
 
 # Registry of available adapter classes keyed by provider name as used on
 # the ``anthos proxy start --provider <name>`` CLI flag.
 ADAPTERS: Dict[str, Type[UpstreamAdapter]] = {
-    "nous": NousPortalAdapter,
+    "anthos": AnthosPortalAdapter,
     "xai": XAIGrokAdapter,
 }
 

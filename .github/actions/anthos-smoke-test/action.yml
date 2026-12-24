@@ -8,7 +8,7 @@ description: >
 
 inputs:
   image:
-    description: Fully-qualified image tag (e.g. nousresearch/anthos-agent:test)
+    description: Fully-qualified image tag (e.g. anthosintelligence/anthos-agent:test)
     required: true
 
 runs:

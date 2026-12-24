@@ -25,7 +25,7 @@ anthos chat -q "Hello"
 anthos chat --model "anthropic/claude-sonnet-4"
 
 # 使用指定提供商
-anthos chat --provider nous        # 使用 Nous Portal
+anthos chat --provider anthos        # 使用 Anthos Portal
 anthos chat --provider openrouter  # 强制使用 OpenRouter
 
 # 使用指定工具集

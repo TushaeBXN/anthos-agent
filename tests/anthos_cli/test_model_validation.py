@@ -56,7 +56,7 @@ class TestParseModelInput:
         assert model == "anthropic/claude-sonnet-4.5"
 
     def test_provider_colon_model_switches_provider(self):
-        provider, model = parse_model_input("openrouter:anthropic/claude-sonnet-4.5", "nous")
+        provider, model = parse_model_input("openrouter:anthropic/claude-sonnet-4.5", "anthos")
         assert provider == "openrouter"
         assert model == "anthropic/claude-sonnet-4.5"
 
@@ -75,14 +75,14 @@ class TestParseModelInput:
         assert provider == "openrouter"
         assert model == "gpt-5.4"
 
-    def test_nous_provider_switch(self):
-        provider, model = parse_model_input("nous:anthos-3", "openrouter")
-        assert provider == "nous"
+    def test_anthos_provider_switch(self):
+        provider, model = parse_model_input("anthos:anthos-3", "openrouter")
+        assert provider == "anthos"
         assert model == "anthos-3"
 
     def test_empty_model_after_colon_keeps_current(self):
-        provider, model = parse_model_input("openrouter:", "nous")
-        assert provider == "nous"
+        provider, model = parse_model_input("openrouter:", "anthos")
+        assert provider == "anthos"
         assert model == "openrouter:"
 
     def test_colon_at_start_keeps_current(self):

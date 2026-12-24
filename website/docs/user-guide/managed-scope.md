@@ -116,7 +116,7 @@ sudo mkdir -p /etc/anthos
 # Pin some config values for every user on this machine
 sudo tee /etc/anthos/config.yaml >/dev/null <<'YAML'
 model:
-  provider: nous
+  provider: anthos
 security:
   redact_secrets: true
 YAML

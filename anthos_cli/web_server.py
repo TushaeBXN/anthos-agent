@@ -1921,7 +1921,7 @@ async def get_status(profile: Optional[str] = None):
 
         # Dashboard auth gate (Phase 7): surface whether the gate is engaged
         # and which providers are registered so ``anthos status`` and the
-        # SPA's StatusPage can show "OAuth gate ON via Nous Research" or
+        # SPA's StatusPage can show "OAuth gate ON via Anthos Intelligence" or
         # "loopback only — no auth gate" with no extra round trips.
         auth_required = bool(getattr(app.state, "auth_required", False))
         auth_providers: list[str] = []
@@ -2172,7 +2172,7 @@ def _safe_call(mod, fn_name: str, default):
 
 
 # ---------------------------------------------------------------------------
-# Portal endpoint — Nous Portal auth + Tool Gateway routing status (read-only).
+# Portal endpoint — Anthos Portal auth + Tool Gateway routing status (read-only).
 # ---------------------------------------------------------------------------
 
 
@@ -2181,21 +2181,21 @@ async def get_portal_status():
     cfg = load_config() or {}
     auth: Dict[str, Any] = {}
     try:
-        from anthos_cli.auth import get_nous_auth_status
+        from anthos_cli.auth import get_anthos_auth_status
 
-        auth = get_nous_auth_status() or {}
+        auth = get_anthos_auth_status() or {}
     except Exception:
         auth = {}
 
     features = []
     try:
-        from anthos_cli.nous_subscription import get_nous_subscription_features
+        from anthos_cli.anthos_subscription import get_anthos_subscription_features
 
-        feats = get_nous_subscription_features(cfg)
+        feats = get_anthos_subscription_features(cfg)
         if feats is not None:
             for feat in feats.items():
-                if getattr(feat, "managed_by_nous", False):
-                    state = "via Nous Portal"
+                if getattr(feat, "managed_by_anthos", False):
+                    state = "via Anthos Portal"
                 elif getattr(feat, "active", False) and getattr(feat, "current_provider", None):
                     state = feat.current_provider
                 elif getattr(feat, "active", False):
@@ -3667,35 +3667,35 @@ def get_recommended_default_model(provider: str = ""):
 
     Mirrors the model-curation `anthos model` does so GUI onboarding lands on a
     sensible default instead of blindly taking the first curated entry. For
-    Nous this honors the user's free/paid tier: free users get a free model,
+    Anthos this honors the user's free/paid tier: free users get a free model,
     paid users get the full curated default. For any other provider it falls
     back to the first curated model (same as before).
 
     Response: {"provider": str, "model": str, "free_tier": bool | None}
-    where free_tier is True/False for Nous and None otherwise. `model` may be
+    where free_tier is True/False for Anthos and None otherwise. `model` may be
     empty if nothing could be resolved (caller degrades gracefully).
     """
     slug = (provider or "").strip().lower()
 
-    if slug == "nous":
+    if slug == "anthos":
         try:
             from anthos_cli.models import (
-                get_curated_nous_model_ids,
+                get_curated_anthos_model_ids,
                 get_pricing_for_provider,
-                check_nous_free_tier,
-                partition_nous_models_by_tier,
+                check_anthos_free_tier,
+                partition_anthos_models_by_tier,
                 union_with_portal_free_recommendations,
                 union_with_portal_paid_recommendations,
             )
             from anthos_cli.auth import get_provider_auth_state
 
-            model_ids = get_curated_nous_model_ids()
-            pricing = get_pricing_for_provider("nous") or {}
-            free_tier = check_nous_free_tier(force_fresh=True)
+            model_ids = get_curated_anthos_model_ids()
+            pricing = get_pricing_for_provider("anthos") or {}
+            free_tier = check_anthos_free_tier(force_fresh=True)
 
             portal_url = ""
             try:
-                state = get_provider_auth_state("nous") or {}
+                state = get_provider_auth_state("anthos") or {}
                 portal_url = state.get("portal_base_url", "") or ""
             except Exception:
                 portal_url = ""
@@ -3704,7 +3704,7 @@ def get_recommended_default_model(provider: str = ""):
                 model_ids, pricing = union_with_portal_free_recommendations(
                     model_ids, pricing, portal_url
                 )
-                model_ids, _unavailable = partition_nous_models_by_tier(
+                model_ids, _unavailable = partition_anthos_models_by_tier(
                     model_ids, pricing, free_tier=True
                 )
             else:
@@ -3713,12 +3713,12 @@ def get_recommended_default_model(provider: str = ""):
                 )
 
             model = model_ids[0] if model_ids else ""
-            return {"provider": "nous", "model": model, "free_tier": bool(free_tier)}
+            return {"provider": "anthos", "model": model, "free_tier": bool(free_tier)}
         except Exception:
-            _log.exception("GET /api/model/recommended-default (nous) failed")
-            return {"provider": "nous", "model": "", "free_tier": None}
+            _log.exception("GET /api/model/recommended-default (anthos) failed")
+            return {"provider": "anthos", "model": "", "free_tier": None}
 
-    # Non-Nous: first curated model for the provider, matching prior behaviour.
+    # Non-Anthos: first curated model for the provider, matching prior behaviour.
     try:
         from anthos_cli.inventory import build_models_payload, load_picker_context
 
@@ -3866,34 +3866,34 @@ def _apply_model_assignment_sync(
         _apply_ollama_context(model_cfg, provider, base_url, api_key)
         cfg["model"] = model_cfg
 
-        # When switching the main provider to Nous, mirror the CLI's
+        # When switching the main provider to Anthos, mirror the CLI's
         # post-model-selection behaviour (anthos_cli/main.py
-        # prompt_enable_tool_gateway / tools_config apply_nous_managed_defaults):
-        # auto-route any *unconfigured* tools through the Nous Tool Gateway.
-        # This is purely additive — apply_nous_managed_defaults skips every
+        # prompt_enable_tool_gateway / tools_config apply_anthos_managed_defaults):
+        # auto-route any *unconfigured* tools through the Anthos Tool Gateway.
+        # This is purely additive — apply_anthos_managed_defaults skips every
         # tool where the user already has a direct key (FIRECRAWL_API_KEY,
         # FAL_KEY, etc.) or an explicit backend/provider in config, so it
         # never overwrites a user's own setup. GUI users thus land on the
         # gateway the same way CLI users do, without a separate prompt.
         gateway_tools: list[str] = []
-        if provider.strip().lower() == "nous":
+        if provider.strip().lower() == "anthos":
             try:
-                from anthos_cli.nous_subscription import apply_nous_managed_defaults
+                from anthos_cli.anthos_subscription import apply_anthos_managed_defaults
                 from anthos_cli.tools_config import _get_platform_tools
 
                 enabled = _get_platform_tools(
                     cfg, "cli", include_default_mcp_servers=False
                 )
-                changed = apply_nous_managed_defaults(
+                changed = apply_anthos_managed_defaults(
                     cfg,
                     enabled_toolsets=enabled,
                     force_fresh=True,
                 )
                 gateway_tools = sorted(changed)
             except Exception:
-                # Portal lookup hiccups / non-subscriber / non-nous gating
+                # Portal lookup hiccups / non-subscriber / non-anthos gating
                 # must never block saving the model assignment.
-                _log.debug("apply_nous_managed_defaults skipped", exc_info=True)
+                _log.debug("apply_anthos_managed_defaults skipped", exc_info=True)
 
         save_config(cfg)
 
@@ -3922,7 +3922,7 @@ def _apply_model_assignment_sync(
         # the new main one. Switching the main model does NOT touch aux pins
         # (they're independent, sticky per-task overrides — see
         # auxiliary_client._resolve_auto). A user who switches main away from
-        # a now-unpaid provider (e.g. nous with $0 balance) keeps paying 402s
+        # a now-unpaid provider (e.g. anthos with $0 balance) keeps paying 402s
         # on every background aux call until they reset those pins. We never
         # auto-clear them — pinning aux to a cheaper/different model is a
         # legitimate config — but we tell the caller so the UI can offer a
@@ -5050,7 +5050,7 @@ def _write_platform_enabled(platform_id: str, enabled: bool) -> None:
     save_config(config)
 
 
-_TELEGRAM_ONBOARDING_DEFAULT_URL = "https://setup.anthos-agent.nousresearch.com"
+_TELEGRAM_ONBOARDING_DEFAULT_URL = "https://setup.anthos-agent.anthosintelligence.com"
 _TELEGRAM_ONBOARDING_USER_AGENT = f"AnthosDashboard/{__version__}"
 _TELEGRAM_USER_ID_RE = re.compile(r"^\d+$")
 
@@ -5542,7 +5542,7 @@ async def test_messaging_platform(platform_id: str, profile: Optional[str] = Non
 #
 # Phase 1 surfaces *which OAuth providers exist* and whether each is
 # connected, plus a disconnect button. The actual login flow (PKCE for
-# Anthropic, device-code for Nous/Codex) still runs in the CLI for now;
+# Anthropic, device-code for Anthos/Codex) still runs in the CLI for now;
 # Phase 2 will add in-browser flows. For unconnected providers we return
 # the canonical ``anthos auth add <provider>`` command so the dashboard
 # can surface a one-click copy.
@@ -5703,12 +5703,12 @@ def _copilot_acp_status() -> Dict[str, Any]:
 # CLI like Claude Code or Qwen), ``loopback`` = 127.0.0.1 callback listener.
 _OAUTH_PROVIDER_CATALOG: tuple[Dict[str, Any], ...] = (
     {
-        "id": "nous",
-        "name": "Nous Portal",
+        "id": "anthos",
+        "name": "Anthos Portal",
         "flow": "device_code",
-        "cli_command": "anthos auth add nous",
+        "cli_command": "anthos auth add anthos",
         "docs_url": "https://tushaebxn.github.io/anthos/",
-        "status_fn": None,  # dispatched via auth.get_nous_auth_status
+        "status_fn": None,  # dispatched via auth.get_anthos_auth_status
     },
     {
         "id": "openai-codex",
@@ -5732,7 +5732,7 @@ _OAUTH_PROVIDER_CATALOG: tuple[Dict[str, Any], ...] = (
         # MiniMax's flow is structurally device-code (verification URI +
         # user code, backend polls the token endpoint) with a PKCE
         # extension for code-binding. The dashboard renders the same UX
-        # as Nous's device-code flow; the PKCE bit is a security
+        # as Anthos's device-code flow; the PKCE bit is a security
         # extension that doesn't change the operator experience.
         "flow": "device_code",
         "cli_command": "anthos auth add minimax-oauth",
@@ -5789,12 +5789,12 @@ def _resolve_provider_status(provider_id: str, status_fn) -> Dict[str, Any]:
             return {"logged_in": False, "error": str(e)}
     try:
         from anthos_cli import auth as hauth
-        if provider_id == "nous":
-            raw = hauth.get_nous_auth_status()
+        if provider_id == "anthos":
+            raw = hauth.get_anthos_auth_status()
             return {
                 "logged_in": bool(raw.get("logged_in")),
-                "source": "nous_portal",
-                "source_label": raw.get("portal_base_url") or "Nous Portal",
+                "source": "anthos_portal",
+                "source_label": raw.get("portal_base_url") or "Anthos Portal",
                 "token_preview": _truncate_token(raw.get("access_token")),
                 "expires_at": raw.get("access_expires_at"),
                 "has_refresh_token": bool(raw.get("has_refresh_token")),
@@ -6061,10 +6061,10 @@ async def disconnect_oauth_provider(
             return {"ok": bool(cleared), "provider": provider_id}
 
         try:
-            from anthos_cli.auth import clear_provider_auth, invalidate_nous_auth_status_cache
+            from anthos_cli.auth import clear_provider_auth, invalidate_anthos_auth_status_cache
             cleared = clear_provider_auth(provider_id)
-            if provider_id == "nous":
-                invalidate_nous_auth_status_cache()
+            if provider_id == "anthos":
+                invalidate_anthos_auth_status_cache()
             _log.info("oauth/disconnect: %s (cleared=%s)", provider_id, cleared)
             return {"ok": bool(cleared), "provider": provider_id}
         except Exception as e:
@@ -6089,8 +6089,8 @@ async def disconnect_oauth_provider(
 #          → persists to ~/.anthos/.anthropic_oauth.json AND credential pool
 #          → returns { ok: true, status: "approved" }
 #
-#   Device code (Nous, OpenAI Codex):
-#     1. POST /api/providers/oauth/{nous|openai-codex}/start
+#   Device code (Anthos, OpenAI Codex):
+#     1. POST /api/providers/oauth/{anthos|openai-codex}/start
 #          → server hits provider's device-auth endpoint
 #          → gets { user_code, verification_url, device_code, interval, expires_in }
 #          → spawns background poller thread that polls the token endpoint
@@ -6366,28 +6366,28 @@ async def _start_device_code_flow(
     provider_id: str,
     profile: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Initiate a device-code flow (Nous, OpenAI Codex, or MiniMax).
+    """Initiate a device-code flow (Anthos, OpenAI Codex, or MiniMax).
 
     Calls the provider's device-auth endpoint via the existing CLI helpers,
     then spawns a background poller. Returns the user-facing display fields
     so the UI can render the verification page link + user code.
     """
-    if provider_id == "nous":
+    if provider_id == "anthos":
         from anthos_cli.auth import (
             _request_device_code,
             PROVIDER_REGISTRY,
         )
         import httpx
-        pconfig = PROVIDER_REGISTRY["nous"]
+        pconfig = PROVIDER_REGISTRY["anthos"]
         portal_base_url = (
             os.getenv("ANTHOS_PORTAL_BASE_URL")
-            or os.getenv("NOUS_PORTAL_BASE_URL")
+            or os.getenv("ANTHOS_PORTAL_BASE_URL")
             or pconfig.portal_base_url
         ).rstrip("/")
         client_id = pconfig.client_id
         scope = pconfig.scope
 
-        def _do_nous_device_request():
+        def _do_anthos_device_request():
             with httpx.Client(
                 timeout=httpx.Timeout(15.0),
                 headers={"Accept": "application/json"},
@@ -6403,9 +6403,9 @@ async def _start_device_code_flow(
                 )
 
         device_data, effective_scope = await asyncio.get_running_loop().run_in_executor(
-            None, _do_nous_device_request
+            None, _do_anthos_device_request
         )
-        sid, sess = _new_oauth_session("nous", "device_code", profile=profile)
+        sid, sess = _new_oauth_session("anthos", "device_code", profile=profile)
         sess["device_code"] = str(device_data["device_code"])
         sess["interval"] = int(device_data["interval"])
         sess["expires_at"] = time.time() + int(device_data["expires_in"])
@@ -6413,7 +6413,7 @@ async def _start_device_code_flow(
         sess["client_id"] = client_id
         sess["scope"] = effective_scope
         threading.Thread(
-            target=_nous_poller, args=(sid,), daemon=True, name=f"oauth-poll-{sid[:6]}"
+            target=_anthos_poller, args=(sid,), daemon=True, name=f"oauth-poll-{sid[:6]}"
         ).start()
         return {
             "session_id": sid,
@@ -6462,7 +6462,7 @@ async def _start_device_code_flow(
     if provider_id == "minimax-oauth":
         # MiniMax uses a device-code-style flow (verification URI + user
         # code + background poll) with a PKCE extension on top. From the
-        # operator's perspective it's identical to Nous's device-code
+        # operator's perspective it's identical to Anthos's device-code
         # flow; the PKCE bit (verifier + challenge from
         # _minimax_pkce_pair) is a security extension that binds the
         # token exchange to the original session.
@@ -6753,11 +6753,11 @@ def _add_xai_oauth_pool_entry(
         _log.warning("xai-oauth pool add (dashboard) failed: %s", e)
 
 
-def _nous_poller(session_id: str) -> None:
-    """Background poller that drives a Nous device-code flow to completion."""
+def _anthos_poller(session_id: str) -> None:
+    """Background poller that drives a Anthos device-code flow to completion."""
     from anthos_cli.auth import (
         _poll_for_token,
-        refresh_nous_oauth_from_state,
+        refresh_anthos_oauth_from_state,
     )
     from datetime import datetime, timezone
     import httpx
@@ -6781,7 +6781,7 @@ def _nous_poller(session_id: str) -> None:
                 expires_in=expires_in,
                 poll_interval=interval,
             )
-        # Same post-processing as _nous_device_code_login (validate/refresh JWT)
+        # Same post-processing as _anthos_device_code_login (validate/refresh JWT)
         now = datetime.now(timezone.utc)
         token_ttl = int(token_data.get("expires_in") or 0)
         auth_state = {
@@ -6800,18 +6800,18 @@ def _nous_poller(session_id: str) -> None:
             "expires_in": token_ttl,
         }
         with _profile_scope(_oauth_session_profile(session_id)):
-            full_state = refresh_nous_oauth_from_state(
+            full_state = refresh_anthos_oauth_from_state(
                 auth_state,
                 timeout_seconds=15.0,
                 force_refresh=False,
             )
-            from anthos_cli.auth import persist_nous_credentials
-            persist_nous_credentials(full_state)
+            from anthos_cli.auth import persist_anthos_credentials
+            persist_anthos_credentials(full_state)
         with _oauth_sessions_lock:
             sess["status"] = "approved"
-        _log.info("oauth/device: nous login completed (session=%s)", session_id)
+        _log.info("oauth/device: anthos login completed (session=%s)", session_id)
     except Exception as e:
-        _log.warning("nous device-code poll failed (session=%s): %s", session_id, e)
+        _log.warning("anthos device-code poll failed (session=%s): %s", session_id, e)
         with _oauth_sessions_lock:
             sess["status"] = "error"
             sess["error_message"] = str(e)
@@ -6820,9 +6820,9 @@ def _nous_poller(session_id: str) -> None:
 def _minimax_poller(session_id: str) -> None:
     """Background poller that drives a MiniMax OAuth flow to completion.
 
-    Mirrors `_nous_poller` but calls the MiniMax-specific token endpoint,
+    Mirrors `_anthos_poller` but calls the MiniMax-specific token endpoint,
     which uses a PKCE-style ``code_verifier`` + ``user_code`` rather than
-    the ``device_code`` field used by Nous. On success, builds the same
+    the ``device_code`` field used by Anthos. On success, builds the same
     auth_state dict that ``_minimax_oauth_login`` (the CLI flow) builds
     and persists via ``_minimax_save_auth_state`` — so the dashboard
     path leaves the system in the same state as
@@ -7091,7 +7091,7 @@ async def poll_oauth_session(
 ):
     """Poll a session's status (no auth — read-only state).
 
-    Shared by the device-code flows (Nous, OpenAI Codex, MiniMax) and the
+    Shared by the device-code flows (Anthos, OpenAI Codex, MiniMax) and the
     loopback flow (xAI Grok). Both surface progress through the same
     background-worker-updated ``status`` field, so a single poll endpoint
     serves them all.
@@ -8218,7 +8218,7 @@ async def set_mcp_server_enabled(
 
 @app.get("/api/mcp/catalog")
 async def list_mcp_catalog(profile: Optional[str] = None):
-    """Browse the Nous-approved MCP catalog (the optional-mcps/ manifests).
+    """Browse the Anthos-approved MCP catalog (the optional-mcps/ manifests).
 
     Each entry reports whether it's already installed and enabled so the UI
     can show install / enabled state inline.  This is the same catalog
@@ -9239,7 +9239,7 @@ async def update_skills_hub(
 # Human-readable labels for each hub source id (matches `anthos skills search`
 # provenance).  Keep in sync with create_source_router()'s source list.
 _SKILL_HUB_SOURCE_LABELS = {
-    "official": "Official (Nous)",
+    "official": "Official (Anthos)",
     "anthos-index": "Anthos Index",
     "skills-sh": "skills.sh",
     "well-known": "Well-Known",
@@ -10523,7 +10523,7 @@ async def get_toolset_config(name: str, profile: Optional[str] = None):
                     "tag": prov.get("tag", ""),
                     "env_vars": env_vars,
                     "post_setup": prov.get("post_setup"),
-                    "requires_nous_auth": bool(prov.get("requires_nous_auth")),
+                    "requires_anthos_auth": bool(prov.get("requires_anthos_auth")),
                     "is_active": is_active,
                 })
     return {
@@ -11840,7 +11840,7 @@ def mount_spa(application: FastAPI):
 _BUILTIN_DASHBOARD_THEMES = [
     {"name": "default",       "label": "Anthos Gold",         "description": "Deep obsidian navy and signature Anthos gold — matching tushaebxn.github.io/anthos"},
     {"name": "default-large", "label": "Anthos Gold (Large)", "description": "Anthos Gold with bigger fonts and roomier spacing"},
-    {"name": "nous-blue",     "label": "Nous Blue",           "description": "Light mode — vivid Nous-blue accents on cream canvas"},
+    {"name": "anthos-blue",     "label": "Anthos Blue",           "description": "Light mode — vivid Anthos-blue accents on cream canvas"},
     {"name": "midnight",      "label": "Midnight",            "description": "Deep blue-violet with cool accents"},
     {"name": "ember",     "label": "Ember",          "description": "Warm crimson and bronze — forge vibes"},
     {"name": "mono",      "label": "Mono",           "description": "Clean grayscale — minimal and focused"},
@@ -13317,11 +13317,11 @@ def start_server(
             # is misleading when the provider IS installed but unconfigured.
             skip_reasons: list[str] = []
             try:
-                from plugins.dashboard_auth import nous as _nous_plugin
+                from plugins.dashboard_auth import anthos as _anthos_plugin
 
-                if _nous_plugin.LAST_SKIP_REASON:
+                if _anthos_plugin.LAST_SKIP_REASON:
                     skip_reasons.append(
-                        f"  • nous: {_nous_plugin.LAST_SKIP_REASON}"
+                        f"  • anthos: {_anthos_plugin.LAST_SKIP_REASON}"
                     )
             except Exception:
                 pass
@@ -13333,7 +13333,7 @@ def start_server(
                 "    (hash with: python -c \"from "
                 "plugins.dashboard_auth.basic import hash_password; "
                 "print(hash_password('your-password'))\")\n"
-                "  • OAuth: run `anthos dashboard register` (Nous Portal) or "
+                "  • OAuth: run `anthos dashboard register` (Anthos Portal) or "
                 "install a DashboardAuthProvider plugin.\n"
                 "There is no unauthenticated public-bind option — to keep it "
                 "local, bind 127.0.0.1 and tunnel in (SSH / Tailscale)."

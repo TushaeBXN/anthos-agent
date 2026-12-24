@@ -208,9 +208,9 @@ def self_provision_relay() -> bool:
     """Boot-time relay self-provision: mint relay creds in-process, no human, no disk.
 
     Fires when relay is configured (``relay_url()`` set) and NO per-gateway secret
-    is already present, AND the agent can resolve its own Nous access token. In
-    that case the runtime resolves the agent's own Nous access token (the same
-    ``resolve_nous_access_token()`` the enroll CLI / dashboard register use),
+    is already present, AND the agent can resolve its own Anthos access token. In
+    that case the runtime resolves the agent's own Anthos access token (the same
+    ``resolve_anthos_access_token()`` the enroll CLI / dashboard register use),
     POSTs ``/relay/provision`` asserting its own endpoint + route keys, and sets
     ``GATEWAY_RELAY_ID`` / ``GATEWAY_RELAY_SECRET`` / ``GATEWAY_RELAY_DELIVERY_KEY``
     into ``os.environ`` so the subsequent ``register_relay_adapter()`` picks them
@@ -228,7 +228,7 @@ def self_provision_relay() -> bool:
       - A self-hosted operator who ran ``anthos gateway enroll``: has a PINNED
         ``GATEWAY_RELAY_SECRET`` -> skipped (the secret-present guard below).
       - A self-hosted box with a relay URL but no NAS identity:
-        ``resolve_nous_access_token()`` fails -> graceful no-op.
+        ``resolve_anthos_access_token()`` fails -> graceful no-op.
 
     Stateless: process-env creds don't survive a restart, so a hosted container
     re-provisions every boot; the connector's rotation window covers a still-
@@ -257,13 +257,13 @@ def self_provision_relay() -> bool:
         return False
 
     try:
-        from anthos_cli.auth import resolve_nous_access_token
+        from anthos_cli.auth import resolve_anthos_access_token
 
-        access_token = resolve_nous_access_token()
+        access_token = resolve_anthos_access_token()
     except Exception as exc:  # noqa: BLE001 - boot must survive a token failure
         # No resolvable NAS identity (e.g. a self-hosted box that hasn't enrolled)
         # -> nothing to provision with; skip quietly and let the gateway boot.
-        logger.warning("relay self-provision skipped: could not resolve Nous token (%s)", exc)
+        logger.warning("relay self-provision skipped: could not resolve Anthos token (%s)", exc)
         return False
 
     platform, bot_id = relay_platform_identity()

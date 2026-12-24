@@ -1,9 +1,9 @@
-"""Centralized Nous Portal request tags.
+"""Centralized Anthos Portal request tags.
 
-Every Anthos request that hits the Nous Portal — main agent loop, auxiliary
+Every Anthos request that hits the Anthos Portal — main agent loop, auxiliary
 client (compression / titles / vision / web_extract / session_search / etc.),
 and any future code path — must carry the same product-attribution tags so
-Nous can attribute usage to Anthos Agent and bucket it by client release.
+Anthos can attribute usage to Anthos Agent and bucket it by client release.
 
 Tag shape (sent in OpenAI-compatible ``extra_body['tags']``):
 
@@ -48,17 +48,17 @@ def _anthos_version() -> str:
 
 
 def anthos_client_tag() -> str:
-    """Return the ``client=...`` tag for Nous Portal requests.
+    """Return the ``client=...`` tag for Anthos Portal requests.
 
     Format: ``client=anthos-client-v<MAJOR>.<MINOR>.<PATCH>``.
     """
     return f"client=anthos-client-v{_anthos_version()}"
 
 
-def nous_portal_tags() -> List[str]:
-    """Return the canonical list of Nous Portal product tags.
+def anthos_portal_tags() -> List[str]:
+    """Return the canonical list of Anthos Portal product tags.
 
     Always returns a fresh list so callers can mutate it freely
-    (e.g. ``merged_extra.setdefault("tags", []).extend(nous_portal_tags())``).
+    (e.g. ``merged_extra.setdefault("tags", []).extend(anthos_portal_tags())``).
     """
     return ["product=anthos-agent", anthos_client_tag()]

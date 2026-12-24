@@ -16,8 +16,8 @@ description: "Anthos Agent 使用的所有环境变量完整参考"
 | `OPENROUTER_BASE_URL` | 覆盖 OpenRouter 兼容的 base URL |
 | `ANTHOS_OPENROUTER_CACHE` | 启用 OpenRouter 响应缓存（`1`/`true`/`yes`/`on`）。覆盖 config.yaml 中的 `openrouter.response_cache`。参见 [Response Caching](https://openrouter.ai/docs/guides/features/response-caching)。 |
 | `ANTHOS_OPENROUTER_CACHE_TTL` | 缓存 TTL（秒，1-86400）。覆盖 config.yaml 中的 `openrouter.response_cache_ttl`。 |
-| `NOUS_BASE_URL` | 覆盖 Nous Portal base URL（极少使用；仅用于开发/测试） |
-| `NOUS_INFERENCE_BASE_URL` | 直接覆盖 Nous 推理端点 |
+| `ANTHOS_BASE_URL` | 覆盖 Anthos Portal base URL（极少使用；仅用于开发/测试） |
+| `ANTHOS_INFERENCE_BASE_URL` | 直接覆盖 Anthos 推理端点 |
 | `OPENAI_API_KEY` | 自定义 OpenAI 兼容端点的 API 密钥（与 `OPENAI_BASE_URL` 配合使用） |
 | `OPENAI_BASE_URL` | 自定义端点的 base URL（VLLM、SGLang 等） |
 | `COPILOT_GITHUB_TOKEN` | 用于 Copilot API 的 GitHub token——最高优先级（OAuth `gho_*` 或细粒度 PAT `github_pat_*`；经典 PAT `ghp_*` **不支持**） |
@@ -96,7 +96,7 @@ description: "Anthos Agent 使用的所有环境变量完整参考"
 | `ANTHOS_HOME` | 覆盖 Anthos 配置目录（默认：`~/.anthos`）。同时限定 gateway PID 文件和 systemd 服务名称，允许多个安装并发运行 |
 | `ANTHOS_GIT_BASH_PATH` | **仅 Windows。** 覆盖终端工具的 `bash.exe` 发现路径。可指向任意 bash——完整 Git-for-Windows 安装、通过符号链接的 WSL bash、MSYS2、Cygwin。安装程序会自动将其设置为所配置的 PortableGit。参见 [Windows（原生）指南](../user-guide/windows-native.md#how-anthos-runs-shell-commands-on-windows) |
 | `ANTHOS_DISABLE_WINDOWS_UTF8` | **仅 Windows。** 设为 `1` 可禁用 UTF-8 stdio shim（`configure_windows_stdio()`），回退到控制台的本地代码页。用于排查编码问题；正常操作中极少需要 |
-| `ANTHOS_KANBAN_HOME` | 覆盖锚定 kanban 看板（数据库 + 工作区 + 工作日志）的共享 Anthos 根目录。回退到 `get_default_hermes_root()`（任意活动 profile 的父目录）。适用于测试和非常规部署 |
+| `ANTHOS_KANBAN_HOME` | 覆盖锚定 kanban 看板（数据库 + 工作区 + 工作日志）的共享 Anthos 根目录。回退到 `get_default_anthos_root()`（任意活动 profile 的父目录）。适用于测试和非常规部署 |
 | `ANTHOS_KANBAN_BOARD` | 为当前进程固定活动 kanban 看板。优先于 `~/.anthos/kanban/current`；调度器将其注入工作进程子进程环境，使工作进程无法看到其他看板上的任务。默认为 `default`。slug 验证：小写字母数字 + 连字符 + 下划线，1-64 字符 |
 | `ANTHOS_KANBAN_DB` | 直接固定 kanban 数据库文件路径（最高优先级；优先于 `ANTHOS_KANBAN_BOARD` 和 `ANTHOS_KANBAN_HOME`）。调度器将其注入工作进程子进程环境，使 profile 工作进程收敛到调度器的看板 |
 | `ANTHOS_KANBAN_WORKSPACES_ROOT` | 直接固定 kanban 工作区根目录（工作区最高优先级；优先于 `ANTHOS_KANBAN_HOME`）。调度器将其注入工作进程子进程环境 |
@@ -108,10 +108,10 @@ description: "Anthos Agent 使用的所有环境变量完整参考"
 
 | 变量 | 描述 |
 |----------|-------------|
-| `ANTHOS_PORTAL_BASE_URL` | 覆盖 Nous Portal URL（用于开发/测试） |
-| `NOUS_INFERENCE_BASE_URL` | 覆盖 Nous 推理 API URL |
-| `ANTHOS_NOUS_MIN_KEY_TTL_SECONDS` | 重新铸造前的最小 agent 密钥 TTL（默认：1800 = 30 分钟） |
-| `ANTHOS_NOUS_TIMEOUT_SECONDS` | Nous 凭证/token 流程的 HTTP 超时 |
+| `ANTHOS_PORTAL_BASE_URL` | 覆盖 Anthos Portal URL（用于开发/测试） |
+| `ANTHOS_INFERENCE_BASE_URL` | 覆盖 Anthos 推理 API URL |
+| `ANTHOS_ANTHOS_MIN_KEY_TTL_SECONDS` | 重新铸造前的最小 agent 密钥 TTL（默认：1800 = 30 分钟） |
+| `ANTHOS_ANTHOS_TIMEOUT_SECONDS` | Anthos 凭证/token 流程的 HTTP 超时 |
 | `ANTHOS_DUMP_REQUESTS` | 将 API 请求载荷转储到日志文件（`true`/`false`） |
 | `ANTHOS_PREFILL_MESSAGES_FILE` | 包含在 API 调用时注入的临时预填消息的 JSON 文件路径 |
 | `ANTHOS_TIMEZONE` | IANA 时区覆盖（例如 `America/New_York`） |
@@ -168,15 +168,15 @@ description: "Anthos Agent 使用的所有环境变量完整参考"
 | `ANTHOS_LANGFUSE_DEBUG` | `true` 可将详细插件日志输出到 `agent.log` |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_BASE_URL` | 标准 Langfuse SDK 变量名。当对应的 `ANTHOS_LANGFUSE_*` 未设置时作为回退。 |
 
-### Nous Tool Gateway
+### Anthos Tool Gateway
 
-这些变量为付费 Nous 订阅者或自托管 gateway 部署配置 [Tool Gateway](/user-guide/features/tool-gateway)。大多数用户无需设置——gateway 通过 `anthos model` 或 `anthos tools` 自动配置。
+这些变量为付费 Anthos 订阅者或自托管 gateway 部署配置 [Tool Gateway](/user-guide/features/tool-gateway)。大多数用户无需设置——gateway 通过 `anthos model` 或 `anthos tools` 自动配置。
 
 | 变量 | 描述 |
 |----------|-------------|
-| `TOOL_GATEWAY_DOMAIN` | Tool Gateway 路由的基础域名（默认：`nousresearch.com`） |
+| `TOOL_GATEWAY_DOMAIN` | Tool Gateway 路由的基础域名（默认：`anthosintelligence.com`） |
 | `TOOL_GATEWAY_SCHEME` | gateway URL 的 HTTP 或 HTTPS 协议（默认：`https`） |
-| `TOOL_GATEWAY_USER_TOKEN` | Tool Gateway 的认证 token（通常由 Nous 认证自动填充） |
+| `TOOL_GATEWAY_USER_TOKEN` | Tool Gateway 的认证 token（通常由 Anthos 认证自动填充） |
 | `FIRECRAWL_GATEWAY_URL` | 专门覆盖 Firecrawl gateway 端点的 URL |
 
 ## 终端后端

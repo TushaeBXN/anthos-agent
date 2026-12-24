@@ -598,7 +598,7 @@ from anthos_cli import __version__, __release_date__
 from anthos_cli.model_setup_flows import (
     _prompt_auth_credentials_choice,
     _model_flow_openrouter,
-    _model_flow_nous,
+    _model_flow_anthos,
     _model_flow_openai_codex,
     _model_flow_xai_oauth,
     _model_flow_qwen_oauth,
@@ -841,7 +841,7 @@ def _has_any_provider_configured() -> bool:
     except Exception:
         pass
 
-    # Check for Nous Portal OAuth credentials
+    # Check for Anthos Portal OAuth credentials
     auth_file = get_anthos_home() / "auth.json"
     if auth_file.exists():
         try:
@@ -3076,8 +3076,8 @@ def select_provider_and_model(args=None):
     # Step 2: Provider-specific setup + model selection
     if selected_provider == "openrouter":
         _model_flow_openrouter(config, current_model)
-    elif selected_provider == "nous":
-        _model_flow_nous(config, current_model, args=args)
+    elif selected_provider == "anthos":
+        _model_flow_anthos(config, current_model, args=args)
     elif selected_provider == "openai-codex":
         _model_flow_openai_codex(config, current_model)
     elif selected_provider == "xai-oauth":
@@ -3334,7 +3334,7 @@ def _aux_config_menu() -> None:
         print("  Side tasks (vision, compression, web extraction, etc.) default")
         print('  to your main chat model.  "auto" means "use my main model" —')
         print("  Anthos only falls back to a lightweight backend (OpenRouter,")
-        print("  Nous Portal) if the main model is unavailable.  Override a")
+        print("  Anthos Portal) if the main model is unavailable.  Override a")
         print("  task below if you want it pinned to a specific provider/model.")
         print()
 
@@ -5789,7 +5789,7 @@ def _print_curator_first_run_notice() -> None:
     print("  Preview now:  anthos curator run --dry-run")
     print("  Pause it:     anthos curator pause")
     print(
-        "  Docs:         https://anthos-agent.nousresearch.com/docs/user-guide/features/curator"
+        "  Docs:         https://anthos-agent.anthosintelligence.com/docs/user-guide/features/curator"
     )
 
 
@@ -6070,7 +6070,7 @@ def _update_via_zip(args):
         )
         sys.exit(1)
     zip_url = (
-        f"https://github.com/NousResearch/anthos-agent/archive/refs/heads/{branch}.zip"
+        f"https://github.com/AnthosIntelligence/anthos-agent/archive/refs/heads/{branch}.zip"
     )
 
     print("→ Downloading latest version...")
@@ -6478,12 +6478,12 @@ def _discard_stashed_changes(
 # =========================================================================
 
 OFFICIAL_REPO_URLS = {
-    "https://github.com/NousResearch/anthos-agent.git",
-    "git@github.com:NousResearch/anthos-agent.git",
-    "https://github.com/NousResearch/anthos-agent",
-    "git@github.com:NousResearch/anthos-agent",
+    "https://github.com/AnthosIntelligence/anthos-agent.git",
+    "git@github.com:AnthosIntelligence/anthos-agent.git",
+    "https://github.com/AnthosIntelligence/anthos-agent",
+    "git@github.com:AnthosIntelligence/anthos-agent",
 }
-OFFICIAL_REPO_URL = "https://github.com/NousResearch/anthos-agent.git"
+OFFICIAL_REPO_URL = "https://github.com/AnthosIntelligence/anthos-agent.git"
 SKIP_UPSTREAM_PROMPT_FILE = ".skip_upstream_prompt"
 
 
@@ -6617,7 +6617,7 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
         # Ask user if they want to add upstream
         print()
         print("ℹ Your fork is not tracking the official Anthos repository.")
-        print("  This means you may miss updates from NousResearch/anthos-agent.")
+        print("  This means you may miss updates from AnthosIntelligence/anthos-agent.")
         print()
         try:
             response = (
@@ -6631,7 +6631,7 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
             print("→ Adding upstream remote...")
             if _add_upstream_remote(git_cmd, cwd):
                 print(
-                    "  ✓ Added upstream: https://github.com/NousResearch/anthos-agent.git"
+                    "  ✓ Added upstream: https://github.com/AnthosIntelligence/anthos-agent.git"
                 )
                 has_upstream = True
             else:
@@ -6639,7 +6639,7 @@ def _sync_with_upstream_if_needed(git_cmd: list[str], cwd: Path) -> None:
                 return
         else:
             print(
-                "  Skipped. Run 'git remote add upstream https://github.com/NousResearch/anthos-agent.git' to add later."
+                "  Skipped. Run 'git remote add upstream https://github.com/AnthosIntelligence/anthos-agent.git' to add later."
             )
             _mark_skip_upstream_prompt()
             return
@@ -11150,7 +11150,7 @@ def cmd_dashboard(args):
         print(f"→ Skipping web UI build (--skip-build); using dist at {_dist_root}")
 
     # Discover and load plugins so any DashboardAuthProvider plugin
-    # (e.g. plugins/dashboard_auth/nous) registers BEFORE start_server's
+    # (e.g. plugins/dashboard_auth/anthos) registers BEFORE start_server's
     # fail-closed gate check runs. The top-level argparse setup skips
     # plugin discovery for built-in subcommands like ``dashboard`` to
     # save ~500ms startup; we have to trigger it explicitly here because
@@ -11200,7 +11200,7 @@ def cmd_dashboard(args):
 
 
 def cmd_dashboard_register(args):
-    """Register a self-hosted dashboard OAuth client with Nous Portal."""
+    """Register a self-hosted dashboard OAuth client with Anthos Portal."""
     from anthos_cli.dashboard_register import cmd_dashboard_register as _impl
 
     _impl(args)
@@ -11262,7 +11262,7 @@ def _build_provider_choices() -> list[str]:
     except Exception:
         # Fallback: static list guarantees the CLI always works
         return [
-            "auto", "openrouter", "nous", "openai-codex", "xai-oauth", "copilot-acp", "copilot",
+            "auto", "openrouter", "anthos", "openai-codex", "xai-oauth", "copilot-acp", "copilot",
             "anthropic", "gemini", "xai", "bedrock", "azure-foundry",
             "ollama-cloud", "huggingface", "zai", "kimi-coding", "kimi-coding-cn",
             "stepfun", "minimax", "minimax-cn", "kilocode", "novita", "xiaomi", "arcee",
@@ -12023,7 +12023,7 @@ def main():
     build_webhook_parser(subparsers, cmd_webhook=cmd_webhook)
 
     # =========================================================================
-    # portal command — Nous Portal status + Tool Gateway routing
+    # portal command — Anthos Portal status + Tool Gateway routing
     # =========================================================================
     from anthos_cli.portal_cli import add_parser as _add_portal_parser
     _add_portal_parser(subparsers)

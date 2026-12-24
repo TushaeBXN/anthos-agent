@@ -1,7 +1,7 @@
-"""Nous Portal terminal-billing HTTP client (Phase 2b).
+"""Anthos Portal terminal-billing HTTP client (Phase 2b).
 
 Thin, fail-loud client for the four ``/api/billing/*`` endpoints the terminal
-billing screens drive. Companion to ``anthos_cli/nous_account.py`` (which owns
+billing screens drive. Companion to ``anthos_cli/anthos_account.py`` (which owns
 read-only entitlement/balance) — this module owns the *write* side: buy credits,
 poll a charge, configure auto-reload.
 
@@ -16,9 +16,9 @@ Design rules:
   :class:`BillingError` (or a subclass) carrying the parsed server ``error`` code,
   HTTP status, ``portalUrl`` deep-link, and ``retry_after``.
 - **Auth** = the OAuth bearer JWT Anthos already holds for inference
-  (``get_provider_auth_state("nous")["access_token"]``). No API-key auth on these.
+  (``get_provider_auth_state("anthos")["access_token"]``). No API-key auth on these.
 - **Portal base URL** resolves with the same precedence as the device-flow login
-  (``auth.py``): ``ANTHOS_PORTAL_BASE_URL`` → ``NOUS_PORTAL_BASE_URL`` → the
+  (``auth.py``): ``ANTHOS_PORTAL_BASE_URL`` → ``ANTHOS_PORTAL_BASE_URL`` → the
   stored auth-state ``portal_base_url`` → the registry default. This is how the
   E2E run points the client at a preview deployment with zero code change.
 """
@@ -32,14 +32,14 @@ import urllib.parse
 import urllib.request
 from typing import Any, Optional
 
-DEFAULT_PORTAL_BASE_URL = "https://portal.nousresearch.com"
+DEFAULT_PORTAL_BASE_URL = "https://portal.anthosintelligence.com"
 
 # Default HTTP timeout (seconds). Charge/poll calls are quick; keep this tight so
 # a hung portal doesn't freeze the TUI.
 DEFAULT_TIMEOUT = 15.0
 
 # Scope the privileged billing endpoints require. Mirrored from
-# anthos_cli.auth.NOUS_BILLING_MANAGE_SCOPE (kept here too so this module has no
+# anthos_cli.auth.ANTHOS_BILLING_MANAGE_SCOPE (kept here too so this module has no
 # import-time dependency on the much heavier auth module).
 BILLING_MANAGE_SCOPE = "billing:manage"
 
@@ -107,10 +107,10 @@ class BillingAuthError(BillingError):
 def resolve_portal_base_url(state: Optional[dict[str, Any]] = None) -> str:
     """Resolve the portal base URL with login-time precedence.
 
-    ``ANTHOS_PORTAL_BASE_URL`` → ``NOUS_PORTAL_BASE_URL`` → stored auth-state
+    ``ANTHOS_PORTAL_BASE_URL`` → ``ANTHOS_PORTAL_BASE_URL`` → stored auth-state
     ``portal_base_url`` → registry default. Trailing slash stripped.
     """
-    env = os.getenv("ANTHOS_PORTAL_BASE_URL") or os.getenv("NOUS_PORTAL_BASE_URL")
+    env = os.getenv("ANTHOS_PORTAL_BASE_URL") or os.getenv("ANTHOS_PORTAL_BASE_URL")
     if env and env.strip():
         return env.strip().rstrip("/")
     if state:
@@ -137,7 +137,7 @@ def _absolutize_portal_url(portal_url: Optional[str]) -> Optional[str]:
     return urllib.parse.urljoin(base.rstrip("/") + "/", portal_url)
 
 
-# Short-lived cache for the resolved (token, base). `resolve_nous_access_token`
+# Short-lived cache for the resolved (token, base). `resolve_anthos_access_token`
 # acquires two cross-process file locks + reads two files on every call (even on
 # its fast path), which is wasteful when the 2s/5-min charge poll loop calls a
 # billing endpoint ~150x per purchase. Cache the result briefly: the resolver
@@ -151,7 +151,7 @@ _token_cache: tuple[float, str, str] | None = None  # (cached_at, token, base)
 def _billing_not_logged_in(exc: Optional[BaseException] = None) -> "BillingAuthError":
     """Build the canonical 'not logged in' BillingAuthError (single source)."""
     err = BillingAuthError(
-        "Not logged into Nous Portal — run `anthos portal` to log in.",
+        "Not logged into Anthos Portal — run `anthos portal` to log in.",
         status=401,
         error="invalid_token",
     )
@@ -164,10 +164,10 @@ def _resolve_token_and_base(*, use_cache: bool = True) -> tuple[str, str]:
     """Return ``(access_token, portal_base_url)`` for billing calls.
 
     Uses the same refresh-aware resolver the inference path uses
-    (``resolve_nous_access_token``), so a short-lived (~15 min) access token that
+    (``resolve_anthos_access_token``), so a short-lived (~15 min) access token that
     has expired is transparently refreshed via the stored ``refresh_token``
     instead of failing as "not logged in". Raises :class:`BillingAuthError` only
-    when there is no usable Nous session at all.
+    when there is no usable Anthos session at all.
 
     The result is cached for ``_TOKEN_CACHE_TTL_SECONDS`` to keep the charge poll
     loop from re-locking + re-reading the auth store on every 2s tick. Pass
@@ -184,14 +184,14 @@ def _resolve_token_and_base(*, use_cache: bool = True) -> tuple[str, str]:
     try:
         from anthos_cli.auth import get_provider_auth_state
 
-        state = get_provider_auth_state("nous") or {}
+        state = get_provider_auth_state("anthos") or {}
     except Exception:
         state = {}
 
     base = resolve_portal_base_url(state)
 
     try:
-        from anthos_cli.auth import AuthError, resolve_nous_access_token
+        from anthos_cli.auth import AuthError, resolve_anthos_access_token
     except ImportError:
         # auth module unavailable — fall back to the raw stored token.
         token = state.get("access_token")
@@ -202,7 +202,7 @@ def _resolve_token_and_base(*, use_cache: bool = True) -> tuple[str, str]:
         raise _billing_not_logged_in()
 
     try:
-        token = resolve_nous_access_token()
+        token = resolve_anthos_access_token()
     except AuthError as exc:
         raise _billing_not_logged_in(exc) from exc
     resolved = (token.strip(), base)
@@ -324,7 +324,7 @@ def _request(
         raise  # unreachable; _raise_for_error always raises
     except urllib.error.URLError as exc:
         raise BillingError(
-            f"Could not reach Nous Portal: {exc.reason}", error="network_error"
+            f"Could not reach Anthos Portal: {exc.reason}", error="network_error"
         ) from exc
 
 

@@ -91,7 +91,7 @@ anthos chat [flags]
   -q, --query TEXT          Single query, non-interactive
   -m, --model MODEL         Model (e.g. anthropic/claude-sonnet-4)
   -t, --toolsets LIST       Comma-separated toolsets
-  --provider PROVIDER       Force provider (openrouter, anthropic, nous, etc.)
+  --provider PROVIDER       Force provider (openrouter, anthropic, anthos, etc.)
   -v, --verbose             Verbose output
   -Q, --quiet               Suppress banner, spinner, tool previews
   --checkpoints             Enable filesystem checkpoints (/rollback)
@@ -111,7 +111,7 @@ anthos config env-path      Print .env path
 anthos config check         Check for missing/outdated config
 anthos config migrate       Update config with new options
 anthos auth                 Interactive credential manager
-anthos auth add PROVIDER    Add OAuth or API-key credential (e.g. nous, openai-codex, qwen-oauth)
+anthos auth add PROVIDER    Add OAuth or API-key credential (e.g. anthos, openai-codex, qwen-oauth)
 anthos auth list            List stored credentials
 anthos auth remove PROVIDER Remove a stored credential
 anthos doctor [--fix]       Check dependencies and config
@@ -391,7 +391,7 @@ Full config reference: https://tushaebxn.github.io/anthos-agent/docs/user-guide/
 |----------|------|-------------|
 | OpenRouter | API key | `OPENROUTER_API_KEY` |
 | Anthropic | API key | `ANTHROPIC_API_KEY` |
-| Nous Portal | OAuth | `anthos auth` |
+| Anthos Portal | OAuth | `anthos auth` |
 | OpenAI Codex | OAuth | `anthos auth` |
 | GitHub Copilot | Token | `COPILOT_GITHUB_TOKEN` |
 | Google Gemini | API key | `GOOGLE_API_KEY` or `GEMINI_API_KEY` |
@@ -462,7 +462,7 @@ Anthos injects project-level instructions into the system prompt by reading cont
 
 | File (in priority order) | Discovery | Use when |
 |---|---|---|
-| `.anthos.md` / `HERMES.md` | Walks parents up to the git root, stops at git root | You want hierarchical project rules (root + per-package overrides) |
+| `.anthos.md` / `ANTHOS.md` | Walks parents up to the git root, stops at git root | You want hierarchical project rules (root + per-package overrides) |
 | `AGENTS.md` / `agents.md` | **Cwd only** — subdirectory and parent copies are ignored | You want portable agent instructions that work the same in Anthos, Claude Code, Codex, etc. |
 | `CLAUDE.md` / `claude.md` | Cwd only | Same as AGENTS.md, Claude-flavored |
 | `.cursorrules` / `.cursor/rules/*.mdc` | Cwd only | Migrating from Cursor |
@@ -950,7 +950,7 @@ anthos-agent/
 ├── run_agent.py          # AIAgent — core conversation loop
 ├── model_tools.py        # Tool discovery and dispatch
 ├── toolsets.py           # Toolset definitions
-├── cli.py                # Interactive CLI (HermesCLI)
+├── cli.py                # Interactive CLI (AnthosCLI)
 ├── anthos_state.py       # SQLite session store
 ├── agent/                # Prompt builder, context compression, memory, model routing, credential pooling, skill dispatch
 ├── anthos_cli/           # CLI subcommands, config, setup, commands
@@ -996,7 +996,7 @@ registry.register(
 
 Auto-discovery: any `tools/*.py` file with a top-level `registry.register()` call is imported automatically — no manual list needed.
 
-All handlers must return JSON strings. Use `get_hermes_home()` for paths, never hardcode `~/.anthos`.
+All handlers must return JSON strings. Use `get_anthos_home()` for paths, never hardcode `~/.anthos`.
 
 ### Adding a Slash Command
 
@@ -1081,6 +1081,6 @@ Types: `fix:`, `feat:`, `refactor:`, `docs:`, `chore:`
 
 - **Never break prompt caching** — don't change context, tools, or system prompt mid-conversation
 - **Message role alternation** — never two assistant or two user messages in a row
-- Use `get_hermes_home()` from `anthos_constants` for all paths (profile-safe)
+- Use `get_anthos_home()` from `anthos_constants` for all paths (profile-safe)
 - Config values go in `config.yaml`, secrets go in `.env`
 - New tools need a `check_fn` so they only appear when requirements are met

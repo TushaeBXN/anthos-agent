@@ -29,7 +29,7 @@ function provider(id: string, loggedIn: boolean, patch: Partial<OAuthProvider> =
     docs_url: '',
     flow: 'device_code',
     id,
-    name: id === 'nous' ? 'Nous Portal' : 'MiniMax',
+    name: id === 'anthos' ? 'Anthos Portal' : 'MiniMax',
     status: {
       logged_in: loggedIn
     },
@@ -59,9 +59,9 @@ function keyVar(patch: Partial<EnvVarInfo> = {}): EnvVarInfo {
 beforeEach(() => {
   onboarding.set({ manual: false })
   getEnvVars.mockResolvedValue({})
-  disconnectOAuthProvider.mockResolvedValue({ ok: true, provider: 'nous' })
+  disconnectOAuthProvider.mockResolvedValue({ ok: true, provider: 'anthos' })
   listOAuthProviders.mockResolvedValue({
-    providers: [provider('nous', true), provider('minimax-oauth', false)]
+    providers: [provider('anthos', true), provider('minimax-oauth', false)]
   })
   vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
@@ -82,19 +82,19 @@ describe('ProvidersSettings', () => {
   it('disconnects a connected provider account and refreshes the accounts list', async () => {
     await renderProvidersSettings()
 
-    const remove = await screen.findByRole('button', { name: 'Remove Nous Portal' })
+    const remove = await screen.findByRole('button', { name: 'Remove Anthos Portal' })
     fireEvent.click(remove)
 
-    await waitFor(() => expect(disconnectOAuthProvider).toHaveBeenCalledWith('nous'))
+    await waitFor(() => expect(disconnectOAuthProvider).toHaveBeenCalledWith('anthos'))
     expect(listOAuthProviders).toHaveBeenCalledTimes(2)
   })
 
   it('keeps provider selection separate from account removal', async () => {
     await renderProvidersSettings()
 
-    fireEvent.click(await screen.findByText('Nous Portal'))
+    fireEvent.click(await screen.findByText('Anthos Portal'))
 
-    expect(startManualProviderOAuth).toHaveBeenCalledWith('nous')
+    expect(startManualProviderOAuth).toHaveBeenCalledWith('anthos')
     expect(disconnectOAuthProvider).not.toHaveBeenCalled()
   })
 
@@ -118,15 +118,15 @@ describe('ProvidersSettings', () => {
     expect(screen.getByText(/managed by its own CLI/)).toBeTruthy()
   })
 
-  it('does not offer Nous Portal to someone who has not connected it', async () => {
+  it('does not offer Anthos Portal to someone who has not connected it', async () => {
     listOAuthProviders.mockResolvedValue({
-      providers: [provider('nous', false), provider('minimax-oauth', false)]
+      providers: [provider('anthos', false), provider('minimax-oauth', false)]
     })
 
     await renderProvidersSettings()
 
     expect(await screen.findByText('Open models')).toBeTruthy()
-    expect(screen.queryByText('Nous Portal')).toBeNull()
+    expect(screen.queryByText('Anthos Portal')).toBeNull()
   })
 
   it('renders a Keys card for a backend-tagged provider with no PROVIDER_GROUPS prefix', async () => {

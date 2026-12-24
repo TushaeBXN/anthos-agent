@@ -1024,7 +1024,7 @@ class TestWebServerEndpoints:
         assert data["name"] == "anthos-update"
         assert data["pid"] is None
         assert data["error"] == "docker_update_unsupported"
-        assert "docker pull nousresearch/anthos-agent:latest" in data["message"]
+        assert "docker pull anthosintelligence/anthos-agent:latest" in data["message"]
         assert spawned is False
 
         status = self.client.get("/api/actions/anthos-update/status")
@@ -1033,7 +1033,7 @@ class TestWebServerEndpoints:
         assert status_data["running"] is False
         assert status_data["exit_code"] == 1
         assert status_data["pid"] is None
-        assert any("docker pull nousresearch/anthos-agent:latest" in line for line in status_data["lines"])
+        assert any("docker pull anthosintelligence/anthos-agent:latest" in line for line in status_data["lines"])
 
     def test_update_anthos_returns_managed_runtime_guidance_without_spawning(self, monkeypatch):
         import anthos_cli.web_server as web_server
@@ -1379,7 +1379,7 @@ class TestWebServerEndpoints:
             "/api/model/set",
             json={
                 "scope": "main",
-                "provider": "nous",
+                "provider": "anthos",
                 "model": "openai/gpt-5.5-pro",
             },
         )
@@ -1394,7 +1394,7 @@ class TestWebServerEndpoints:
             "/api/model/set",
             json={
                 "scope": "main",
-                "provider": "nous",
+                "provider": "anthos",
                 "model": "openai/gpt-5.5-pro",
                 "confirm_expensive_model": True,
             },
@@ -2221,11 +2221,11 @@ class TestWebServerEndpoints:
 
         assert seen_encodings == {"index": "utf-8", "css": "utf-8"}
 
-    def test_set_model_main_nous_applies_gateway_defaults(self, monkeypatch):
-        """Switching the main provider to Nous calls apply_nous_managed_defaults
+    def test_set_model_main_anthos_applies_gateway_defaults(self, monkeypatch):
+        """Switching the main provider to Anthos calls apply_anthos_managed_defaults
         (mirroring the CLI's post-model-selection Tool Gateway routing) and
         surfaces the routed tools in the response."""
-        import anthos_cli.nous_subscription as ns
+        import anthos_cli.anthos_subscription as ns
 
         called = {}
 
@@ -2237,27 +2237,27 @@ class TestWebServerEndpoints:
             web["backend"] = "firecrawl"
             return {"web"}
 
-        monkeypatch.setattr(ns, "apply_nous_managed_defaults", fake_apply)
+        monkeypatch.setattr(ns, "apply_anthos_managed_defaults", fake_apply)
 
         resp = self.client.post(
             "/api/model/set",
-            json={"scope": "main", "provider": "nous", "model": "anthos-4"},
+            json={"scope": "main", "provider": "anthos", "model": "anthos-4"},
         )
         assert resp.status_code == 200
         data = resp.json()
         assert data["ok"] is True
-        assert data["provider"] == "nous"
+        assert data["provider"] == "anthos"
         assert data["gateway_tools"] == ["web"]
         assert called["force_fresh"] is True
 
-    def test_set_model_main_non_nous_skips_gateway_defaults(self, monkeypatch):
-        """Non-Nous providers must NOT trigger Tool Gateway auto-routing."""
-        import anthos_cli.nous_subscription as ns
+    def test_set_model_main_non_anthos_skips_gateway_defaults(self, monkeypatch):
+        """Non-Anthos providers must NOT trigger Tool Gateway auto-routing."""
+        import anthos_cli.anthos_subscription as ns
 
         def boom(*args, **kwargs):  # pragma: no cover - must not be called
-            raise AssertionError("apply_nous_managed_defaults called for non-nous provider")
+            raise AssertionError("apply_anthos_managed_defaults called for non-anthos provider")
 
-        monkeypatch.setattr(ns, "apply_nous_managed_defaults", boom)
+        monkeypatch.setattr(ns, "apply_anthos_managed_defaults", boom)
 
         resp = self.client.post(
             "/api/model/set",
@@ -2501,10 +2501,10 @@ class TestWebServerEndpoints:
         from anthos_cli.config import load_config, save_config
 
         cfg = load_config()
-        cfg["model"] = {"provider": "nous", "default": "anthos-4"}
+        cfg["model"] = {"provider": "anthos", "default": "anthos-4"}
         cfg["auxiliary"] = {
-            # Pinned to nous — same as the OLD main, becomes stale after switch.
-            "compression": {"provider": "nous", "model": "anthropic/claude-sonnet-4.6"},
+            # Pinned to anthos — same as the OLD main, becomes stale after switch.
+            "compression": {"provider": "anthos", "model": "anthropic/claude-sonnet-4.6"},
             # Auto — follows main, never stale.
             "vision": {"provider": "auto", "model": ""},
             # Pinned to a third provider — also stale vs the new main.
@@ -2524,7 +2524,7 @@ class TestWebServerEndpoints:
         assert "vision" not in stale_tasks
         # Provider/model echoed back for the UI label.
         comp = next(e for e in stale if e["task"] == "compression")
-        assert comp["provider"] == "nous"
+        assert comp["provider"] == "anthos"
         assert comp["model"] == "anthropic/claude-sonnet-4.6"
 
     def test_set_model_main_no_stale_when_aux_matches_new_provider(self):
@@ -2532,7 +2532,7 @@ class TestWebServerEndpoints:
         from anthos_cli.config import load_config, save_config
 
         cfg = load_config()
-        cfg["model"] = {"provider": "nous", "default": "anthos-4"}
+        cfg["model"] = {"provider": "anthos", "default": "anthos-4"}
         cfg["auxiliary"] = {
             "compression": {"provider": "openrouter", "model": "google/gemini-2.5-flash"},
             "vision": {"provider": "auto", "model": ""},
@@ -2552,66 +2552,66 @@ class TestWebServerEndpoints:
 
     def test_set_model_main_gateway_failure_does_not_block_save(self, monkeypatch):
         """A Portal/gateway hiccup must never prevent saving the model."""
-        import anthos_cli.nous_subscription as ns
+        import anthos_cli.anthos_subscription as ns
 
         def boom(*args, **kwargs):
             raise RuntimeError("portal unreachable")
 
-        monkeypatch.setattr(ns, "apply_nous_managed_defaults", boom)
+        monkeypatch.setattr(ns, "apply_anthos_managed_defaults", boom)
 
         resp = self.client.post(
             "/api/model/set",
-            json={"scope": "main", "provider": "nous", "model": "anthos-4"},
+            json={"scope": "main", "provider": "anthos", "model": "anthos-4"},
         )
         assert resp.status_code == 200
         data = resp.json()
         assert data["ok"] is True
         assert data.get("gateway_tools", []) == []
 
-    def test_recommended_default_nous_honors_free_tier(self, monkeypatch):
-        """For a free-tier Nous user, the recommended default must be a free
+    def test_recommended_default_anthos_honors_free_tier(self, monkeypatch):
+        """For a free-tier Anthos user, the recommended default must be a free
         model (mirroring `anthos model`), not the first curated paid entry."""
         import anthos_cli.models as models_mod
 
-        monkeypatch.setattr(models_mod, "get_curated_nous_model_ids", lambda: ["paid/expensive", "free/cheap"])
+        monkeypatch.setattr(models_mod, "get_curated_anthos_model_ids", lambda: ["paid/expensive", "free/cheap"])
         monkeypatch.setattr(
             models_mod, "get_pricing_for_provider",
             lambda provider: {"paid/expensive": {"input": "1"}, "free/cheap": {"input": "0"}},
         )
-        monkeypatch.setattr(models_mod, "check_nous_free_tier", lambda *, force_fresh=False: True)
+        monkeypatch.setattr(models_mod, "check_anthos_free_tier", lambda *, force_fresh=False: True)
         monkeypatch.setattr(
             models_mod, "union_with_portal_free_recommendations",
             lambda ids, pricing, url: (ids, pricing),
         )
         # Free partition keeps only the free model selectable.
         monkeypatch.setattr(
-            models_mod, "partition_nous_models_by_tier",
+            models_mod, "partition_anthos_models_by_tier",
             lambda ids, pricing, free_tier: (["free/cheap"], ["paid/expensive"]),
         )
 
-        resp = self.client.get("/api/model/recommended-default?provider=nous")
+        resp = self.client.get("/api/model/recommended-default?provider=anthos")
         assert resp.status_code == 200
         data = resp.json()
-        assert data["provider"] == "nous"
+        assert data["provider"] == "anthos"
         assert data["model"] == "free/cheap"
         assert data["free_tier"] is True
 
-    def test_recommended_default_nous_paid_uses_curated_default(self, monkeypatch):
-        """A paid Nous user gets the first curated/paid-augmented model."""
+    def test_recommended_default_anthos_paid_uses_curated_default(self, monkeypatch):
+        """A paid Anthos user gets the first curated/paid-augmented model."""
         import anthos_cli.models as models_mod
 
-        monkeypatch.setattr(models_mod, "get_curated_nous_model_ids", lambda: ["top/model", "other/model"])
+        monkeypatch.setattr(models_mod, "get_curated_anthos_model_ids", lambda: ["top/model", "other/model"])
         monkeypatch.setattr(models_mod, "get_pricing_for_provider", lambda provider: {})
-        monkeypatch.setattr(models_mod, "check_nous_free_tier", lambda *, force_fresh=False: False)
+        monkeypatch.setattr(models_mod, "check_anthos_free_tier", lambda *, force_fresh=False: False)
         monkeypatch.setattr(
             models_mod, "union_with_portal_paid_recommendations",
             lambda ids, pricing, url: (ids, pricing),
         )
 
-        resp = self.client.get("/api/model/recommended-default?provider=nous")
+        resp = self.client.get("/api/model/recommended-default?provider=anthos")
         assert resp.status_code == 200
         data = resp.json()
-        assert data["provider"] == "nous"
+        assert data["provider"] == "anthos"
         assert data["model"] == "top/model"
         assert data["free_tier"] is False
 
@@ -2622,9 +2622,9 @@ class TestWebServerEndpoints:
         def boom():
             raise RuntimeError("portal down")
 
-        monkeypatch.setattr(models_mod, "get_curated_nous_model_ids", boom)
+        monkeypatch.setattr(models_mod, "get_curated_anthos_model_ids", boom)
 
-        resp = self.client.get("/api/model/recommended-default?provider=nous")
+        resp = self.client.get("/api/model/recommended-default?provider=anthos")
         assert resp.status_code == 200
         data = resp.json()
         assert data["model"] == ""

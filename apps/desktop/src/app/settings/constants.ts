@@ -39,10 +39,10 @@ export const CONTROL_TEXT = 'text-xs'
 
 export const PROVIDER_GROUPS: ProviderPrefix[] = [
   {
-    prefix: 'NOUS_',
-    name: 'Nous Portal',
-    description: 'Hosted Anthos & Nous-trained models',
-    docsUrl: 'https://portal.nousresearch.com',
+    prefix: 'ANTHOS_',
+    name: 'Anthos Portal',
+    description: 'Hosted Anthos & Anthos-trained models',
+    docsUrl: 'https://portal.anthosintelligence.com',
     priority: 0
   },
   {

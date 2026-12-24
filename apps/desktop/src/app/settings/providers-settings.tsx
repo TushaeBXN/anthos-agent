@@ -68,7 +68,7 @@ function buildProviderKeyGroups(vars: Record<string, EnvVarInfo>): ProviderKeyGr
     // the same identity the CLI picker uses; fall back to the prefix guess.
     const name = info.provider_label?.trim() || info.provider?.trim() || providerGroup(key)
 
-    if (name === 'Other' || (key.startsWith('NOUS_') && !info.is_set)) {
+    if (name === 'Other' || (key.startsWith('ANTHOS_') && !info.is_set)) {
       continue
     }
 

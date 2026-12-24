@@ -70,8 +70,8 @@ async function stampExeIdentity(exe, desktopRoot = path.resolve(__dirname, '..')
     'version-string': {
       ProductName: 'Anthos',
       FileDescription: 'Anthos',
-      CompanyName: 'Nous Research',
-      LegalCopyright: 'Copyright (c) 2026 Nous Research'
+      CompanyName: 'Anthos Intelligence',
+      LegalCopyright: 'Copyright (c) 2026 Anthos Intelligence'
     }
   })
 

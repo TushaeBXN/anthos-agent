@@ -3382,7 +3382,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
         Args:
             model: Model to use (default: from env or claude-sonnet)
             toolsets: List of toolsets to enable (default: all)
-            provider: Inference provider ("auto", "openrouter", "nous", "openai-codex", "zai", "kimi-coding", "minimax", "minimax-cn")
+            provider: Inference provider ("auto", "openrouter", "anthos", "openai-codex", "zai", "kimi-coding", "minimax", "minimax-cn")
             api_key: API key (default: from environment)
             base_url: API base URL (default: OpenRouter)
             max_turns: Maximum tool-calling iterations shared with subagents (default: 90)
@@ -5507,14 +5507,14 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
                     "[dim]   Fix: Set model.context_length in config.yaml, or increase your server's context setting[/]"
                 )
 
-        # Warn if the configured model is a Nous Anthos LLM (not agentic)
-        from anthos_cli.model_switch import is_nous_anthos_non_agentic
+        # Warn if the configured model is a Anthos Anthos LLM (not agentic)
+        from anthos_cli.model_switch import is_anthos_anthos_non_agentic
 
         model_name = getattr(self, "model", "") or ""
-        if is_nous_anthos_non_agentic(model_name):
+        if is_anthos_anthos_non_agentic(model_name):
             self._console_print()
             self._console_print(
-                "[bold yellow]⚠  Nous Research Anthos 3 & 4 models are NOT agentic and are not "
+                "[bold yellow]⚠  Anthos Intelligence Anthos 3 & 4 models are NOT agentic and are not "
                 "designed for use with Anthos Agent.[/]"
             )
             self._console_print(
@@ -7117,7 +7117,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
         _cprint(f"    Provider: {provider_label}")
 
         # Context: always resolve via the provider-aware chain so Codex OAuth,
-        # Copilot, and Nous-enforced caps win over the raw models.dev entry
+        # Copilot, and Anthos-enforced caps win over the raw models.dev entry
         # (e.g. gpt-5.5 is 1.05M on openai but 272K on Codex OAuth).
         mi = result.model_info
         try:
@@ -7428,7 +7428,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
         _cprint(f"    Provider: {provider_label}")
 
         # Context: always resolve via the provider-aware chain so Codex OAuth,
-        # Copilot, and Nous-enforced caps win over the raw models.dev entry
+        # Copilot, and Anthos-enforced caps win over the raw models.dev entry
         # (e.g. gpt-5.5 is 1.05M on openai but 272K on Codex OAuth).
         mi = result.model_info
         from anthos_cli.model_switch import resolve_display_context_length
@@ -8665,15 +8665,15 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
 
 
     def _show_usage(self):
-        """Rate limits + session token usage (when a live agent exists) + Nous credits.
+        """Rate limits + session token usage (when a live agent exists) + Anthos credits.
 
-        The Nous credits block is agent-independent (a portal fetch), so it runs even
+        The Anthos credits block is agent-independent (a portal fetch), so it runs even
         with no live agent — important for the TUI, where /usage runs in a slash-worker
         subprocess that resumes the session WITHOUT building an agent (self.agent is None),
         which would otherwise early-return before any credits showed.
         """
         if not self.agent:
-            if not self._print_nous_credits_block():
+            if not self._print_anthos_credits_block():
                 print("(._.) No active agent -- send a message first.")
             return
 
@@ -8681,7 +8681,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
         calls = agent.session_api_calls
 
         if calls == 0:
-            if not self._print_nous_credits_block():
+            if not self._print_anthos_credits_block():
                 print("(._.) No API calls made yet in this session.")
             return
 
@@ -8776,9 +8776,9 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
             for line in account_lines:
                 print(line)
 
-        # Nous credits magnitudes + monthly-grant gauge (agent-independent — also
+        # Anthos credits magnitudes + monthly-grant gauge (agent-independent — also
         # runs at the no-agent / no-calls early-returns above). See the helper.
-        self._print_nous_credits_block()
+        self._print_anthos_credits_block()
 
         if self.verbose:
             logging.getLogger().setLevel(logging.DEBUG)
@@ -8794,21 +8794,21 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
             # Console quietness is enforced by anthos_logging not
             # installing a console StreamHandler in non-verbose mode.
 
-    def _print_nous_credits_block(self) -> bool:
-        """Print the Nous credits magnitudes + monthly-grant gauge when a Nous account
+    def _print_anthos_credits_block(self) -> bool:
+        """Print the Anthos credits magnitudes + monthly-grant gauge when a Anthos account
         is logged in. Returns True if it printed anything.
 
-        Delegates to the shared ``agent.account_usage.nous_credits_lines`` helper —
+        Delegates to the shared ``agent.account_usage.anthos_credits_lines`` helper —
         the single source for the /usage credits block across CLI, gateway, and TUI.
-        It's agent-independent (a portal fetch gated on "a Nous account is logged in",
+        It's agent-independent (a portal fetch gated on "a Anthos account is logged in",
         NOT the inference-provider string), so /usage shows the block even in the TUI
         slash-worker subprocess that resumes WITHOUT a live agent. Fail-open and
         wall-clock-bounded inside the helper; also honors ANTHOS_DEV_CREDITS_FIXTURE
         for offline testing — same behavior as every other surface.
         """
-        from agent.account_usage import nous_credits_lines
+        from agent.account_usage import anthos_credits_lines
 
-        lines = nous_credits_lines()
+        lines = anthos_credits_lines()
         if not lines:
             return False
         print()
@@ -8817,7 +8817,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
         return True
 
     def _show_credits(self):
-        """`/credits` — focused Nous credit balance + top-up handoff.
+        """`/credits` — focused Anthos credit balance + top-up handoff.
 
         Interactive CLI: balance block + identity line + a 3-button panel
         (Open top-up / Copy link / Cancel). Non-interactive contexts — the TUI
@@ -8834,15 +8834,15 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
 
         if not view.logged_in:
             print()
-            _cprint(f"  💳 {_d('Not logged into Nous Portal.')}")
+            _cprint(f"  💳 {_d('Not logged into Anthos Portal.')}")
             print("  Run `anthos portal` to log in, then /credits.")
             return
 
         print()
-        print("  💳 Nous credits")
+        print("  💳 Anthos credits")
         print(f"  {'─' * 41}")
         for line in view.balance_lines:
-            # Drop the helper's own "📈 Nous credits" header — we print our own.
+            # Drop the helper's own "📈 Anthos credits" header — we print our own.
             if line.lstrip().startswith("📈"):
                 continue
             print(f"  {line}")
@@ -8901,7 +8901,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
     # ------------------------------------------------------------------
 
     def _show_billing(self, command: str = "/billing"):
-        """`/billing` — terminal billing for Nous (one interactive modal).
+        """`/billing` — terminal billing for Anthos (one interactive modal).
 
         ZERO sub-commands: any argument is ignored. Bare ``/billing`` always
         opens the Overview (Screen 1), whose numbered menu is the *only* way to
@@ -8923,7 +8923,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
                 _msg = f"Couldn't load billing: {state.error}"
                 _cprint(f"  💳 {_d(_msg)}")
             else:
-                _cprint(f"  💳 {_d('Not logged into Nous Portal.')}")
+                _cprint(f"  💳 {_d('Not logged into Anthos Portal.')}")
                 print("  Run `anthos portal` to log in, then /billing.")
             return
 
@@ -9149,7 +9149,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
             print(f"  Payment: {card.masked}")
         print(f"  {'─' * 41}")
         _consent = (
-            "By confirming, you allow Nous Research to charge your card."
+            "By confirming, you allow Anthos Intelligence to charge your card."
         )
         _cprint(f"  {_d(_consent)}")
 
@@ -9171,7 +9171,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
             return
 
         # Submit the charge with a fresh idempotency key (reused on retry).
-        from anthos_cli.nous_billing import (
+        from anthos_cli.anthos_billing import (
             BillingError,
             BillingScopeRequired,
             post_charge,
@@ -9199,7 +9199,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
         import time as _time
 
         from agent.billing_view import format_money
-        from anthos_cli.nous_billing import (
+        from anthos_cli.anthos_billing import (
             BillingError,
             BillingRateLimited,
             get_charge_status,
@@ -9254,7 +9254,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
 
     def _billing_render_charge_error(self, state, exc):
         """Render a typed BillingError at submit time (pre-poll)."""
-        from anthos_cli.nous_billing import BillingRateLimited
+        from anthos_cli.anthos_billing import BillingRateLimited
 
         code = getattr(exc, "error", None)
         portal_url = getattr(exc, "portal_url", None) or getattr(state, "portal_url", None)
@@ -9304,9 +9304,9 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
             print("  🟡 Cancelled.")
             return
         try:
-            from anthos_cli.auth import step_up_nous_billing_scope
+            from anthos_cli.auth import step_up_anthos_billing_scope
 
-            granted = step_up_nous_billing_scope(open_browser=True)
+            granted = step_up_anthos_billing_scope(open_browser=True)
         except Exception as exc:
             print(f"  🔴 Re-authorization failed: {exc}")
             return
@@ -9433,7 +9433,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
 
         print()
         _ar_consent = (
-            f"By confirming, you authorize Nous Research to charge {card.masked} "
+            f"By confirming, you authorize Anthos Intelligence to charge {card.masked} "
             f"whenever your balance reaches {format_money(threshold_amt)}. "
             f"Turn off any time here or on the portal."
         )
@@ -9452,7 +9452,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
             print("  🟡 Cancelled.")
             return
 
-        from anthos_cli.nous_billing import (
+        from anthos_cli.anthos_billing import (
             BillingError,
             BillingScopeRequired,
             patch_auto_top_up,
@@ -9477,7 +9477,7 @@ class AnthosCLI(CLIAgentSetupMixin, CLICommandsMixin):
         The endpoint requires ``threshold``/``topUpAmount`` in the body even when
         disabling, so we echo back the current values (falling back to 0).
         """
-        from anthos_cli.nous_billing import (
+        from anthos_cli.anthos_billing import (
             BillingError,
             BillingScopeRequired,
             patch_auto_top_up,
@@ -14618,7 +14618,7 @@ def main(
         toolsets: Comma-separated list of toolsets to enable (e.g., "web,terminal")
         skills: Comma-separated or repeated list of skills to preload for the session
         model: Model to use (default: anthropic/claude-opus-4-20250514)
-        provider: Inference provider ("auto", "openrouter", "nous", "openai-codex", "zai", "kimi-coding", "minimax", "minimax-cn")
+        provider: Inference provider ("auto", "openrouter", "anthos", "openai-codex", "zai", "kimi-coding", "minimax", "minimax-cn")
         api_key: API key for authentication
         base_url: Base URL for the API
         max_turns: Maximum tool-calling iterations (default: 60)

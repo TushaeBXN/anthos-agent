@@ -227,8 +227,8 @@ TIPS = [
     "browser_vision with annotate=true overlays numbered labels on interactive elements.",
 
     # --- MCP ---
-    "anthos mcp opens an interactive picker of Nous-approved MCPs you can install in one keystroke.",
-    "anthos mcp catalog lists Nous-approved MCP servers shipped with the repo.",
+    "anthos mcp opens an interactive picker of Anthos-approved MCPs you can install in one keystroke.",
+    "anthos mcp catalog lists Anthos-approved MCP servers shipped with the repo.",
     "anthos mcp install <name> installs a catalog entry, prompts for credentials, and lets you pick which of its tools to enable.",
     "MCP servers are configured in config.yaml — both stdio and HTTP transports supported.",
     "Per-server tool filtering: tools.include whitelists and tools.exclude blacklists specific tools.",
@@ -263,7 +263,7 @@ TIPS = [
     "Custom providers: save named endpoints in config.yaml under custom_providers.",
     "ANTHOS_EPHEMERAL_SYSTEM_PROMPT injects a system prompt that's never persisted to history.",
     "credential_pool_strategies supports fill_first, round_robin, least_used, and random rotation.",
-    "anthos auth add nous or anthos auth add openai-codex sets up OAuth-based providers.",
+    "anthos auth add anthos or anthos auth add openai-codex sets up OAuth-based providers.",
     "The API server supports both Chat Completions and Responses API with server-side state.",
     "tool_preview_length: 0 in config shows full file paths in the spinner's activity feed.",
     "anthos status --deep runs deeper diagnostic checks across all components.",
@@ -371,7 +371,7 @@ TIPS = [
     # --- Credential Pools & Routing ---
     'anthos auth reset <provider> clears all cooldowns and exhaustion flags on a credential pool.',
     'credential_pool_strategies.<provider>: round_robin cycles keys evenly instead of the fill_first default.',
-    'use_gateway: true per-tool routes web, image, tts, or browser through your Nous subscription — no extra keys.',
+    'use_gateway: true per-tool routes web, image, tts, or browser through your Anthos subscription — no extra keys.',
     'provider_routing.data_collection: deny excludes data-storing providers on OpenRouter.',
     'provider_routing.require_parameters: true only routes to providers that support every param in your request.',
 

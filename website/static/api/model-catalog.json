@@ -146,10 +146,10 @@
         }
       ]
     },
-    "nous": {
+    "anthos": {
       "metadata": {
-        "display_name": "Nous Portal",
-        "note": "Free-tier gating is determined live via Portal pricing (partition_nous_models_by_tier), not this manifest."
+        "display_name": "Anthos Portal",
+        "note": "Free-tier gating is determined live via Portal pricing (partition_anthos_models_by_tier), not this manifest."
       },
       "models": [
         {

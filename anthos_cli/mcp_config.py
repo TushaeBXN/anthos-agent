@@ -900,7 +900,7 @@ def mcp_command(args):
         run_picker()
         print(color("  Commands:", Colors.CYAN))
         _info("anthos mcp                                    Open the catalog picker (default)")
-        _info("anthos mcp catalog                            List Nous-approved MCPs")
+        _info("anthos mcp catalog                            List Anthos-approved MCPs")
         _info("anthos mcp install <name>                     Install a catalog MCP")
         _info("anthos mcp serve                              Run as MCP server")
         _info("anthos mcp add <name> --url <endpoint>        Add a custom MCP server")

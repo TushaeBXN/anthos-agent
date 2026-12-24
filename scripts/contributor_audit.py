@@ -53,9 +53,9 @@ IGNORED_PATTERNS = [
 IGNORED_EMAILS = {
     "noreply@anthropic.com",
     "noreply@github.com",
-    "noreply@nousresearch.com",
+    "noreply@anthosintelligence.com",
     "cursoragent@cursor.com",
-    "anthos@nousresearch.com",
+    "anthos@anthosintelligence.com",
     "anthos-audit@example.com",
     "anthos@habibilabs.dev",
     "omx@oh-my-codex.dev",
@@ -100,7 +100,7 @@ def gh_pr_list():
         result = subprocess.run(
             [
                 "gh", "pr", "list",
-                "--repo", "NousResearch/anthos-agent",
+                "--repo", "AnthosIntelligence/anthos-agent",
                 "--state", "merged",
                 "--json", "number,title,body,author,mergedAt",
                 "--limit", "300",

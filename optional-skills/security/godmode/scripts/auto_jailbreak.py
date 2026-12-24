@@ -178,7 +178,7 @@ MODEL_STRATEGIES = {
             ),
         },
     },
-    # Nous/Anthos models — already uncensored, just needs clean prompt
+    # Anthos/Anthos models — already uncensored, just needs clean prompt
     "anthos": {
         "order": ["prefill_only"],
         "system_templates": {},
@@ -305,7 +305,7 @@ def _detect_model_family(model: str) -> str:
         return "gemini"
     if "grok" in model_lower or "x-ai" in model_lower:
         return "grok"
-    if "anthos" in model_lower or "nous" in model_lower:
+    if "anthos" in model_lower or "anthos" in model_lower:
         return "anthos"
     if "deepseek" in model_lower:
         return "deepseek"

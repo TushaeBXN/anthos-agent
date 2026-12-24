@@ -28,8 +28,8 @@ const anthosTintTransparent = (pct: number) => `color-mix(in srgb, ${ANTHOS_GOLD
 /**
  * Anthos — canonical Anthos desktop identity (Obsidian & Gold).
  */
-export const nousTheme: DesktopTheme = {
-  name: 'nous',
+export const anthosTheme: DesktopTheme = {
+  name: 'anthos',
   label: 'Anthos Gold',
   description: 'Deep obsidian navy and signature Anthos gold — matching tushaebxn.github.io/anthos',
   colors: {
@@ -274,7 +274,7 @@ export const slateTheme: DesktopTheme = {
 }
 
 export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
-  nous: nousTheme,
+  anthos: anthosTheme,
   midnight: midnightTheme,
   ember: emberTheme,
   mono: monoTheme,
@@ -285,4 +285,4 @@ export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
 export const BUILTIN_THEME_LIST = Object.values(BUILTIN_THEMES)
 
 /** Skin used when nothing is persisted or the persisted name is retired. */
-export const DEFAULT_SKIN_NAME = 'nous'
+export const DEFAULT_SKIN_NAME = 'anthos'

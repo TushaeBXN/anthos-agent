@@ -53,7 +53,7 @@ Anthos uses the **same PKCE verifier, state and nonce** for both paths, so the u
 | MCP servers (`auth: oauth`) | auto-picked per server | Yes, when Anthos is remote |
 | `anthropic` (Claude Pro/Max) | n/a | No — paste-the-code flow |
 | `openai-codex` (ChatGPT Plus/Pro) | n/a | No — device code flow |
-| `minimax`, `nous-portal` | n/a | No — device code flow |
+| `minimax`, `anthos-portal` | n/a | No — device code flow |
 
 If your provider isn't in the table, you don't need a tunnel.
 

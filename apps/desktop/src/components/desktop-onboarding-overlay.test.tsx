@@ -56,13 +56,13 @@ afterEach(() => {
 })
 
 describe('onboarding Picker', () => {
-  it('leads with open models and does not offer Nous Portal', () => {
-    setProviders([provider('anthropic', 'Anthropic Claude'), provider('nous', 'Nous Portal')])
+  it('leads with open models and does not offer Anthos Portal', () => {
+    setProviders([provider('anthropic', 'Anthropic Claude'), provider('anthos', 'Anthos Portal')])
     render(<Picker ctx={ctx} />)
 
     expect(screen.getByText('Open models')).toBeTruthy()
     expect(screen.getByText('Anthropic API Key')).toBeTruthy()
-    expect(screen.queryByText('Nous Portal')).toBeNull()
+    expect(screen.queryByText('Anthos Portal')).toBeNull()
   })
 
   it('opens the local runtime choices from the open models row', () => {

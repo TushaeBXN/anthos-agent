@@ -37,7 +37,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  IMAGE_NAME: nousresearch/anthos-agent
+  IMAGE_NAME: anthosintelligence/anthos-agent
   # Publishing to Docker Hub needs DOCKERHUB_USERNAME / DOCKERHUB_TOKEN and
   # push rights on IMAGE_NAME. Without the secrets, build and smoke-test
   # only, instead of failing at the login step on every push to main.
@@ -129,7 +129,7 @@ jobs:
           # real-API calls from inside the harness.
           OPENROUTER_API_KEY: ""
           OPENAI_API_KEY: ""
-          NOUS_API_KEY: ""
+          ANTHOS_API_KEY: ""
         run: |
           source .venv/bin/activate
           python -m pytest tests/docker/ -v --tb=short

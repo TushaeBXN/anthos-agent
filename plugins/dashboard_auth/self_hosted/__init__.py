@@ -1,9 +1,9 @@
 """SelfHostedOIDCProvider — generic self-hosted OpenID Connect dashboard auth.
 
 A standards-compliant OpenID Connect Relying Party for the ``anthos dashboard``
-OAuth gate. Unlike the bundled ``nous`` provider (which encodes Nous Portal's
+OAuth gate. Unlike the bundled ``anthos`` provider (which encodes Anthos Portal's
 bespoke contract — ``agent:{instance_id}`` client ids, a custom access-token
-JWT, the ``x-nous-refresh-token`` header, an ``oauth_contract_version`` claim),
+JWT, the ``x-anthos-refresh-token`` header, an ``oauth_contract_version`` claim),
 this provider speaks **plain OIDC** so it works against any conformant
 self-hosted identity provider:
 
@@ -28,8 +28,8 @@ Why the ID token (not the access token)? OIDC guarantees the ID token is a
 signed JWT carrying identity claims — that is its entire purpose. The access
 token's format is opaque to the client per the spec; many IDPs issue random
 opaque strings the client cannot verify locally. Verifying the ID token is the
-only choice that is universally correct across self-hosted IDPs. (The ``nous``
-provider verifies its *access* token because Nous Portal mints a custom JWT
+only choice that is universally correct across self-hosted IDPs. (The ``anthos``
+provider verifies its *access* token because Anthos Portal mints a custom JWT
 access token with the dashboard claims baked in — a non-OIDC shortcut.)
 
 Public PKCE clients only. Confidential clients (with a ``client_secret``) are
@@ -40,7 +40,7 @@ simpler surface.
 
 Configuration surfaces (env wins over config.yaml when set non-empty, so a
 provisioned-but-not-populated secret can't shadow a valid config.yaml entry —
-same precedence convention as the ``nous`` plugin)::
+same precedence convention as the ``anthos`` plugin)::
 
     # config.yaml — canonical surface
     dashboard:
@@ -111,13 +111,13 @@ _TOKEN_ENDPOINT_TIMEOUT_SEC = 10.0
 # dashboard picks up an IDP endpoint migration within the hour.
 _DISCOVERY_CACHE_TTL_SEC = 3600
 
-# JWKS cache (PyJWKClient handles its own caching; this mirrors the nous
+# JWKS cache (PyJWKClient handles its own caching; this mirrors the anthos
 # provider's 5-minute lifespan so key rotation is picked up promptly).
 _JWKS_CACHE_SECONDS = 300
 
 
 # ---------------------------------------------------------------------------
-# Skip-reason channel (mirrors the nous plugin)
+# Skip-reason channel (mirrors the anthos plugin)
 # ---------------------------------------------------------------------------
 
 LAST_SKIP_REASON: str = ""
@@ -594,7 +594,7 @@ class SelfHostedOIDCProvider(DashboardAuthProvider):
         """Fast-fail obviously-broken redirect_uris before bouncing to the IDP.
 
         The IDP's own allowlist is authoritative; this just catches the common
-        operator-error case with a clear message. Mirrors the nous provider.
+        operator-error case with a clear message. Mirrors the anthos provider.
         """
         parsed = urllib.parse.urlparse(redirect_uri)
         if parsed.scheme not in ("https", "http"):

@@ -49,10 +49,10 @@ ANTHOS_OVERLAYS: Dict[str, AnthosOverlay] = {
         is_aggregator=True,
         base_url_env_var="OPENROUTER_BASE_URL",
     ),
-    "nous": AnthosOverlay(
+    "anthos": AnthosOverlay(
         transport="openai_chat",
         auth_type="oauth_device_code",
-        base_url_override="https://inference-api.nousresearch.com/v1",
+        base_url_override="https://inference-api.anthosintelligence.com/v1",
     ),
     "openai-codex": AnthosOverlay(
         transport="codex_responses",
@@ -355,7 +355,7 @@ ALIASES: Dict[str, str] = {
 # not in the catalog.
 
 _LABEL_OVERRIDES: Dict[str, str] = {
-    "nous": "Nous Portal",
+    "anthos": "Anthos Portal",
     "openai-codex": "OpenAI Codex",
     "copilot-acp": "GitHub Copilot ACP",
     "stepfun": "StepFun Step Plan",
@@ -397,7 +397,7 @@ def get_provider(name: str) -> Optional[ProviderDef]:
     """Look up a built-in provider by id or alias.
 
     Resolution order:
-      1. Anthos overlays (for providers not in models.dev: nous, openai-codex, etc.)
+      1. Anthos overlays (for providers not in models.dev: anthos, openai-codex, etc.)
       2. models.dev catalog + Anthos overlay
 
     User-defined providers from config.yaml (``providers:`` / ``custom_providers:``)

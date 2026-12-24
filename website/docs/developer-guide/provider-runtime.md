@@ -43,7 +43,7 @@ That ordering matters because Anthos treats the saved model/provider choice as t
 Current provider families include (see `plugins/model-providers/` for the complete bundled set):
 
 - OpenRouter
-- Nous Portal
+- Anthos Portal
 - OpenAI Codex
 - Copilot / Copilot ACP
 - Anthropic (native)

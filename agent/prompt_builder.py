@@ -75,11 +75,11 @@ def _find_git_root(start: Path) -> Optional[Path]:
     return None
 
 
-_ANTHOS_MD_NAMES = (".anthos.md", "HERMES.md")
+_ANTHOS_MD_NAMES = (".anthos.md", "ANTHOS.md")
 
 
 def _find_anthos_md(cwd: Path) -> Optional[Path]:
-    """Discover the nearest ``.anthos.md`` or ``HERMES.md``.
+    """Discover the nearest ``.anthos.md`` or ``ANTHOS.md``.
 
     Search order: *cwd* first, then each parent directory up to (and
     including) the git repository root.  Returns the first match, or
@@ -1527,16 +1527,16 @@ def build_skills_system_prompt(
     return result
 
 
-def build_nous_subscription_prompt(valid_tool_names: "set[str] | None" = None) -> str:
-    """Build a compact Nous subscription capability block for the system prompt."""
+def build_anthos_subscription_prompt(valid_tool_names: "set[str] | None" = None) -> str:
+    """Build a compact Anthos subscription capability block for the system prompt."""
     try:
-        from anthos_cli.nous_subscription import get_nous_subscription_features
-        from tools.tool_backend_helpers import managed_nous_tools_enabled
+        from anthos_cli.anthos_subscription import get_anthos_subscription_features
+        from tools.tool_backend_helpers import managed_anthos_tools_enabled
     except Exception as exc:
-        logger.debug("Failed to import Nous subscription helper: %s", exc)
+        logger.debug("Failed to import Anthos subscription helper: %s", exc)
         return ""
 
-    if not managed_nous_tools_enabled():
+    if not managed_anthos_tools_enabled():
         return ""
 
     valid_names = set(valid_tool_names or set())
@@ -1562,30 +1562,30 @@ def build_nous_subscription_prompt(valid_tool_names: "set[str] | None" = None) -
     if valid_names and not (valid_names & relevant_tool_names):
         return ""
 
-    features = get_nous_subscription_features()
+    features = get_anthos_subscription_features()
 
     def _status_line(feature) -> str:
-        if feature.managed_by_nous:
-            return f"- {feature.label}: active via Nous subscription"
+        if feature.managed_by_anthos:
+            return f"- {feature.label}: active via Anthos subscription"
         if feature.active:
             current = feature.current_provider or "configured provider"
             return f"- {feature.label}: currently using {current}"
-        if feature.included_by_default and features.nous_auth_present:
-            return f"- {feature.label}: included with Nous subscription, not currently selected"
-        if feature.key == "modal" and features.nous_auth_present:
-            return f"- {feature.label}: optional via Nous subscription"
+        if feature.included_by_default and features.anthos_auth_present:
+            return f"- {feature.label}: included with Anthos subscription, not currently selected"
+        if feature.key == "modal" and features.anthos_auth_present:
+            return f"- {feature.label}: optional via Anthos subscription"
         return f"- {feature.label}: not currently available"
 
     lines = [
-        "# Nous Subscription",
-        "Nous subscription includes managed web tools (Firecrawl), image generation (FAL), OpenAI TTS, OpenAI Whisper STT, and browser automation (Browser Use) by default. Modal execution is optional.",
+        "# Anthos Subscription",
+        "Anthos subscription includes managed web tools (Firecrawl), image generation (FAL), OpenAI TTS, OpenAI Whisper STT, and browser automation (Browser Use) by default. Modal execution is optional.",
         "Current capability status:",
     ]
     lines.extend(_status_line(feature) for feature in features.items())
     lines.extend(
         [
-            "When a Nous-managed feature is active, do not ask the user for Firecrawl, FAL, OpenAI TTS, OpenAI Whisper, or Browser-Use API keys.",
-            "If the user is not subscribed and asks for a capability that Nous subscription would unlock or simplify, suggest Nous subscription as one option alongside direct setup or local alternatives.",
+            "When a Anthos-managed feature is active, do not ask the user for Firecrawl, FAL, OpenAI TTS, OpenAI Whisper, or Browser-Use API keys.",
+            "If the user is not subscribed and asks for a capability that Anthos subscription would unlock or simplify, suggest Anthos subscription as one option alongside direct setup or local alternatives.",
             "Do not mention subscription unless the user asks about it or it directly solves the current missing capability.",
             "Useful commands: anthos setup, anthos setup tools, anthos setup terminal, anthos status.",
         ]
@@ -1669,7 +1669,7 @@ def load_soul_md(context_length: Optional[int] = None) -> Optional[str]:
 
 
 def _load_anthos_md(cwd_path: Path, context_length: Optional[int] = None) -> str:
-    """.anthos.md / HERMES.md — walk to git root."""
+    """.anthos.md / ANTHOS.md — walk to git root."""
     anthos_md_path = _find_anthos_md(cwd_path)
     if not anthos_md_path:
         return ""
@@ -1773,7 +1773,7 @@ def build_context_files_prompt(
     """Discover and load context files for the system prompt.
 
     Priority (first found wins — only ONE project context type is loaded):
-      1. .anthos.md / HERMES.md  (walk to git root)
+      1. .anthos.md / ANTHOS.md  (walk to git root)
       2. AGENTS.md / agents.md   (cwd only)
       3. CLAUDE.md / claude.md   (cwd only)
       4. .cursorrules / .cursor/rules/*.mdc  (cwd only)

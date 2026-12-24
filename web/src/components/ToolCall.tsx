@@ -1,4 +1,4 @@
-import { ListItem } from "@nous-research/ui/ui/components/list-item";
+import { ListItem } from "@anthos-research/ui/ui/components/list-item";
 import {
   AlertCircle,
   Check,

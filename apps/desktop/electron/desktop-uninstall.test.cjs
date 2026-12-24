@@ -95,7 +95,7 @@ test('resolveRemovableAppPath returns null for an unrecognized Windows dir', () 
 
 test('resolveRemovableAppPath uses APPIMAGE on Linux when set', () => {
   assert.equal(
-    resolveRemovableAppPath('/tmp/.mount_HermesXXXX/anthos', 'linux', { APPIMAGE: '/home/x/Apps/Anthos.AppImage' }),
+    resolveRemovableAppPath('/tmp/.mount_AnthosXXXX/anthos', 'linux', { APPIMAGE: '/home/x/Apps/Anthos.AppImage' }),
     '/home/x/Apps/Anthos.AppImage'
   )
 })

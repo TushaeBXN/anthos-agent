@@ -151,7 +151,7 @@ const config: Config = {
           position: 'right',
         },
         {
-          href: 'https://discord.gg/NousResearch',
+          href: 'https://discord.gg/AnthosIntelligence',
           label: 'Discord',
           position: 'right',
         },
@@ -172,7 +172,7 @@ const config: Config = {
         {
           title: 'Community',
           items: [
-            { label: 'Discord', href: 'https://discord.gg/NousResearch' },
+            { label: 'Discord', href: 'https://discord.gg/AnthosIntelligence' },
             { label: 'GitHub Issues', href: 'https://github.com/TushaeBXN/anthos-agent/issues' },
             { label: 'Skills Hub', href: 'https://agentskills.io' },
           ],
@@ -182,11 +182,11 @@ const config: Config = {
           items: [
             { label: 'Desktop Download', href: 'https://github.com/TushaeBXN/anthos-agent' },
             { label: 'GitHub', href: 'https://github.com/TushaeBXN/anthos-agent' },
-            { label: 'Nous Research', href: 'https://nousresearch.com' },
+            { label: 'Anthos Intelligence', href: 'https://anthosintelligence.com' },
           ],
         },
       ],
-      copyright: `Built by <a href="https://nousresearch.com">Nous Research</a> · MIT License · ${new Date().getFullYear()}`,
+      copyright: `Built by <a href="https://anthosintelligence.com">Anthos Intelligence</a> · MIT License · ${new Date().getFullYear()}`,
     },
     prism: {
       theme: prismThemes.github,

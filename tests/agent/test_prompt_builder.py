@@ -16,7 +16,7 @@ from agent.prompt_builder import (
     _find_git_root,
     _strip_yaml_frontmatter,
     build_skills_system_prompt,
-    build_nous_subscription_prompt,
+    build_anthos_subscription_prompt,
     build_context_files_prompt,
     CONTEXT_FILE_MAX_CHARS,
     _dynamic_context_file_max_chars,
@@ -34,7 +34,7 @@ from agent.prompt_builder import (
     PLATFORM_HINTS,
     WSL_ENVIRONMENT_HINT,
 )
-from anthos_cli.nous_subscription import NousFeatureState, NousSubscriptionFeatures
+from anthos_cli.anthos_subscription import AnthosFeatureState, AnthosSubscriptionFeatures
 
 
 # =========================================================================
@@ -626,62 +626,62 @@ class TestBuildSkillsSystemPrompt:
         assert "backend-skill" in result
 
 
-class TestBuildNousSubscriptionPrompt:
+class TestBuildAnthosSubscriptionPrompt:
     def test_includes_active_subscription_features(self, monkeypatch):
-        monkeypatch.setattr("tools.tool_backend_helpers.managed_nous_tools_enabled", lambda: True)
+        monkeypatch.setattr("tools.tool_backend_helpers.managed_anthos_tools_enabled", lambda: True)
         monkeypatch.setattr(
-            "anthos_cli.nous_subscription.get_nous_subscription_features",
-            lambda config=None: NousSubscriptionFeatures(
+            "anthos_cli.anthos_subscription.get_anthos_subscription_features",
+            lambda config=None: AnthosSubscriptionFeatures(
                 subscribed=True,
-                nous_auth_present=True,
-                provider_is_nous=True,
+                anthos_auth_present=True,
+                provider_is_anthos=True,
                 features={
-                    "web": NousFeatureState("web", "Web tools", True, True, True, True, False, True, "firecrawl"),
-                    "image_gen": NousFeatureState("image_gen", "Image generation", True, True, True, True, False, True, "Nous Subscription"),
-                    "video_gen": NousFeatureState("video_gen", "Video generation", False, False, False, False, False, False, ""),
-                    "tts": NousFeatureState("tts", "OpenAI TTS", True, True, True, True, False, True, "OpenAI TTS"),
-                    "stt": NousFeatureState("stt", "Speech-to-text", True, True, True, True, False, True, "OpenAI Whisper"),
-                    "browser": NousFeatureState("browser", "Browser automation", True, True, True, True, False, True, "Browser Use"),
-                    "modal": NousFeatureState("modal", "Modal execution", False, True, False, False, False, True, "local"),
+                    "web": AnthosFeatureState("web", "Web tools", True, True, True, True, False, True, "firecrawl"),
+                    "image_gen": AnthosFeatureState("image_gen", "Image generation", True, True, True, True, False, True, "Anthos Subscription"),
+                    "video_gen": AnthosFeatureState("video_gen", "Video generation", False, False, False, False, False, False, ""),
+                    "tts": AnthosFeatureState("tts", "OpenAI TTS", True, True, True, True, False, True, "OpenAI TTS"),
+                    "stt": AnthosFeatureState("stt", "Speech-to-text", True, True, True, True, False, True, "OpenAI Whisper"),
+                    "browser": AnthosFeatureState("browser", "Browser automation", True, True, True, True, False, True, "Browser Use"),
+                    "modal": AnthosFeatureState("modal", "Modal execution", False, True, False, False, False, True, "local"),
                 },
             ),
         )
 
-        prompt = build_nous_subscription_prompt({"web_search", "browser_navigate"})
+        prompt = build_anthos_subscription_prompt({"web_search", "browser_navigate"})
 
         assert "Browser Use" in prompt
         assert "Modal execution is optional" in prompt
         assert "do not ask the user for Firecrawl, FAL, OpenAI TTS, OpenAI Whisper, or Browser-Use API keys" in prompt
 
     def test_non_subscriber_prompt_includes_relevant_upgrade_guidance(self, monkeypatch):
-        monkeypatch.setattr("tools.tool_backend_helpers.managed_nous_tools_enabled", lambda: True)
+        monkeypatch.setattr("tools.tool_backend_helpers.managed_anthos_tools_enabled", lambda: True)
         monkeypatch.setattr(
-            "anthos_cli.nous_subscription.get_nous_subscription_features",
-            lambda config=None: NousSubscriptionFeatures(
+            "anthos_cli.anthos_subscription.get_anthos_subscription_features",
+            lambda config=None: AnthosSubscriptionFeatures(
                 subscribed=False,
-                nous_auth_present=False,
-                provider_is_nous=False,
+                anthos_auth_present=False,
+                provider_is_anthos=False,
                 features={
-                    "web": NousFeatureState("web", "Web tools", True, False, False, False, False, True, ""),
-                    "image_gen": NousFeatureState("image_gen", "Image generation", True, False, False, False, False, True, ""),
-                    "video_gen": NousFeatureState("video_gen", "Video generation", False, False, False, False, False, False, ""),
-                    "tts": NousFeatureState("tts", "OpenAI TTS", True, False, False, False, False, True, ""),
-                    "stt": NousFeatureState("stt", "Speech-to-text", True, False, False, False, False, True, ""),
-                    "browser": NousFeatureState("browser", "Browser automation", True, False, False, False, False, True, ""),
-                    "modal": NousFeatureState("modal", "Modal execution", False, False, False, False, False, True, ""),
+                    "web": AnthosFeatureState("web", "Web tools", True, False, False, False, False, True, ""),
+                    "image_gen": AnthosFeatureState("image_gen", "Image generation", True, False, False, False, False, True, ""),
+                    "video_gen": AnthosFeatureState("video_gen", "Video generation", False, False, False, False, False, False, ""),
+                    "tts": AnthosFeatureState("tts", "OpenAI TTS", True, False, False, False, False, True, ""),
+                    "stt": AnthosFeatureState("stt", "Speech-to-text", True, False, False, False, False, True, ""),
+                    "browser": AnthosFeatureState("browser", "Browser automation", True, False, False, False, False, True, ""),
+                    "modal": AnthosFeatureState("modal", "Modal execution", False, False, False, False, False, True, ""),
                 },
             ),
         )
 
-        prompt = build_nous_subscription_prompt({"image_generate"})
+        prompt = build_anthos_subscription_prompt({"image_generate"})
 
-        assert "suggest Nous subscription as one option" in prompt
+        assert "suggest Anthos subscription as one option" in prompt
         assert "Do not mention subscription unless" in prompt
 
     def test_feature_flag_off_returns_empty_prompt(self, monkeypatch):
-        monkeypatch.setattr("tools.tool_backend_helpers.managed_nous_tools_enabled", lambda: False)
+        monkeypatch.setattr("tools.tool_backend_helpers.managed_anthos_tools_enabled", lambda: False)
 
-        prompt = build_nous_subscription_prompt({"web_search"})
+        prompt = build_anthos_subscription_prompt({"web_search"})
 
         assert prompt == ""
 
@@ -765,7 +765,7 @@ class TestBuildContextFilesPrompt:
         assert "Top level" in result
         assert "Src-specific" not in result
 
-    # --- .anthos.md / HERMES.md discovery ---
+    # --- .anthos.md / ANTHOS.md discovery ---
 
     def test_loads_anthos_md(self, tmp_path):
         (tmp_path / ".anthos.md").write_text("Use pytest for testing.")
@@ -774,13 +774,13 @@ class TestBuildContextFilesPrompt:
         assert "Project Context" in result
 
     def test_loads_anthos_md_uppercase(self, tmp_path):
-        (tmp_path / "HERMES.md").write_text("Always use type hints.")
+        (tmp_path / "ANTHOS.md").write_text("Always use type hints.")
         result = build_context_files_prompt(cwd=str(tmp_path))
         assert "type hints" in result
 
     def test_anthos_md_lowercase_takes_priority(self, tmp_path):
         (tmp_path / ".anthos.md").write_text("From dotfile.")
-        (tmp_path / "HERMES.md").write_text("From uppercase.")
+        (tmp_path / "ANTHOS.md").write_text("From uppercase.")
         result = build_context_files_prompt(cwd=str(tmp_path))
         assert "From dotfile" in result
         assert "From uppercase" not in result
@@ -902,12 +902,12 @@ class TestFindAnthosMd:
         assert _find_anthos_md(tmp_path) == tmp_path / ".anthos.md"
 
     def test_finds_uppercase(self, tmp_path):
-        (tmp_path / "HERMES.md").write_text("rules")
-        assert _find_anthos_md(tmp_path) == tmp_path / "HERMES.md"
+        (tmp_path / "ANTHOS.md").write_text("rules")
+        assert _find_anthos_md(tmp_path) == tmp_path / "ANTHOS.md"
 
     def test_prefers_lowercase(self, tmp_path):
         (tmp_path / ".anthos.md").write_text("lower")
-        (tmp_path / "HERMES.md").write_text("upper")
+        (tmp_path / "ANTHOS.md").write_text("upper")
         assert _find_anthos_md(tmp_path) == tmp_path / ".anthos.md"
 
     def test_walks_to_git_root(self, tmp_path):

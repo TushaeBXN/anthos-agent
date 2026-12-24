@@ -1,4 +1,4 @@
-"""Helpers for Nous subscription managed-tool capabilities."""
+"""Helpers for Anthos subscription managed-tool capabilities."""
 
 from __future__ import annotations
 
@@ -7,17 +7,17 @@ from pathlib import Path
 from typing import Dict, Iterable, Optional, Set
 
 from anthos_cli.config import get_env_value, load_config
-from anthos_cli.nous_account import (
-    NousPortalAccountInfo,
-    format_nous_portal_entitlement_message,
-    get_nous_portal_account_info,
+from anthos_cli.anthos_account import (
+    AnthosPortalAccountInfo,
+    format_anthos_portal_entitlement_message,
+    get_anthos_portal_account_info,
 )
 from tools.managed_tool_gateway import is_managed_tool_gateway_ready
 from utils import is_truthy_value
 from tools.tool_backend_helpers import (
     fal_key_is_configured,
     has_direct_modal_credentials,
-    managed_nous_tools_enabled,
+    managed_anthos_tools_enabled,
     normalize_browser_cloud_provider,
     normalize_modal_mode,
     resolve_modal_backend_state,
@@ -29,11 +29,11 @@ _DEFAULT_PLATFORM_TOOLSETS = {
     "cli": "anthos-cli",
 }
 
-# Maps a tools_config provider's ``managed_nous_feature`` to the tool-pool
-# coverage category (anthos_cli.nous_account.TOOL_COVERAGE_CATEGORIES). Lets the
+# Maps a tools_config provider's ``managed_anthos_feature`` to the tool-pool
+# coverage category (anthos_cli.anthos_account.TOOL_COVERAGE_CATEGORIES). Lets the
 # `anthos tools` picker scope its entitlement gate to the selected backend, so a
 # free-tool-pool user is allowed image gen but denied video gen at select time —
-# consistent with the per-category feature gates in get_nous_subscription_features.
+# consistent with the per-category feature gates in get_anthos_subscription_features.
 MANAGED_FEATURE_COVERAGE_CATEGORY: Dict[str, str] = {
     "web": "firecrawl",
     "image_gen": "fal",
@@ -55,13 +55,13 @@ def _uses_gateway(section: object) -> bool:
 
 
 @dataclass(frozen=True)
-class NousFeatureState:
+class AnthosFeatureState:
     key: str
     label: str
     included_by_default: bool
     available: bool
     active: bool
-    managed_by_nous: bool
+    managed_by_anthos: bool
     direct_override: bool
     toolset_enabled: bool
     current_provider: str = ""
@@ -69,42 +69,42 @@ class NousFeatureState:
 
 
 @dataclass(frozen=True)
-class NousSubscriptionFeatures:
+class AnthosSubscriptionFeatures:
     subscribed: bool
-    nous_auth_present: bool
-    provider_is_nous: bool
-    features: Dict[str, NousFeatureState]
-    account_info: Optional[NousPortalAccountInfo] = None
+    anthos_auth_present: bool
+    provider_is_anthos: bool
+    features: Dict[str, AnthosFeatureState]
+    account_info: Optional[AnthosPortalAccountInfo] = None
 
     @property
-    def web(self) -> NousFeatureState:
+    def web(self) -> AnthosFeatureState:
         return self.features["web"]
 
     @property
-    def image_gen(self) -> NousFeatureState:
+    def image_gen(self) -> AnthosFeatureState:
         return self.features["image_gen"]
 
     @property
-    def tts(self) -> NousFeatureState:
+    def tts(self) -> AnthosFeatureState:
         return self.features["tts"]
 
     @property
-    def stt(self) -> NousFeatureState:
+    def stt(self) -> AnthosFeatureState:
         return self.features["stt"]
 
     @property
-    def browser(self) -> NousFeatureState:
+    def browser(self) -> AnthosFeatureState:
         return self.features["browser"]
 
     @property
-    def video_gen(self) -> NousFeatureState:
+    def video_gen(self) -> AnthosFeatureState:
         return self.features["video_gen"]
 
     @property
-    def modal(self) -> NousFeatureState:
+    def modal(self) -> AnthosFeatureState:
         return self.features["modal"]
 
-    def items(self) -> Iterable[NousFeatureState]:
+    def items(self) -> Iterable[AnthosFeatureState]:
         ordered = ("web", "image_gen", "video_gen", "tts", "stt", "browser", "modal")
         for key in ordered:
             yield self.features[key]
@@ -231,7 +231,7 @@ def _local_stt_backend_available() -> bool:
 
     True when faster-whisper is importable or a custom local STT command
     is configured. Used both for feature detection and to stop
-    ``apply_nous_managed_defaults`` from flipping a working local setup
+    ``apply_anthos_managed_defaults`` from flipping a working local setup
     to the managed gateway.
     """
     if get_env_value("ANTHOS_LOCAL_STT_COMMAND"):
@@ -320,22 +320,22 @@ def _resolve_browser_feature_state(
     return "local", available, active, False
 
 
-def get_nous_subscription_features(
+def get_anthos_subscription_features(
     config: Optional[Dict[str, object]] = None,
     *,
     force_fresh: bool = False,
-) -> NousSubscriptionFeatures:
+) -> AnthosSubscriptionFeatures:
     if config is None:
         config = load_config() or {}
     config = dict(config)
     model_cfg = _model_config_dict(config)
-    provider_is_nous = str(model_cfg.get("provider") or "").strip().lower() == "nous"
+    provider_is_anthos = str(model_cfg.get("provider") or "").strip().lower() == "anthos"
 
     try:
         if force_fresh:
-            account_info = get_nous_portal_account_info(force_fresh=True)
+            account_info = get_anthos_portal_account_info(force_fresh=True)
         else:
-            account_info = get_nous_portal_account_info()
+            account_info = get_anthos_portal_account_info()
     except Exception:
         account_info = None
 
@@ -347,11 +347,11 @@ def get_nous_subscription_features(
         and account_info.logged_in
         and account_info.tool_gateway_entitled
     )
-    nous_auth_present = bool(account_info and account_info.logged_in)
+    anthos_auth_present = bool(account_info and account_info.logged_in)
 
     def _entitled_for(category: str) -> bool:
         return bool(account_info and account_info.tool_gateway_entitled_for(category))
-    subscribed = provider_is_nous or nous_auth_present
+    subscribed = provider_is_anthos or anthos_auth_present
 
     web_tool_enabled = _toolset_enabled(config, "web")
     image_tool_enabled = _toolset_enabled(config, "image_gen")
@@ -373,9 +373,9 @@ def get_nous_subscription_features(
     web_extract_backend = str(web_cfg.get("extract_backend") or "").strip().lower()
     tts_provider = str(tts_cfg.get("provider") or "edge").strip().lower()
     # STT default is "local" (faster-whisper) per DEFAULT_CONFIG, which
-    # requires `pip install faster-whisper`. For Nous subscribers we'd
+    # requires `pip install faster-whisper`. For Anthos subscribers we'd
     # rather route through the managed OpenAI audio gateway — see
-    # apply_nous_managed_defaults below.
+    # apply_anthos_managed_defaults below.
     stt_provider = str(stt_cfg.get("provider") or "local").strip().lower()
     browser_provider_explicit = "cloud_provider" in browser_cfg
     browser_provider = normalize_browser_cloud_provider(
@@ -454,13 +454,13 @@ def get_nous_subscription_features(
 
     managed_web_available = (
         managed_tools_flag
-        and nous_auth_present
+        and anthos_auth_present
         and is_managed_tool_gateway_ready("firecrawl")
         and _entitled_for("firecrawl")
     )
     managed_image_available = (
         managed_tools_flag
-        and nous_auth_present
+        and anthos_auth_present
         and is_managed_tool_gateway_ready("fal-queue")
         and _entitled_for("fal")
     )
@@ -469,13 +469,13 @@ def get_nous_subscription_features(
     # rather than aliasing it to image. (Paid users are entitled to both.)
     managed_video_available = (
         managed_tools_flag
-        and nous_auth_present
+        and anthos_auth_present
         and is_managed_tool_gateway_ready("fal-queue")
         and _entitled_for("fal-video")
     )
     managed_tts_available = (
         managed_tools_flag
-        and nous_auth_present
+        and anthos_auth_present
         and is_managed_tool_gateway_ready("openai-audio")
         and _entitled_for("openai-audio")
     )
@@ -485,13 +485,13 @@ def get_nous_subscription_features(
     managed_stt_available = managed_tts_available
     managed_browser_available = (
         managed_tools_flag
-        and nous_auth_present
+        and anthos_auth_present
         and is_managed_tool_gateway_ready("browser-use")
         and _entitled_for("browser-use")
     )
     managed_modal_available = (
         managed_tools_flag
-        and nous_auth_present
+        and anthos_auth_present
         and is_managed_tool_gateway_ready("modal")
         and _entitled_for("modal")
     )
@@ -630,61 +630,61 @@ def get_nous_subscription_features(
         stt_explicit_configured = stt_provider not in {"", "local"}
 
     features = {
-        "web": NousFeatureState(
+        "web": AnthosFeatureState(
             key="web",
             label="Web tools",
             included_by_default=True,
             available=web_available,
             active=web_active,
-            managed_by_nous=web_managed,
+            managed_by_anthos=web_managed,
             direct_override=web_active and not web_managed,
             toolset_enabled=web_tool_enabled,
             current_provider=web_backend or web_search_backend or "",
             explicit_configured=bool(web_backend or web_search_backend),
         ),
-        "image_gen": NousFeatureState(
+        "image_gen": AnthosFeatureState(
             key="image_gen",
             label="Image generation",
             included_by_default=True,
             available=image_available,
             active=image_active,
-            managed_by_nous=image_managed,
+            managed_by_anthos=image_managed,
             direct_override=image_active and not image_managed,
             toolset_enabled=image_tool_enabled,
-            current_provider="FAL" if direct_fal else ("Nous Subscription" if image_managed else ""),
+            current_provider="FAL" if direct_fal else ("Anthos Subscription" if image_managed else ""),
             explicit_configured=direct_fal,
         ),
-        "video_gen": NousFeatureState(
+        "video_gen": AnthosFeatureState(
             key="video_gen",
             label="Video generation",
             included_by_default=False,
             available=video_available,
             active=video_active,
-            managed_by_nous=video_managed,
+            managed_by_anthos=video_managed,
             direct_override=video_active and not video_managed,
             toolset_enabled=video_tool_enabled,
-            current_provider="FAL" if direct_fal_video else ("Nous Subscription" if video_managed else ""),
+            current_provider="FAL" if direct_fal_video else ("Anthos Subscription" if video_managed else ""),
             explicit_configured=direct_fal_video,
         ),
-        "tts": NousFeatureState(
+        "tts": AnthosFeatureState(
             key="tts",
             label="OpenAI TTS",
             included_by_default=True,
             available=tts_available,
             active=tts_active,
-            managed_by_nous=tts_managed,
+            managed_by_anthos=tts_managed,
             direct_override=tts_active and not tts_managed,
             toolset_enabled=tts_tool_enabled,
             current_provider=_tts_label(tts_current_provider),
             explicit_configured=tts_explicit_configured,
         ),
-        "stt": NousFeatureState(
+        "stt": AnthosFeatureState(
             key="stt",
             label="Speech-to-text",
             included_by_default=True,
             available=stt_available,
             active=stt_active,
-            managed_by_nous=stt_managed,
+            managed_by_anthos=stt_managed,
             direct_override=stt_active and not stt_managed,
             # STT isn't toolset-gated (gateway middleware calls it
             # unconditionally on inbound voice), so report True so the
@@ -693,25 +693,25 @@ def get_nous_subscription_features(
             current_provider=_stt_label(stt_current_provider),
             explicit_configured=stt_explicit_configured,
         ),
-        "browser": NousFeatureState(
+        "browser": AnthosFeatureState(
             key="browser",
             label="Browser automation",
             included_by_default=True,
             available=browser_available,
             active=browser_active,
-            managed_by_nous=browser_managed,
+            managed_by_anthos=browser_managed,
             direct_override=browser_active and not browser_managed,
             toolset_enabled=browser_tool_enabled,
             current_provider=_browser_label(browser_current_provider),
             explicit_configured=browser_provider_explicit,
         ),
-        "modal": NousFeatureState(
+        "modal": AnthosFeatureState(
             key="modal",
             label="Modal execution",
             included_by_default=False,
             available=modal_available,
             active=modal_active,
-            managed_by_nous=modal_managed,
+            managed_by_anthos=modal_managed,
             direct_override=terminal_backend == "modal" and modal_direct_override,
             toolset_enabled=modal_tool_enabled,
             current_provider="Modal" if terminal_backend == "modal" else terminal_backend or "local",
@@ -719,10 +719,10 @@ def get_nous_subscription_features(
         ),
     }
 
-    return NousSubscriptionFeatures(
+    return AnthosSubscriptionFeatures(
         subscribed=subscribed,
-        nous_auth_present=nous_auth_present,
-        provider_is_nous=provider_is_nous,
+        anthos_auth_present=anthos_auth_present,
+        provider_is_anthos=provider_is_anthos,
         features=features,
         account_info=account_info,
     )
@@ -731,20 +731,20 @@ def get_nous_subscription_features(
 
 
 
-def apply_nous_managed_defaults(
+def apply_anthos_managed_defaults(
     config: Dict[str, object],
     *,
     enabled_toolsets: Optional[Iterable[str]] = None,
     force_fresh: bool = False,
 ) -> set[str]:
-    features = get_nous_subscription_features(config, force_fresh=force_fresh)
+    features = get_anthos_subscription_features(config, force_fresh=force_fresh)
     if not (
         features.account_info
         and features.account_info.logged_in
         and features.account_info.tool_gateway_entitled
     ):
         return set()
-    if not features.provider_is_nous:
+    if not features.provider_is_anthos:
         return set()
 
     selected_toolsets = set(enabled_toolsets or ())
@@ -787,7 +787,7 @@ def apply_nous_managed_defaults(
         changed.add("tts")
 
     # STT: same pattern as TTS. The DEFAULT_CONFIG seed is "local"
-    # (requires `pip install faster-whisper`); for Nous subscribers we
+    # (requires `pip install faster-whisper`); for Anthos subscribers we
     # flip it to "openai" so the managed audio gateway handles transcription
     # via the same auth as TTS. Skipped when the user has explicitly
     # configured STT, has direct credentials for a non-managed provider,
@@ -913,14 +913,14 @@ def get_gateway_eligible_tools(
     - has_direct: tools where the user has their own API keys
     - already_managed: tools already routed through the gateway
 
-    All lists are empty when the user is not a paid Nous subscriber or
-    is not using Nous as their provider.
+    All lists are empty when the user is not a paid Anthos subscriber or
+    is not using Anthos as their provider.
     """
     # Fetch entitlement once: it gates the offer (paid access OR a live free tool
     # pool) AND tells us which categories are covered (the pool funds image but
     # not video, etc.). Fails closed on any error.
     try:
-        account_info = get_nous_portal_account_info(force_fresh=force_fresh)
+        account_info = get_anthos_portal_account_info(force_fresh=force_fresh)
     except Exception:
         return [], [], []
     if not (account_info and account_info.logged_in and account_info.tool_gateway_entitled):
@@ -929,15 +929,15 @@ def get_gateway_eligible_tools(
     if config is None:
         config = load_config() or {}
 
-    # Quick provider check without the heavy get_nous_subscription_features call
+    # Quick provider check without the heavy get_anthos_subscription_features call
     model_cfg = config.get("model")
-    if not isinstance(model_cfg, dict) or str(model_cfg.get("provider") or "").strip().lower() != "nous":
+    if not isinstance(model_cfg, dict) or str(model_cfg.get("provider") or "").strip().lower() != "anthos":
         return [], [], []
 
     direct = _get_gateway_direct_credentials()
 
     # Check which tools the user has explicitly opted into the gateway for.
-    # This is distinct from managed_by_nous which fires implicitly when
+    # This is distinct from managed_by_anthos which fires implicitly when
     # no direct keys exist — we only skip the prompt for tools where
     # use_gateway was explicitly set.
     opted_in = {
@@ -1074,7 +1074,7 @@ def prompt_enable_tool_gateway(
     # Frame the offer by entitlement: a $0 free-tool-pool user is not on a paid
     # plan, so don't call it "your subscription".
     try:
-        account_info = get_nous_portal_account_info(force_fresh=False)
+        account_info = get_anthos_portal_account_info(force_fresh=False)
     except Exception:
         account_info = None
     pool_only = bool(
@@ -1083,7 +1083,7 @@ def prompt_enable_tool_gateway(
         and account_info.tool_access is not None
         and account_info.tool_access.enabled
     )
-    source_label = "free tool pool" if pool_only else "Nous subscription"
+    source_label = "free tool pool" if pool_only else "Anthos subscription"
 
     # Per-tool checklist: unconfigured tools first (pre-checked for new users),
     # then tools where the user already has their own key (left unchecked so we
@@ -1097,10 +1097,10 @@ def prompt_enable_tool_gateway(
     pre_selected = list(range(len(unconfigured)))
 
     if pool_only:
-        title = "Your free Nous tool pool — pick the tools to enable:"
+        title = "Your free Anthos tool pool — pick the tools to enable:"
     else:
         title = (
-            "Your Nous subscription includes the Tool Gateway — "
+            "Your Anthos subscription includes the Tool Gateway — "
             "pick the tools to enable:"
         )
 
@@ -1125,27 +1125,27 @@ def prompt_enable_tool_gateway(
 
 
 # ---------------------------------------------------------------------------
-# Inline Nous Portal login for the Tool Gateway picker (`anthos tools`)
+# Inline Anthos Portal login for the Tool Gateway picker (`anthos tools`)
 # ---------------------------------------------------------------------------
 
 
-def ensure_nous_portal_access(
+def ensure_anthos_portal_access(
     *,
-    capability: str = "the Nous Tool Gateway",
+    capability: str = "the Anthos Tool Gateway",
     coverage_category: Optional[str] = None,
 ) -> bool:
-    """Make sure the user is entitled to the Nous Tool Gateway, logging in if
+    """Make sure the user is entitled to the Anthos Tool Gateway, logging in if
     needed.
 
-    Used by ``anthos tools`` when a user selects a Nous-managed Tool Gateway
-    backend (e.g. "Firecrawl (Nous Portal)").  Unlike ``anthos model``'s Nous
+    Used by ``anthos tools`` when a user selects a Anthos-managed Tool Gateway
+    backend (e.g. "Firecrawl (Anthos Portal)").  Unlike ``anthos model``'s Anthos
     login, this:
 
     - does NOT change the inference provider (``model.provider`` is untouched),
     - does NOT run model selection, and
     - does NOT offer the bulk "enable for all tools" Tool Gateway prompt.
 
-    It only performs the Nous Portal device-code OAuth (when the user isn't
+    It only performs the Anthos Portal device-code OAuth (when the user isn't
     already logged in) and refreshes entitlement, so the caller can enable the
     single tool the user picked.
 
@@ -1167,7 +1167,7 @@ def ensure_nous_portal_access(
 
     # Fast path: already entitled.
     try:
-        info = get_nous_portal_account_info(force_fresh=True)
+        info = get_anthos_portal_account_info(force_fresh=True)
     except Exception:
         info = None
     if _entitled(info):
@@ -1175,10 +1175,10 @@ def ensure_nous_portal_access(
 
     # If not logged in at all, run the device-code login (auth only).
     if info is None or not info.logged_in:
-        if not _run_nous_portal_login_only(capability=capability):
+        if not _run_anthos_portal_login_only(capability=capability):
             return False
         try:
-            info = get_nous_portal_account_info(force_fresh=True)
+            info = get_anthos_portal_account_info(force_fresh=True)
         except Exception:
             info = None
 
@@ -1188,7 +1188,7 @@ def ensure_nous_portal_access(
     # Logged in but not entitled for this capability — surface neutral billing
     # guidance, do not enable. coverage_category keeps a pool user who lacks this
     # one category from being told their credits are exhausted.
-    message = format_nous_portal_entitlement_message(
+    message = format_anthos_portal_entitlement_message(
         info, capability=capability, coverage_category=coverage_category
     )
     if message:
@@ -1197,8 +1197,8 @@ def ensure_nous_portal_access(
     return False
 
 
-def _run_nous_portal_login_only(*, capability: str) -> bool:
-    """Run the Nous Portal device-code OAuth and persist credentials only.
+def _run_anthos_portal_login_only(*, capability: str) -> bool:
+    """Run the Anthos Portal device-code OAuth and persist credentials only.
 
     No model selection, no provider switch, no Tool Gateway bulk prompt.
     Returns ``True`` on a successful login, ``False`` if the user declined or
@@ -1208,53 +1208,53 @@ def _run_nous_portal_login_only(*, capability: str) -> bool:
         from anthos_cli.auth import (
             _auth_store_lock,
             _load_auth_store,
-            _nous_device_code_login,
-            _read_shared_nous_state,
+            _anthos_device_code_login,
+            _read_shared_anthos_state,
             _save_auth_store,
             _save_provider_state,
-            _sync_nous_pool_from_auth_store,
-            _try_import_shared_nous_state,
-            _write_shared_nous_state,
+            _sync_anthos_pool_from_auth_store,
+            _try_import_shared_anthos_state,
+            _write_shared_anthos_state,
         )
     except Exception as exc:  # pragma: no cover - defensive
-        print(f"  Could not start Nous Portal login: {exc}")
+        print(f"  Could not start Anthos Portal login: {exc}")
         return False
 
     print()
-    print(f"  {capability} requires a Nous Portal login.")
+    print(f"  {capability} requires a Anthos Portal login.")
     try:
-        proceed = input("  Log in to Nous Portal now? [Y/n]: ").strip().lower()
+        proceed = input("  Log in to Anthos Portal now? [Y/n]: ").strip().lower()
     except (EOFError, KeyboardInterrupt):
         print()
         return False
     if proceed not in {"", "y", "yes"}:
-        print("  Skipped Nous Portal login.")
+        print("  Skipped Anthos Portal login.")
         return False
 
     try:
         # Snapshot the active_provider so a tool-config login never silently
-        # switches the user's inference provider to Nous.
+        # switches the user's inference provider to Anthos.
         with _auth_store_lock():
             prior_active_provider = _load_auth_store().get("active_provider")
 
         auth_state = None
-        shared = _read_shared_nous_state()
+        shared = _read_shared_anthos_state()
         if shared:
             try:
                 do_import = input(
-                    "  Found existing Nous OAuth credentials. Import them? [Y/n]: "
+                    "  Found existing Anthos OAuth credentials. Import them? [Y/n]: "
                 ).strip().lower()
             except (EOFError, KeyboardInterrupt):
                 do_import = "y"
             if do_import in {"", "y", "yes"}:
-                auth_state = _try_import_shared_nous_state(timeout_seconds=15.0)
+                auth_state = _try_import_shared_anthos_state(timeout_seconds=15.0)
 
         if auth_state is None:
-            auth_state = _nous_device_code_login()
+            auth_state = _anthos_device_code_login()
 
         with _auth_store_lock():
             auth_store = _load_auth_store()
-            _save_provider_state(auth_store, "nous", auth_state)
+            _save_provider_state(auth_store, "anthos", auth_state)
             # Preserve the user's existing inference provider — this login is
             # for tool entitlement only, not a provider switch.
             if prior_active_provider:
@@ -1263,17 +1263,17 @@ def _run_nous_portal_login_only(*, capability: str) -> bool:
                 auth_store.pop("active_provider", None)
             _save_auth_store(auth_store)
 
-        _write_shared_nous_state(auth_state)
-        _sync_nous_pool_from_auth_store()
-        print("  Nous Portal login successful.")
+        _write_shared_anthos_state(auth_state)
+        _sync_anthos_pool_from_auth_store()
+        print("  Anthos Portal login successful.")
         return True
     except KeyboardInterrupt:
         print("\n  Login cancelled.")
         return False
     except SystemExit:
-        # _nous_device_code_login raises SystemExit on subscription_required;
+        # _anthos_device_code_login raises SystemExit on subscription_required;
         # it already printed billing guidance.
         return False
     except Exception as exc:
-        print(f"  Nous Portal login failed: {exc}")
+        print(f"  Anthos Portal login failed: {exc}")
         return False

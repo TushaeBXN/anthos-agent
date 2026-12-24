@@ -34,13 +34,13 @@ result before hitting Enter.
 mkdir -p ~/.anthos
 docker run -it --rm \
   -v ~/.anthos:/opt/data \
-  nousresearch/anthos-agent setup
+  anthosintelligence/anthos-agent setup
 ```
 
 This drops you into the setup wizard, which will prompt you for your API keys and write them to `~/.anthos/.env`. You only need to do this once. It is highly recommended to set up a chat system for the gateway to work with at this point.
 
 :::tip
-Inside the container, run `anthos setup --portal` once — the refresh token persists in the mounted `~/.anthos` volume. See [Nous Portal](/integrations/nous-portal).
+Inside the container, run `anthos setup --portal` once — the refresh token persists in the mounted `~/.anthos` volume. See [Anthos Portal](/integrations/anthos-portal).
 :::
 
 ## Running in gateway mode
@@ -53,7 +53,7 @@ docker run -d \
   --restart unless-stopped \
   -v ~/.anthos:/opt/data \
   -p 8642:8642 \
-  nousresearch/anthos-agent gateway run
+  anthosintelligence/anthos-agent gateway run
 ```
 
 Port 8642 exposes the gateway's [OpenAI-compatible API server](./features/api-server.md) and health endpoint. It's optional if you only use chat platforms (Telegram, Discord, etc.), but required if you want the dashboard or external tools to reach the gateway.
@@ -94,7 +94,7 @@ docker run -d \
   -e API_SERVER_HOST=0.0.0.0 \
   -e API_SERVER_KEY="$(openssl rand -hex 32)" \
   -e API_SERVER_CORS_ORIGINS='*' \
-  nousresearch/anthos-agent gateway run
+  anthosintelligence/anthos-agent gateway run
 ```
 
 Opening any port on an internet facing machine is a security risk. You should not do it unless you understand the risks.
@@ -111,7 +111,7 @@ docker run -d \
   -p 8642:8642 \
   -p 9119:9119 \
   -e ANTHOS_DASHBOARD=1 \
-  nousresearch/anthos-agent gateway run
+  anthosintelligence/anthos-agent gateway run
 ```
 
 The dashboard is supervised by s6 — if it crashes, `s6-supervise` restarts it automatically after a short backoff. Dashboard stdout/stderr is forwarded to `docker logs <container>` (no prefix; the gateway's own output now lives in a per-profile s6-log file — see [Where the logs go](#where-the-logs-go) below — so the two streams don't clash).
@@ -133,7 +133,7 @@ The dashboard's auth gate engages automatically when both of the following are t
 There are three bundled ways to satisfy the second condition:
 
 - **Username/password** — the simplest for a self-hosted / on-prem / homelab container on a trusted network or behind a VPN: set `ANTHOS_DASHBOARD_BASIC_AUTH_USERNAME` + `ANTHOS_DASHBOARD_BASIC_AUTH_PASSWORD` (and `ANTHOS_DASHBOARD_BASIC_AUTH_SECRET` for restart-stable sessions). Not suitable for direct public-internet exposure.
-- **OAuth (Nous Portal)** — for hosted/public deploys: the `dashboard_auth/nous` provider activates whenever `ANTHOS_DASHBOARD_OAUTH_CLIENT_ID` is set.
+- **OAuth (Anthos Portal)** — for hosted/public deploys: the `dashboard_auth/anthos` provider activates whenever `ANTHOS_DASHBOARD_OAUTH_CLIENT_ID` is set.
 - **Self-hosted OIDC** — to authenticate against your own identity provider via standard OpenID Connect: the `dashboard_auth/self_hosted` provider activates when `ANTHOS_DASHBOARD_OIDC_ISSUER` + `ANTHOS_DASHBOARD_OIDC_CLIENT_ID` are set.
 
 Whichever you choose, the gate redirects callers to a login page before they can reach any protected route. See [Web Dashboard → Authentication](features/web-dashboard.md#authentication-gated-mode) for all three providers.
@@ -153,7 +153,7 @@ To open an interactive chat session against a running data directory:
 ```sh
 docker run -it --rm \
   -v ~/.anthos:/opt/data \
-  nousresearch/anthos-agent
+  anthosintelligence/anthos-agent
 ```
 
 Or if you have already opened a terminal in your running container (via Docker Desktop for instance), just run:
@@ -279,7 +279,7 @@ In those cases, declare one service per profile with distinct `container_name`, 
 ```yaml
 services:
   anthos-work:
-    image: nousresearch/anthos-agent:latest
+    image: anthosintelligence/anthos-agent:latest
     container_name: anthos-work
     restart: unless-stopped
     command: gateway run
@@ -289,7 +289,7 @@ services:
       - ~/.anthos-work:/opt/data
 
   anthos-personal:
-    image: nousresearch/anthos-agent:latest
+    image: anthosintelligence/anthos-agent:latest
     container_name: anthos-personal
     restart: unless-stopped
     command: gateway run
@@ -326,7 +326,7 @@ docker run -it --rm \
   -v ~/.anthos:/opt/data \
   -e ANTHROPIC_API_KEY="sk-ant-..." \
   -e OPENAI_API_KEY="sk-..." \
-  nousresearch/anthos-agent
+  anthosintelligence/anthos-agent
 ```
 
 Direct `-e` flags override values from `.env`. This is useful for CI/CD or secrets-manager integrations where you don't want keys on disk.
@@ -342,7 +342,7 @@ For persistent deployment with both the gateway and dashboard, a `docker-compose
 ```yaml
 services:
   anthos:
-    image: nousresearch/anthos-agent:latest
+    image: anthosintelligence/anthos-agent:latest
     container_name: anthos
     restart: unless-stopped
     command: gateway run
@@ -397,7 +397,7 @@ ctl.!default {
 Then build a small derived image with the ALSA PulseAudio plugin installed:
 
 ```dockerfile title="Dockerfile.audio"
-FROM nousresearch/anthos-agent:latest
+FROM anthosintelligence/anthos-agent:latest
 
 USER root
 RUN apt-get update \
@@ -464,7 +464,7 @@ docker run -d \
   --restart unless-stopped \
   --memory=4g --cpus=2 \
   -v ~/.anthos:/opt/data \
-  nousresearch/anthos-agent gateway run
+  anthosintelligence/anthos-agent gateway run
 ```
 
 ## What the Dockerfile does
@@ -534,13 +534,13 @@ When a migration is needed, Anthos writes timestamped backups next to
 `config.yaml` and `.env` first.
 
 ```sh
-docker pull nousresearch/anthos-agent:latest
+docker pull anthosintelligence/anthos-agent:latest
 docker rm -f anthos
 docker run -d \
   --name anthos \
   --restart unless-stopped \
   -v ~/.anthos:/opt/data \
-  nousresearch/anthos-agent gateway run
+  anthosintelligence/anthos-agent gateway run
 ```
 
 Or with Docker Compose:
@@ -577,10 +577,10 @@ This is a good fit for tools that are quick to install and used occasionally. Fo
 
 ### Durable installs — build a derived image
 
-When a tool must be available immediately on every container start with no re-install delay, build a new image that inherits from `nousresearch/anthos-agent` and installs the tool in a layer:
+When a tool must be available immediately on every container start with no re-install delay, build a new image that inherits from `anthosintelligence/anthos-agent` and installs the tool in a layer:
 
 ```dockerfile
-FROM nousresearch/anthos-agent:latest
+FROM anthosintelligence/anthos-agent:latest
 
 USER root
 RUN apt-get update \
@@ -601,7 +601,7 @@ docker run -d \
   my-anthos:latest gateway run
 ```
 
-The entrypoint script and `/opt/data` semantics are inherited unchanged, so the rest of this page still applies. Remember to rebuild the image when pulling a newer upstream `nousresearch/anthos-agent`.
+The entrypoint script and `/opt/data` semantics are inherited unchanged, so the rest of this page still applies. Remember to rebuild the image when pulling a newer upstream `anthosintelligence/anthos-agent`.
 
 ### Complex tools or multi-service stacks — run a sidecar container
 
@@ -610,7 +610,7 @@ For tools that bring their own service (a database, a web server, a queue, a hea
 ```yaml
 services:
   anthos:
-    image: nousresearch/anthos-agent:latest
+    image: anthosintelligence/anthos-agent:latest
     container_name: anthos
     restart: unless-stopped
     command: gateway run
@@ -668,7 +668,7 @@ services:
             - capabilities: [gpu]
 
   anthos:
-    image: nousresearch/anthos-agent:latest
+    image: anthosintelligence/anthos-agent:latest
     container_name: anthos
     restart: unless-stopped
     command: gateway run
@@ -712,7 +712,7 @@ docker run -d \
   --name anthos \
   -v ~/.anthos:/opt/data \
   -p 8642:8642 \
-  nousresearch/anthos-agent gateway run
+  anthosintelligence/anthos-agent gateway run
 ```
 
 ```yaml
@@ -731,7 +731,7 @@ docker run -d \
   --name anthos \
   --network host \
   -v ~/.anthos:/opt/data \
-  nousresearch/anthos-agent gateway run
+  anthosintelligence/anthos-agent gateway run
 ```
 
 ```yaml
@@ -795,7 +795,7 @@ docker run -d \
   --name anthos \
   -e PUID=1000 -e PGID=10 \
   -v /volume1/docker/anthos:/opt/data \
-  nousresearch/anthos-agent gateway run
+  anthosintelligence/anthos-agent gateway run
 ```
 
 `docker exec anthos <cmd>` automatically drops to UID 10000 too — see [`docker exec` automatically drops to the `anthos` user](#docker-exec-automatically-drops-to-the-anthos-user) for details and the per-invocation opt-out.
@@ -809,7 +809,7 @@ docker run -d \
   --name anthos \
   --shm-size=1g \
   -v ~/.anthos:/opt/data \
-  nousresearch/anthos-agent gateway run
+  anthosintelligence/anthos-agent gateway run
 ```
 
 ### Gateway not reconnecting after network issues
@@ -824,6 +824,6 @@ docker restart anthos
 
 ```sh
 docker logs --tail 50 anthos          # Recent logs
-docker run -it --rm nousresearch/anthos-agent:latest version     # Verify version
+docker run -it --rm anthosintelligence/anthos-agent:latest version     # Verify version
 docker stats anthos                    # Resource usage
 ```

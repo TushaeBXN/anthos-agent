@@ -144,7 +144,7 @@ To launch via the CLI, simply run `anthos desktop`. By default it installs works
 
 ## How it works
 
-The packaged app ships the Electron shell and a native React chat surface. On first launch it can install the Anthos Agent runtime into `ANTHOS_HOME` (`~/.anthos`, or `%LOCALAPPDATA%\anthos` on Windows) — **the same layout a CLI install uses**, which is why the two are interchangeable. Backend resolution first honours `ANTHOS_DESKTOP_ANTHOS_ROOT`, then a completed managed install, then a probed `anthos` on `PATH` (unless `--ignore-existing` / `ANTHOS_DESKTOP_IGNORE_EXISTING=1` is set), and finally an explicit `ANTHOS_DESKTOP_HERMES` command override for packagers such as Nix. The React renderer talks to a `anthos dashboard` backend over the `tui_gateway`/dashboard APIs and reuses the agent runtime rather than embedding `anthos --tui`. Install, backend-resolution, and self-update logic live in the Electron main process.
+The packaged app ships the Electron shell and a native React chat surface. On first launch it can install the Anthos Agent runtime into `ANTHOS_HOME` (`~/.anthos`, or `%LOCALAPPDATA%\anthos` on Windows) — **the same layout a CLI install uses**, which is why the two are interchangeable. Backend resolution first honours `ANTHOS_DESKTOP_ANTHOS_ROOT`, then a completed managed install, then a probed `anthos` on `PATH` (unless `--ignore-existing` / `ANTHOS_DESKTOP_IGNORE_EXISTING=1` is set), and finally an explicit `ANTHOS_DESKTOP_ANTHOS` command override for packagers such as Nix. The React renderer talks to a `anthos dashboard` backend over the `tui_gateway`/dashboard APIs and reuses the agent runtime rather than embedding `anthos --tui`. Install, backend-resolution, and self-update logic live in the Electron main process.
 
 ## Connecting to a remote backend
 
@@ -158,10 +158,10 @@ The connection has two halves: on the backend you protect the dashboard with an 
 
 **Pick a provider based on where the backend lives:**
 
-- **OAuth (Nous Portal) — preferred for anything reachable beyond your own machine.** Logins are verified against your Nous account, so this is the option suitable for a VPS, a public host, or any remote backend. Register the dashboard with `anthos dashboard register` (or the Portal [`/local-dashboards`](https://portal.nousresearch.com/local-dashboards) page) to provision its OAuth client, then sign in from the app with **Sign in with Anthos Intelligence**. A self-hosted OIDC provider works the same way if you run your own identity provider.
+- **OAuth (Anthos Portal) — preferred for anything reachable beyond your own machine.** Logins are verified against your Anthos account, so this is the option suitable for a VPS, a public host, or any remote backend. Register the dashboard with `anthos dashboard register` (or the Portal [`/local-dashboards`](https://portal.anthosintelligence.com/local-dashboards) page) to provision its OAuth client, then sign in from the app with **Sign in with Anthos Intelligence**. A self-hosted OIDC provider works the same way if you run your own identity provider.
 - **Username/password — local / trusted-network use only.** The simplest option when the backend is on the same trusted LAN or reachable only over a VPN (e.g. Tailscale). It protects a single shared credential with no external identity provider, so **do not use it for a dashboard exposed to the public internet** — reach for OAuth there instead.
 
-The rest of this section shows the username/password path because it's the quickest to stand up on a trusted network; for the OAuth path see [Web Dashboard → Default provider: Anthos Intelligence](./features/web-dashboard.md#default-provider-nous-research).
+The rest of this section shows the username/password path because it's the quickest to stand up on a trusted network; for the OAuth path see [Web Dashboard → Default provider: Anthos Intelligence](./features/web-dashboard.md#default-provider-anthos-research).
 
 ### On the backend (the remote machine)
 
@@ -193,7 +193,7 @@ Prefer not to keep a plaintext password at rest? Set `ANTHOS_DASHBOARD_BASIC_AUT
 Running the dashboard as a systemd service? Give the unit `EnvironmentFile=%h/.anthos/.env` so the credentials are in the environment at boot.
 
 :::warning
-The dashboard reads and writes your `.env` (API keys, secrets) and can run agent commands. The **username/password** setup shown above is for a trusted network — never expose a password-protected dashboard directly to the open internet; put it behind a VPN. [Tailscale](https://tailscale.com/) is the clean option: bind to the machine's tailscale IP (`--host <tailscale-ip>`) and use `http://<tailscale-ip>:9119` as the Remote URL so only your tailnet can reach it. To reach a backend over the public internet, use the **OAuth (Nous Portal)** provider instead.
+The dashboard reads and writes your `.env` (API keys, secrets) and can run agent commands. The **username/password** setup shown above is for a trusted network — never expose a password-protected dashboard directly to the open internet; put it behind a VPN. [Tailscale](https://tailscale.com/) is the clean option: bind to the machine's tailscale IP (`--host <tailscale-ip>`) and use `http://<tailscale-ip>:9119` as the Remote URL so only your tailnet can reach it. To reach a backend over the public internet, use the **OAuth (Anthos Portal)** provider instead.
 :::
 
 ### In the app
@@ -237,7 +237,7 @@ rm "$HOME/.anthos/anthos-agent/.anthos-bootstrap-complete"
 rm -rf "$HOME/.anthos/anthos-agent/venv"
 
 # Reset a stuck macOS microphone prompt
-tccutil reset Microphone com.nousresearch.anthos
+tccutil reset Microphone com.anthosintelligence.anthos
 ```
 
 ### "Build desktop app" stuck on Electron download
