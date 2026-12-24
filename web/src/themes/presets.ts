@@ -204,7 +204,7 @@ export const roseTheme: DashboardTheme = {
 
 /**
  * Anthos Blue — the inverted "light mode" Anthos look, ported from the
- * LENS_5I overlay preset in `@anthos-research/ui`.
+ * LENS_5I overlay preset in `@nous-research/ui`.
  *
  * Unlike the other built-ins (which paint dark color directly on the
  * canvas), this theme relies on `<Backdrop />`'s foreground inversion

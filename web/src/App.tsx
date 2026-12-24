@@ -56,16 +56,16 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { Button } from "@anthos-research/ui/ui/components/button";
-import { SelectionSwitcher } from "@anthos-research/ui/ui/components/selection-switcher";
-import { Spinner } from "@anthos-research/ui/ui/components/spinner";
-import { Typography } from "@anthos-research/ui/ui/components/typography/index";
+import { Button } from "@nous-research/ui/ui/components/button";
+import { SelectionSwitcher } from "@nous-research/ui/ui/components/selection-switcher";
+import { Spinner } from "@nous-research/ui/ui/components/spinner";
+import { Typography } from "@nous-research/ui/ui/components/typography/index";
 import { cn } from "@/lib/utils";
 import { Backdrop } from "@/components/Backdrop";
 import { AnthosLogo } from "@/components/AnthosLogo";
 import { SidebarFooter } from "@/components/SidebarFooter";
 import { SidebarStatusStrip, gatewayLine } from "@/components/SidebarStatusStrip";
-import { useBelowBreakpoint } from "@anthos-research/ui/hooks/use-below-breakpoint";
+import { useBelowBreakpoint } from "@nous-research/ui/hooks/use-below-breakpoint";
 import { useSidebarStatus } from "@/hooks/useSidebarStatus";
 import { AuthWidget } from "@/components/AuthWidget";
 import { PageHeaderProvider } from "@/contexts/PageHeaderProvider";

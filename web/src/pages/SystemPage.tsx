@@ -26,18 +26,18 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { Badge } from "@anthos-research/ui/ui/components/badge";
-import { Button } from "@anthos-research/ui/ui/components/button";
-import { Spinner } from "@anthos-research/ui/ui/components/spinner";
-import { H2 } from "@anthos-research/ui/ui/components/typography/h2";
-import { Card, CardContent } from "@anthos-research/ui/ui/components/card";
-import { Input } from "@anthos-research/ui/ui/components/input";
-import { Label } from "@anthos-research/ui/ui/components/label";
-import { Select, SelectOption } from "@anthos-research/ui/ui/components/select";
-import { Toast } from "@anthos-research/ui/ui/components/toast";
-import { useToast } from "@anthos-research/ui/hooks/use-toast";
-import { useConfirmDelete } from "@anthos-research/ui/hooks/use-confirm-delete";
-import { ConfirmDialog } from "@anthos-research/ui/ui/components/confirm-dialog";
+import { Badge } from "@nous-research/ui/ui/components/badge";
+import { Button } from "@nous-research/ui/ui/components/button";
+import { Spinner } from "@nous-research/ui/ui/components/spinner";
+import { H2 } from "@nous-research/ui/ui/components/typography/h2";
+import { Card, CardContent } from "@nous-research/ui/ui/components/card";
+import { Input } from "@nous-research/ui/ui/components/input";
+import { Label } from "@nous-research/ui/ui/components/label";
+import { Select, SelectOption } from "@nous-research/ui/ui/components/select";
+import { Toast } from "@nous-research/ui/ui/components/toast";
+import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { useConfirmDelete } from "@nous-research/ui/hooks/use-confirm-delete";
+import { ConfirmDialog } from "@nous-research/ui/ui/components/confirm-dialog";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { cn, themedBody } from "@/lib/utils";
