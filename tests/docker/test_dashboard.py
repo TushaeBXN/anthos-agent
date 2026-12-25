@@ -16,6 +16,8 @@ import json
 import subprocess
 import time
 
+import pytest
+
 from tests.docker.conftest import docker_exec, docker_exec_sh
 
 
