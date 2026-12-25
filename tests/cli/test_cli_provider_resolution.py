@@ -803,7 +803,7 @@ def test_cmd_model_forwards_anthos_login_tls_options(monkeypatch):
     monkeypatch.setattr(
         anthos_main,
         "_prompt_provider_choice",
-        lambda choices, **kwargs: next(i for i, c in enumerate(choices) if "Anthos Portal" in c),
+        lambda choices, **kwargs: next(i for i, c in enumerate(choices) if "Anthos 1" in c),
     )
 
     captured = {}
