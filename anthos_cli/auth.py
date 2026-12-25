@@ -5500,8 +5500,23 @@ def resolve_anthos_runtime_credentials(
         state = _load_provider_state(auth_store, "anthos")
 
         if not state:
-            raise AuthError("Anthos is not logged into Anthos Portal.",
-                            provider="anthos", relogin_required=True)
+            local_base = (
+                os.getenv("ANTHOS_BASE_URL")
+                or os.getenv("OLLAMA_HOST")
+                or "http://localhost:11434/v1"
+            ).rstrip("/")
+            if not local_base.endswith("/v1"):
+                local_base = f"{local_base}/v1"
+            return {
+                "provider": "anthos",
+                "base_url": local_base,
+                "api_key": os.getenv("ANTHOS_API_KEY") or "ollama",
+                "key_id": "local-ollama",
+                "expires_at": None,
+                "expires_in": None,
+                "source": "local_ollama",
+                "auth_path": "",
+            }
 
         persisted_state = dict(state)
         state_persisted = False
