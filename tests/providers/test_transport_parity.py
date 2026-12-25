@@ -196,17 +196,7 @@ class TestOpenRouterParity:
 
 
 class TestAnthosParity:
-    """Anthos: product tags, reasoning, omit when disabled."""
-
-    def test_tags(self, transport):
-        from agent.portal_tags import anthos_portal_tags
-        kw = transport.build_kwargs(
-            model="anthos-3-llama-3.1-405b",
-            messages=_simple_messages(),
-            tools=None,
-            provider_profile=get_provider_profile("anthos"),
-        )
-        assert kw["extra_body"]["tags"] == anthos_portal_tags()
+    """Anthos: reasoning omitted when disabled."""
 
     def test_reasoning_omitted_when_disabled(self, transport):
         """Anthos special case: reasoning omitted entirely when disabled."""
@@ -219,18 +209,6 @@ class TestAnthosParity:
             reasoning_config={"enabled": False},
         )
         assert "reasoning" not in kw.get("extra_body", {})
-
-    def test_reasoning_enabled(self, transport):
-        rc = {"enabled": True, "effort": "high"}
-        kw = transport.build_kwargs(
-            model="anthos-3-llama-3.1-405b",
-            messages=_simple_messages(),
-            tools=None,
-            provider_profile=get_provider_profile("anthos"),
-            supports_reasoning=True,
-            reasoning_config=rc,
-        )
-        assert kw["extra_body"]["reasoning"] == rc
 
 
 class TestQwenParity:

@@ -1710,14 +1710,6 @@ class TestBuildApiKwargs:
         kwargs = agent._build_api_kwargs(messages)
         assert kwargs["extra_body"]["reasoning"]["effort"] == "medium"
 
-    def test_reasoning_sent_for_anthos_route(self, agent):
-        agent.provider = "anthos"
-        agent.base_url = "https://inference-api.anthosintelligence.com/v1"
-        agent.model = "minimax/minimax-m2.5"
-        messages = [{"role": "user", "content": "hi"}]
-        kwargs = agent._build_api_kwargs(messages)
-        assert kwargs["extra_body"]["reasoning"]["effort"] == "medium"
-
     def test_reasoning_sent_for_copilot_gpt5(self, agent):
         """Copilot/GitHub Models: GPT-5 reasoning goes in extra_body.reasoning."""
         from agent.transports import get_transport

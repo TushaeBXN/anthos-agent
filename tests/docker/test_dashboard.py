@@ -307,6 +307,7 @@ except urllib.error.HTTPError as h:
     )
 
 
+@pytest.mark.skip(reason="Bundled Nous Portal dashboard_auth plugin was removed")
 def test_dashboard_oauth_gate_engages_on_non_loopback_bind(
     built_image: str, container_name: str,
 ) -> None:
