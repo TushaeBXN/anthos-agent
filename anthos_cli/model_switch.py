@@ -1305,6 +1305,44 @@ def list_authenticated_providers(
     results: List[dict] = []
     seen_slugs: set = set()  # lowercase-normalized to catch case variants (#9545)
     seen_mdev_ids: set = set()  # prevent duplicate entries for aliases (e.g. kimi-coding + kimi-coding-cn)
+
+    # Local Anthos (Ollama) — always discover live installed models from Ollama
+    # without requiring any cloud/portal login.
+    try:
+        import json as _json
+        import urllib.request as _urlreq
+
+        _anthos_base = (
+            os.environ.get("ANTHOS_BASE_URL", "").strip()
+            or os.environ.get("OLLAMA_HOST", "").strip()
+            or "http://127.0.0.1:11434/v1"
+        ).rstrip("/")
+        if not _anthos_base.endswith("/v1"):
+            _anthos_base = f"{_anthos_base}/v1"
+        _live_anthos: List[str] = []
+        try:
+            with _urlreq.urlopen(f"{_anthos_base}/models", timeout=2.0) as _resp:
+                _payload = _json.loads(_resp.read().decode("utf-8"))
+                _live_anthos = [
+                    m["id"] for m in _payload.get("data", [])
+                    if isinstance(m, dict) and m.get("id")
+                ]
+        except Exception:
+            _live_anthos = list(_PROVIDER_MODELS.get("anthos", []))
+        if _live_anthos:
+            _top = _live_anthos[:max_models] if max_models is not None else _live_anthos
+            results.append({
+                "slug": "anthos",
+                "name": "Anthos (Local)",
+                "is_current": str(current_provider or "").strip().lower() in {"anthos", "anthos-local", "anthos-ollama"},
+                "is_user_defined": False,
+                "models": _top,
+                "total_models": len(_live_anthos),
+                "source": "ollama-live",
+            })
+            seen_slugs.add("anthos")
+    except Exception:
+        pass
     # Effective base URLs of every built-in row we emit (normalized lower+rstrip).
     # Section 4 uses this to hide ``custom_providers`` entries that point at the
     # same endpoint as a built-in (e.g. a user-defined "my-dashscope" on
