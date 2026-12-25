@@ -63,10 +63,6 @@ anthos = ProviderProfile(
     supports_vision=True,
     fallback_models=(
         "anthos-1.5-bf16-dpo-q8:latest",
-        "anthos-1.5-bf16-dpo-q6k:latest",
-        "qwen3-vl:8b-instruct",
-        "anthos-v2:latest",
-        "hf.co/TushaeBXN/anthos-1",
     ),
     default_max_tokens=4096,
 )
