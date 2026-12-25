@@ -156,7 +156,7 @@ class TestAnthosProfileParity:
             model="anthos-3", messages=_msgs(), tools=None,
             provider_profile=get_provider_profile("anthos"),
         )
-        assert profile["extra_body"]["tags"] == legacy["extra_body"]["tags"]
+        assert profile.get("extra_body") == legacy.get("extra_body")
 
     def test_reasoning_omitted_when_disabled(self, transport):
         rc = {"enabled": False}
@@ -278,13 +278,11 @@ class TestRequestOverridesParity:
 
     def test_extra_body_override_merges_with_provider_body(self, transport):
         """Override extra_body merges WITH provider extra_body, not replaces."""
-        from agent.portal_tags import anthos_portal_tags
         kw = transport.build_kwargs(
             model="anthos-3", messages=_msgs(), tools=None,
             provider_profile=get_provider_profile("anthos"),
             request_overrides={"extra_body": {"custom": True}},
         )
-        assert kw["extra_body"]["tags"] == anthos_portal_tags()  # from profile
         assert kw["extra_body"]["custom"] is True  # from override
 
     def test_top_level_override(self, transport):

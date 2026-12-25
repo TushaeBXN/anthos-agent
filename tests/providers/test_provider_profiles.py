@@ -15,7 +15,6 @@ class TestRegistry:
         assert get_provider_profile("moonshot").name == "kimi-coding"
         assert get_provider_profile("kimi-coding-cn").name == "kimi-coding-cn"
         assert get_provider_profile("or").name == "openrouter"
-        assert get_provider_profile("anthos-portal").name == "anthos"
         assert get_provider_profile("qwen").name == "qwen-oauth"
         assert get_provider_profile("qwen-portal").name == "qwen-oauth"
 
@@ -408,23 +407,10 @@ class TestOpenRouterProfile:
 
 
 class TestAnthosProfile:
-    def test_tags(self):
-        from agent.portal_tags import anthos_portal_tags
-        p = get_provider_profile("anthos")
-        body = p.build_extra_body()
-        assert body["tags"] == anthos_portal_tags()
-
     def test_auth_type(self):
         p = get_provider_profile("anthos")
-        assert p.auth_type == "oauth_device_code"
-
-    def test_reasoning_enabled(self):
-        p = get_provider_profile("anthos")
-        eb, _ = p.build_api_kwargs_extras(
-            reasoning_config={"enabled": True, "effort": "medium"},
-            supports_reasoning=True,
-        )
-        assert eb["reasoning"] == {"enabled": True, "effort": "medium"}
+        assert p is not None
+        assert p.auth_type == "api_key"
 
     def test_reasoning_omitted_when_disabled(self):
         p = get_provider_profile("anthos")

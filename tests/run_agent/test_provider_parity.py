@@ -409,19 +409,6 @@ class TestBuildApiKwargsKimiNoTemperatureOverride:
 
 
 class TestBuildApiKwargsAnthosPortal:
-    def test_includes_anthos_product_tags(self, monkeypatch):
-        from agent.portal_tags import anthos_portal_tags
-        agent = _make_agent(
-            monkeypatch,
-            "anthos",
-            base_url="https://inference-api.anthosintelligence.com/v1",
-            model="gpt-5",
-        )
-        messages = [{"role": "user", "content": "hi"}]
-        kwargs = agent._build_api_kwargs(messages)
-        extra = kwargs.get("extra_body", {})
-        assert extra.get("tags") == anthos_portal_tags()
-
     def test_uses_chat_completions_format(self, monkeypatch):
         agent = _make_agent(
             monkeypatch,

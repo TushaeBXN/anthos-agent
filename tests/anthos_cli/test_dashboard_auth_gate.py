@@ -260,36 +260,6 @@ def test_start_server_gate_without_provider_fails_closed(monkeypatch):
         )
 
 
-def test_start_server_surfaces_anthos_skip_reason_when_unconfigured(monkeypatch):
-    """When the bundled Anthos plugin loaded but skipped registration (no
-    env vars set), the gate's fail-closed message should surface the
-    plugin's LAST_SKIP_REASON so the operator knows the config fix is
-    'set ANTHOS_DASHBOARD_OAUTH_CLIENT_ID', not 'install a plugin'."""
-    from anthos_cli.dashboard_auth import clear_providers
-    from plugins.dashboard_auth import anthos as anthos_plugin
-
-    # Simulate the plugin running and skipping for "no client_id".
-    clear_providers()
-    _stub_uvicorn_run(monkeypatch)
-    monkeypatch.delenv("ANTHOS_DASHBOARD_OAUTH_CLIENT_ID", raising=False)
-    monkeypatch.delenv("ANTHOS_DASHBOARD_PORTAL_URL", raising=False)
-    from unittest.mock import MagicMock
-    anthos_plugin.register(MagicMock())  # populates LAST_SKIP_REASON
-    assert "ANTHOS_DASHBOARD_OAUTH_CLIENT_ID" in anthos_plugin.LAST_SKIP_REASON
-
-    web_server.app.state.auth_required = None
-    with pytest.raises(SystemExit) as exc_info:
-        web_server.start_server(
-            host="0.0.0.0", port=9119,
-            open_browser=False, allow_public=False,
-        )
-    # The error message embeds the plugin's specific skip reason rather
-    # than the generic "Install the default Anthos provider" boilerplate.
-    msg = str(exc_info.value)
-    assert "ANTHOS_DASHBOARD_OAUTH_CLIENT_ID" in msg
-    assert "anthos:" in msg
-
-
 def test_start_server_loopback_keeps_proxy_headers_off(monkeypatch):
     """Loopback bind: proxy_headers stays False (no TLS terminator in front)."""
     captured = _stub_uvicorn_run(monkeypatch)

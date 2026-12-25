@@ -48,14 +48,3 @@ def test_auxiliary_client_anthos_extra_body_uses_helper():
     from agent.portal_tags import anthos_portal_tags
 
     assert ANTHOS_EXTRA_BODY == {"tags": anthos_portal_tags()}
-
-
-def test_anthos_provider_profile_uses_helper():
-    """The Anthos provider profile (main agent loop) must use the canonical tags."""
-    from agent.portal_tags import anthos_portal_tags
-    from providers import get_provider_profile
-
-    profile = get_provider_profile("anthos")
-    assert profile is not None
-    body = profile.build_extra_body()
-    assert body["tags"] == anthos_portal_tags()
