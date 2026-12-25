@@ -114,7 +114,7 @@ def _ollama_context_limit_error(agent: Any, request_tokens: int) -> Optional[str
         provider.lower() in {"anthos", "anthos-local", "anthos-ollama"}
         or model.lower().startswith("anthos")
     )
-    min_ctx = 16_384 if is_anthos_local else MINIMUM_CONTEXT_LENGTH
+    min_ctx = MINIMUM_CONTEXT_LENGTH
     if runtime_ctx >= min_ctx:
         return None
 
