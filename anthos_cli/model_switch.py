@@ -1325,7 +1325,7 @@ def list_authenticated_providers(
                 _payload = _json.loads(_resp.read().decode("utf-8"))
                 _live_anthos = [
                     m["id"] for m in _payload.get("data", [])
-                    if isinstance(m, dict) and m.get("id")
+                    if isinstance(m, dict) and m.get("id") and not str(m["id"]).startswith("anthos-ctx")
                 ]
         except Exception:
             _live_anthos = list(_PROVIDER_MODELS.get("anthos", []))
