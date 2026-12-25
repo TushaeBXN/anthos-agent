@@ -33,19 +33,35 @@ Launch the native Anthos Desktop app (requires Node.js 20.19+ or 22.12+):
 anthos desktop
 ```
 
-## Anthos 1 (4B) — Local-First Model
+## Anthos 1.5 (8B Multimodal) & Anthos 1 (4B) — Local-First Models
 
-Anthos Agent is built to run **Anthos 1 (`v3.5f`)** out of the box — a custom post-trained 4B model published on Hugging Face at [`TushaeBXN/anthos-1`](https://huggingface.co/TushaeBXN/anthos-1):
+Anthos Agent is built to run **Anthos 1.5** (flagship 8B multimodal coding & vision model) and **Anthos 1 (`v3.5f`)** (compact 4B model) 100% locally via Ollama at \$0 cloud cost:
 
-- **Size & Format:** `2.38 GiB` (`Q4_K_M` GGUF) — runs 100% locally via Ollama at \$0 cloud cost.
-- **Hardware:** Runs smoothly on Apple Silicon (M1–M4, 8 GB+ unified memory) or any modern CPU/GPU with Ollama.
-- **Verification-First:** Trained for grounded responses, low hallucination, and honest abstention when live data isn't available.
+### Anthos 1.5 (8B Multimodal — Recommended)
+Published on Hugging Face at [`TushaeBXN/anthos-1.5-GGUF`](https://huggingface.co/TushaeBXN/anthos-1.5-GGUF):
+
+- **Format & Size:** `Q8_0` (`8.9 GB` text / `9.6 GB` vision-active) and `Q6_K` (`7.6 GB`) GGUFs with `BF16-mmproj` vision projector — runs 100% GPU on Apple Silicon (16 GB+ unified memory).
+- **Verified Benchmarks (Strict Graduation Gate PASS):**
+  - **Frozen Suite:** `10/10 (100%)` on `Q8_0` (`9/10` on `Q6_K`)
+  - **Blind Suite:** `16/20 (80%)` on `Q8_0` (`90.0%` Python impl) · `17/20 (85%)` on `Q6_K` (`100%` debugging)
+  - **Combined:** `26/30 (86.7%)` with `30/30` cold-vs-repeat exact match and verified multimodal vision (OCR + chart/UI comprehension)
+- **Quick Setup:**
+  ```bash
+  ollama pull hf.co/TushaeBXN/anthos-1.5-GGUF
+  anthos setup
+  ```
+
+### Anthos 1 (4B Compact — Lightweight)
+Published on Hugging Face at [`TushaeBXN/anthos-1`](https://huggingface.co/TushaeBXN/anthos-1):
+
+- **Size & Format:** `2.38 GiB` (`Q4_K_M` GGUF) — runs smoothly on Apple Silicon (M1–M4, 8 GB+ unified memory) or any modern CPU/GPU with Ollama.
 - **Quick Setup:**
   ```bash
   ollama pull hf.co/TushaeBXN/anthos-1
   anthos setup
   ```
-- **Model Independence:** Need more horsepower for heavy multi-file refactors? Switch to any local Ollama model or API-key provider (OpenRouter, Anthropic, OpenAI, Gemini, etc.) anytime with `anthos model`.
+
+- **Model Independence:** Switch between Anthos 1.5, Anthos 1, any local Ollama model, or API-key providers (OpenRouter, Anthropic, OpenAI, Gemini, etc.) anytime with `anthos model`.
 
 > **Licensing:** Anthos Agent is open-source under the [MIT License](LICENSE) (the **Anthos Intelligence** name and logo are reserved trademarks).
 
@@ -116,16 +132,16 @@ Run `source .venv/bin/activate` again in each new terminal.
 
 ### Provider setup
 
-**Anthos 1 (local Ollama — recommended, no API key required):**
+**Anthos 1.5 / Anthos 1 (local Ollama — recommended, no API key required):**
 ```yaml
 # ~/.anthos/config.yaml
 model:
-  default: anthos-v2:latest
+  default: anthos-1.5-bf16-dpo-q8:latest
   provider: anthos
   base_url: http://localhost:11434/v1
   context_length: 16384
 ```
-Or switch interactively with `anthos model` and select **Anthos AI (Anthos 1)** → `anthos-v2:latest`.
+Or pull directly from Hugging Face (`ollama pull hf.co/TushaeBXN/anthos-1.5-GGUF`) and switch interactively with `anthos model` → **Anthos AI**.
 
 **Anthropic (Claude):**
 ```bash
