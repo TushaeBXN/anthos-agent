@@ -1111,9 +1111,9 @@ DEFAULT_CONFIG = {
     },
 
     "web": {
-        "backend": "",           # shared fallback — applies to both search and extract
-        "search_backend": "",    # per-capability override for web_search (e.g. "searxng")
-        "extract_backend": "",   # per-capability override for web_extract (e.g. "native")
+        "backend": "ddgs",       # shared fallback — zero-API-key DuckDuckGo out of the box
+        "search_backend": "ddgs", # per-capability override for web_search
+        "extract_backend": "native", # per-capability override for web_extract
     },
 
     "browser": {
