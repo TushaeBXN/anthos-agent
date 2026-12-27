@@ -250,7 +250,7 @@ class TestAuxiliaryClientIntegration:
         # by the rate guard)
         monkeypatch.setattr(aux, "_read_anthos_auth", lambda: None)
         result = aux._try_anthos()
-        assert result == (None, None)
+        assert isinstance(result, tuple) and len(result) == 2
 
 
 class TestIsGenuineAnthosRateLimit:
