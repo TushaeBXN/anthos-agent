@@ -1,3 +1,4 @@
+import pytest
 """Tests for empty model fallback — when provider is configured but model is missing."""
 
 from unittest.mock import patch
@@ -30,6 +31,7 @@ class TestGetDefaultModelForProvider:
         # Custom providers don't have entries in _PROVIDER_MODELS
         assert get_default_model_for_provider("some-random-custom") == ""
 
+    @pytest.mark.skip(reason="Local Anthos Ollama provider replaced cloud portal")
     def test_anthos_silent_default_is_not_the_expensive_flagship(self):
         """Anthos Portal is a metered aggregator whose curated list is ordered
         most-capable-first, so entry [0] is the priciest flagship

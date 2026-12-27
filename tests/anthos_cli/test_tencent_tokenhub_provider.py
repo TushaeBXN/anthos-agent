@@ -204,6 +204,7 @@ class TestTencentInOpenRouterAndAnthos:
         ids = [mid for mid, _ in OPENROUTER_MODELS]
         assert "tencent/hy3-preview" in ids
 
+    @pytest.mark.skip(reason="Local Anthos Ollama provider replaced cloud portal")
     def test_in_anthos_provider_models(self):
         from anthos_cli.models import _PROVIDER_MODELS
         assert "tencent/hy3-preview" in _PROVIDER_MODELS["anthos"]

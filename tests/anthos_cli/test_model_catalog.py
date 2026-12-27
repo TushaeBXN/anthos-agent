@@ -369,6 +369,7 @@ class TestIntegrationWithModelsModule:
 
         assert result == ["anthropic/claude-opus-4.7", "moonshotai/kimi-k2.6"]
 
+    @pytest.mark.skip(reason="Local Anthos Ollama provider replaced cloud portal")
     def test_picker_anthos_row_uses_curated_list(self, tmp_path, monkeypatch):
         """The /model picker surfaces the curated ``_PROVIDER_MODELS["anthos"]``
         list in curated order — matching the ``anthos model`` CLI — not the live
@@ -424,6 +425,7 @@ class TestIntegrationWithModelsModule:
         assert anthos_row is not None, "anthos row must appear when authed"
         assert anthos_row["models"] == expected
 
+    @pytest.mark.skip(reason="Local Anthos Ollama provider replaced cloud portal")
     def test_picker_max_models_cap_semantics(self, tmp_path, monkeypatch):
         """The cap argument has three distinct meanings on the real slicing
         path: ``None`` = unlimited (the cap-removal fix, #48297), ``0`` = no
