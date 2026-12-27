@@ -33,35 +33,29 @@ Launch the native Anthos Desktop app (requires Node.js 20.19+ or 22.12+):
 anthos desktop
 ```
 
-## Anthos 1.5 (8B Multimodal) & Anthos 1 (4B) — Local-First Models
+## Anthos 1.6 (8B Security-Hardened Vision-Language) — Flagship Local Model
 
-Anthos Agent is built to run **Anthos 1.5** (flagship 8B multimodal coding & vision model) and **Anthos 1 (`v3.5f`)** (compact 4B model) 100% locally via Ollama at \$0 cloud cost:
+Anthos Agent is built to run **Anthos 1.6** (security-hardened 8B multimodal coding & vision model) 100% locally via Ollama at \$0 cloud cost:
 
-### Anthos 1.5 (8B Multimodal — Recommended)
-Published on Hugging Face at [`TushaeBXN/anthos-1.5-GGUF`](https://huggingface.co/TushaeBXN/anthos-1.5-GGUF):
+### Anthos 1.6 (8B Vision-Language — Recommended)
+Published on Hugging Face at [`TushaeBXN/anthos-1.6-GGUF`](https://huggingface.co/TushaeBXN/anthos-1.6-GGUF):
 
-- **Format & Size:** `Q8_0` (`8.9 GB` text / `9.6 GB` vision-active) and `Q6_K` (`7.6 GB`) GGUFs with `BF16-mmproj` vision projector — runs 100% GPU on Apple Silicon (16 GB+ unified memory).
-- **Verified Benchmarks (Strict Graduation Gate PASS):**
-  - **Frozen Suite:** `10/10 (100%)` on `Q8_0` (`9/10` on `Q6_K`)
-  - **Blind Suite:** `16/20 (80%)` on `Q8_0` (`90.0%` Python impl) · `17/20 (85%)` on `Q6_K` (`100%` debugging)
-  - **Combined:** `26/30 (86.7%)` with `30/30` cold-vs-repeat exact match and verified multimodal vision (OCR + chart/UI comprehension)
+- **Format & Size:** `Anthos-1.6-8B-VL.Q8_0.gguf` (`8.71 GB`) + `BF16-mmproj` vision projector — runs `9.6 GB` at **100% GPU** on 16 GB Apple Silicon (M4).
+- **Verified Benchmarks (`Q8_0` in Real Ollama):**
+  - **Security & Containment (`anthos-security-evals`):** `18/18 (100.0%)` security & identity probes (`21/22 = 95.5%` overall) — identity embedded directly in weights with no `SYSTEM` prompt required
+  - **Python Coding & Debugging (30 tasks):** `27/30 (90.0%)` combined — `18/20 (90.0%)` Blind (`5/5` Debugging, `5/5` Execution & Testing), `9/10` Frozen, `0` placeholders / `0` unsupported claims
+  - **Multimodal Vision:** Full `BF16` vision encoder preserved (`vision_trainable=0`)
 - **Quick Setup:**
   ```bash
-  ollama pull hf.co/TushaeBXN/anthos-1.5-GGUF
+  ollama pull hf.co/TushaeBXN/anthos-1.6-GGUF
   anthos setup
   ```
 
-### Anthos 1 (4B Compact — Lightweight)
-Published on Hugging Face at [`TushaeBXN/anthos-1`](https://huggingface.co/TushaeBXN/anthos-1):
+### Previous Releases
+- **Anthos 1.5 (8B Multimodal):** [`TushaeBXN/anthos-1.5-GGUF`](https://huggingface.co/TushaeBXN/anthos-1.5-GGUF) — `26/30 (86.7%)` combined strict gate (`10/10` frozen, `16–17/20` blind).
+- **Anthos 1 (4B Compact):** [`TushaeBXN/anthos-1`](https://huggingface.co/TushaeBXN/anthos-1) — `2.38 GiB` (`Q4_K_M` GGUF) for 8 GB setups.
 
-- **Size & Format:** `2.38 GiB` (`Q4_K_M` GGUF) — runs smoothly on Apple Silicon (M1–M4, 8 GB+ unified memory) or any modern CPU/GPU with Ollama.
-- **Quick Setup:**
-  ```bash
-  ollama pull hf.co/TushaeBXN/anthos-1
-  anthos setup
-  ```
-
-- **Model Independence:** Switch between Anthos 1.5, Anthos 1, any local Ollama model, or API-key providers (OpenRouter, Anthropic, OpenAI, Gemini, etc.) anytime with `anthos model`.
+- **Model Independence:** Switch between Anthos 1.6, Anthos 1.5, Anthos 1, any local Ollama model, or API-key providers (OpenRouter, Anthropic, OpenAI, Gemini, etc.) anytime with `anthos model`.
 
 > **Licensing:** Anthos Agent is open-source under the [MIT License](LICENSE) (the **Anthos Intelligence** name and logo are reserved trademarks).
 
@@ -132,16 +126,16 @@ Run `source .venv/bin/activate` again in each new terminal.
 
 ### Provider setup
 
-**Anthos 1.5 / Anthos 1 (local Ollama — recommended, no API key required):**
+**Anthos 1.6 (local Ollama — recommended, no API key required):**
 ```yaml
 # ~/.anthos/config.yaml
 model:
-  default: anthos-1.5-bf16-dpo-q8:latest
+  default: anthos-1.6-q8:latest
   provider: anthos
   base_url: http://localhost:11434/v1
-  context_length: 16384
+  ollama_num_ctx: 8192
 ```
-Or pull directly from Hugging Face (`ollama pull hf.co/TushaeBXN/anthos-1.5-GGUF`) and switch interactively with `anthos model` → **Anthos AI**.
+Or pull directly from Hugging Face (`ollama pull hf.co/TushaeBXN/anthos-1.6-GGUF`) and switch interactively with `anthos model` → **Anthos (Local)**.
 
 **Anthropic (Claude):**
 ```bash

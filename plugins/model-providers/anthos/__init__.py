@@ -54,14 +54,15 @@ else:
 anthos = ProviderProfile(
     name="anthos",
     aliases=("anthos-local", "anthos-ollama", "anthos-gpu"),
-    display_name="Anthos AI (Anthos 1.5 / Local)",
-    description=f"Anthos 1.5 (Q8_0 / Q6_K) & Anthos 1 by Brian Tushae Thomas — {_mode} ({_base_url})",
+    display_name="Anthos AI (Anthos 1.6 / Local)",
+    description=f"Anthos 1.6 (Security-Hardened 8B VL) & Anthos 1.5 by Brian Tushae Thomas — {_mode} ({_base_url})",
     env_vars=("ANTHOS_API_KEY", "ANTHOS_BASE_URL"),
     base_url=_base_url,
     auth_type="api_key",
     supports_health_check=True,
     supports_vision=True,
     fallback_models=(
+        "anthos-1.6-q8:latest",
         "anthos-1.5-bf16-dpo-q8:latest",
     ),
     default_max_tokens=4096,
