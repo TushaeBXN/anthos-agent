@@ -1633,7 +1633,13 @@ def _try_anthos(vision: bool = False) -> Tuple[Optional[OpenAI], Optional[str]]:
 
     anthos = _read_anthos_auth()
     runtime = _resolve_anthos_runtime_api(force_refresh=False)
-    if runtime and runtime.get("source") == "local_ollama" and not anthos and not os.getenv("ANTHOS_BASE_URL"):
+    if (
+        isinstance(runtime, tuple)
+        and len(runtime) >= 1
+        and runtime[0] == "ollama"
+        and not anthos
+        and not os.getenv("ANTHOS_BASE_URL")
+    ):
         runtime = None
     if runtime is None and not anthos:
         logger.warning(
