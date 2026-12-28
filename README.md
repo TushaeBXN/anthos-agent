@@ -13,6 +13,24 @@
 
 Use any model you want — OpenRouter (200+ models), OpenAI, Anthropic, or your own endpoint. Switch with `anthos model` — no code changes, no lock-in.
 
+---
+
+## 🔒 Zero Telemetry. Zero Silent Cloud Leaks. Fail-Closed Local Privacy.
+
+Unlike "open-source" AI harnesses that silently upload your chats, tool outputs, or tab titles to cloud telemetry collectors even when you select a local model, **Anthos Agent is built to keep your work on your machine:**
+
+- **Zero Phoning Home:** No OpenTelemetry collectors, no PostHog/Sentry analytics, no hidden session uploads on thumbs-up/down or message delete. Skill usage tracking (`tools/skill_usage.py`) stays strictly **local on disk**.
+- **No Remote Kill Switches:** Runs 100% offline with local Ollama models—no remote UI lockouts.
+- **Fail-Closed Local Mode (`ANTHOS_NO_CLOUD_FALLBACK`):** Auxiliary side tasks (context compression, session search, vision) use your main local provider first—and with `ANTHOS_NO_CLOUD_FALLBACK=1` (or `ANTHOS_LOCAL_ONLY=1`, or `auxiliary.no_cloud_fallback: true` in `config.yaml`), Anthos **refuses to fall back** to any cloud API keys in your environment (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, etc.), failing closed instead of leaking local chats.
+- **Offline Guardrails & Secret Redaction:** [`anthos_guardrails.py`](anthos_guardrails.py) runs locally offline to redact PII (emails, phones, SSNs, IPs) and leaked API keys (`sk-ant-`, `sk-proj-`, `ghp_`, `AKIA`).
+
+```bash
+# Strict local-only mode — guarantees zero cloud fallback for side tasks
+export ANTHOS_NO_CLOUD_FALLBACK=1   # or ANTHOS_LOCAL_ONLY=1
+```
+
+---
+
 ## Web Workspace (`anthos dashboard`)
 
 ![Anthos Agent Web Workspace](docs/design/anthos-agent-web-workspace.png)

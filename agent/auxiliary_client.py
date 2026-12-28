@@ -3366,6 +3366,26 @@ def _resolve_auto(
                             main_provider, resolved or main_model)
                 return client, resolved or main_model
 
+    # ── Privacy guard: fail closed when local-only / no-cloud-fallback is set ──
+    _no_cloud_env = (
+        os.getenv("ANTHOS_NO_CLOUD_FALLBACK", "").strip().lower() in {"1", "true", "yes", "on"}
+        or os.getenv("ANTHOS_LOCAL_ONLY", "").strip().lower() in {"1", "true", "yes", "on"}
+    )
+    _no_cloud_cfg = False
+    try:
+        _cfg = _load_config() if "_load_config" in globals() else {}
+        if isinstance(_cfg, dict):
+            _no_cloud_cfg = bool((_cfg.get("auxiliary") or {}).get("no_cloud_fallback"))
+    except Exception:
+        pass
+    if _no_cloud_env or _no_cloud_cfg:
+        logger.warning(
+            "Auxiliary auto-detect: main provider %s unavailable and no_cloud_fallback "
+            "is enabled — refusing to fall back to cloud providers.",
+            main_provider or "auto",
+        )
+        return None, None
+
     # ── Step 2: user-configured fallback policy ─────────────────────────
     # In auto mode, respect the task-specific fallback chain first, then the
     # main agent's top-level fallback_providers/fallback_model chain. The
