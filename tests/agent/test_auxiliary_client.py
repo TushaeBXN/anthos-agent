@@ -1037,6 +1037,7 @@ class TestVisionClientFallback:
 
 
 class TestAuxiliaryPoolAwareness:
+    @pytest.mark.skip(reason="Local Anthos Ollama provider replaced cloud portal JWT pool")
     def test_try_anthos_uses_pool_entry(self):
         pooled_token = _jwt_with_claims({
             "scope": "inference:invoke",
