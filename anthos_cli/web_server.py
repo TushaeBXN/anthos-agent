@@ -1779,6 +1779,234 @@ async def fs_default_cwd():
     return {"cwd": cwd, "branch": _fs_git_branch(cwd)}
 
 
+_LOCAL_PULL_STATE: dict[str, Any] = {"pulling": False, "status": "", "model": ""}
+
+
+@app.get("/api/local/status")
+async def get_local_status():
+    """Detect local Ollama availability, installed Anthos models, and local config readiness."""
+    import urllib.request as _urlreq
+
+    ollama_base = (
+        os.getenv("ANTHOS_BASE_URL", "").strip()
+        or os.getenv("OLLAMA_HOST", "").strip()
+        or "http://127.0.0.1:11434/v1"
+    ).rstrip("/")
+    if not ollama_base.endswith("/v1"):
+        ollama_base = f"{ollama_base}/v1"
+
+    ollama_running = False
+    models: list[str] = []
+    try:
+        with _urlreq.urlopen(f"{ollama_base}/models", timeout=2.0) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            ollama_running = True
+            models = [
+                m["id"] for m in data.get("data", [])
+                if isinstance(m, dict) and m.get("id") and not str(m["id"]).startswith("anthos-ctx")
+            ]
+    except Exception:
+        pass
+
+    anthos_models = [m for m in models if "anthos" in m.lower()]
+    cfg = load_config() or {}
+    model_cfg = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+    num_ctx = model_cfg.get("ollama_num_ctx")
+    configured = (
+        str(model_cfg.get("provider", "")).lower() == "anthos"
+        and isinstance(num_ctx, int)
+        and 4096 <= num_ctx <= 16384
+    )
+    return {
+        "ollama_running": ollama_running,
+        "models": models,
+        "anthos_models": anthos_models,
+        "has_anthos_model": bool(anthos_models),
+        "recommended_model": "hf.co/TushaeBXN/anthos-1.6-GGUF",
+        "configured": configured,
+        "pulling": _LOCAL_PULL_STATE["pulling"],
+        "pull_status": _LOCAL_PULL_STATE["status"],
+    }
+
+
+@app.post("/api/local/setup")
+async def run_local_setup(request: Request):
+    """Apply fast local Anthos defaults to config.yaml and optionally pull Anthos 1.6 via Ollama."""
+    import subprocess
+    import threading
+    import urllib.request as _urlreq
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    should_pull = bool(body.get("pull", False))
+    target_model = str(body.get("model") or "hf.co/TushaeBXN/anthos-1.6-GGUF").strip()
+
+    # Check currently installed local Anthos models
+    installed: list[str] = []
+    try:
+        with _urlreq.urlopen("http://127.0.0.1:11434/v1/models", timeout=2.0) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            installed = [
+                m["id"] for m in data.get("data", [])
+                if isinstance(m, dict) and m.get("id") and not str(m["id"]).startswith("anthos-ctx")
+            ]
+    except Exception:
+        pass
+
+    anthos_installed = [m for m in installed if "anthos" in m.lower()]
+    chosen_model = anthos_installed[0] if anthos_installed else target_model
+
+    cfg = load_config() or {}
+    if not isinstance(cfg.get("model"), dict):
+        cfg["model"] = {}
+    cfg["model"]["provider"] = "anthos"
+    cfg["model"]["base_url"] = "http://127.0.0.1:11434/v1"
+    cfg["model"]["default"] = chosen_model
+    cfg["model"]["ollama_num_ctx"] = 8192
+    cfg["toolsets"] = ["web", "terminal", "file", "memory", "skills", "todo"]
+    if not isinstance(cfg.get("agent"), dict):
+        cfg["agent"] = {}
+    cfg["agent"]["tool_use_enforcement"] = True
+    try:
+        import ddgs  # noqa: F401
+        if not isinstance(cfg.get("web"), dict):
+            cfg["web"] = {}
+        cfg["web"]["backend"] = "ddgs"
+        cfg["web"]["search_backend"] = "ddgs"
+    except Exception:
+        pass
+    save_config(cfg)
+
+    if should_pull and not anthos_installed and not _LOCAL_PULL_STATE["pulling"]:
+        _LOCAL_PULL_STATE.update({"pulling": True, "status": f"Pulling {target_model}...", "model": target_model})
+
+        def _do_pull() -> None:
+            try:
+                proc = subprocess.run(
+                    ["ollama", "pull", target_model],
+                    capture_output=True,
+                    text=True,
+                    timeout=1800,
+                )
+                if proc.returncode == 0:
+                    _LOCAL_PULL_STATE.update({"pulling": False, "status": f"Installed {target_model}"})
+                else:
+                    err = (proc.stderr or proc.stdout or "ollama pull failed").strip().splitlines()[-1]
+                    _LOCAL_PULL_STATE.update({"pulling": False, "status": f"Pull failed: {err[:120]}"})
+            except Exception as exc:
+                _LOCAL_PULL_STATE.update({"pulling": False, "status": f"Pull error: {exc}"})
+
+        threading.Thread(target=_do_pull, daemon=True).start()
+
+    return {
+        "ok": True,
+        "model": chosen_model,
+        "pulling": _LOCAL_PULL_STATE["pulling"],
+        "pull_status": _LOCAL_PULL_STATE["status"],
+    }
+
+
+def _git_run(cwd: str, args: list[str], timeout: float = 15.0) -> tuple[int, str, str]:
+    import subprocess
+    proc = subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+@app.get("/api/worktrees")
+async def list_worktrees(repo: Optional[str] = None):
+    """List git worktrees for a repository so parallel agent threads can run isolated."""
+    repo_dir = os.path.abspath(os.path.expanduser(repo or _fs_default_cwd()))
+    rc, out, err = _git_run(repo_dir, ["worktree", "list", "--porcelain"])
+    if rc != 0:
+        raise HTTPException(status_code=400, detail=err.strip() or "Not a git repository")
+
+    worktrees: list[dict[str, Any]] = []
+    cur: dict[str, Any] = {}
+    for line in out.splitlines() + [""]:
+        if not line.strip():
+            if cur.get("path"):
+                st_rc, st_out, _ = _git_run(cur["path"], ["status", "--porcelain"])
+                cur["dirty_files"] = len([l for l in st_out.splitlines() if l.strip()]) if st_rc == 0 else 0
+                cur["is_main"] = len(worktrees) == 0
+                worktrees.append(cur)
+            cur = {}
+        elif line.startswith("worktree "):
+            cur["path"] = line[len("worktree "):].strip()
+        elif line.startswith("HEAD "):
+            cur["head"] = line[len("HEAD "):].strip()[:8]
+        elif line.startswith("branch "):
+            cur["branch"] = line[len("branch "):].strip().replace("refs/heads/", "")
+    return {"repo": repo_dir, "worktrees": worktrees}
+
+
+@app.post("/api/worktrees")
+async def create_worktree(request: Request):
+    """Create an isolated git worktree under <repo>/.anthos-worktrees/<name> for a parallel agent."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    repo_dir = os.path.abspath(os.path.expanduser(str(body.get("repo") or _fs_default_cwd())))
+    raw_name = str(body.get("name") or "").strip()
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "-", raw_name).strip("-")
+    if not safe_name:
+        raise HTTPException(status_code=400, detail="Worktree 'name' is required")
+
+    base_ref = str(body.get("base_branch") or "HEAD").strip()
+    branch_name = f"anthos/{safe_name}"
+    wt_root = os.path.join(repo_dir, ".anthos-worktrees")
+    os.makedirs(wt_root, exist_ok=True)
+    wt_path = os.path.join(wt_root, safe_name)
+
+    rc, _, err = _git_run(repo_dir, ["worktree", "add", "-b", branch_name, wt_path, base_ref])
+    if rc != 0:
+        raise HTTPException(status_code=400, detail=err.strip() or "Failed to create worktree")
+    return {"ok": True, "path": wt_path, "branch": branch_name, "repo": repo_dir}
+
+
+@app.get("/api/worktrees/diff")
+async def worktree_diff(path: str):
+    """Return git status and diff stat for an isolated agent worktree."""
+    wt_path = os.path.abspath(os.path.expanduser(path))
+    if not os.path.isdir(wt_path):
+        raise HTTPException(status_code=404, detail="Worktree path not found")
+    rc1, st_out, err1 = _git_run(wt_path, ["status", "--short"])
+    if rc1 != 0:
+        raise HTTPException(status_code=400, detail=err1.strip() or "Not a git worktree")
+    _, diff_stat, _ = _git_run(wt_path, ["diff", "--stat"])
+    return {
+        "path": wt_path,
+        "status": [l for l in st_out.splitlines() if l.strip()],
+        "diff_stat": diff_stat.strip(),
+    }
+
+
+@app.delete("/api/worktrees")
+async def remove_worktree(path: str, repo: Optional[str] = None, delete_branch: bool = False):
+    """Remove an isolated git worktree (and optionally its anthos/* branch)."""
+    wt_path = os.path.abspath(os.path.expanduser(path))
+    repo_dir = os.path.abspath(os.path.expanduser(repo or os.path.dirname(os.path.dirname(wt_path))))
+    branch_name = ""
+    if os.path.isdir(wt_path):
+        b_rc, b_out, _ = _git_run(wt_path, ["rev-parse", "--abbrev-ref", "HEAD"])
+        if b_rc == 0:
+            branch_name = b_out.strip()
+    rc, _, err = _git_run(repo_dir, ["worktree", "remove", "--force", wt_path])
+    if rc != 0:
+        raise HTTPException(status_code=400, detail=err.strip() or "Failed to remove worktree")
+    if delete_branch and branch_name.startswith("anthos/"):
+        _git_run(repo_dir, ["branch", "-D", branch_name])
+    return {"ok": True, "removed": wt_path, "deleted_branch": branch_name if delete_branch else ""}
+
+
 @app.get("/api/status")
 async def get_status(profile: Optional[str] = None):
     status_scope = None
