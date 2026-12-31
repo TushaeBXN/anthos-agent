@@ -1908,6 +1908,105 @@ async def run_local_setup(request: Request):
     }
 
 
+def _git_run(cwd: str, args: list[str], timeout: float = 15.0) -> tuple[int, str, str]:
+    import subprocess
+    proc = subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+@app.get("/api/worktrees")
+async def list_worktrees(repo: Optional[str] = None):
+    """List git worktrees for a repository so parallel agent threads can run isolated."""
+    repo_dir = os.path.abspath(os.path.expanduser(repo or _fs_default_cwd()))
+    rc, out, err = _git_run(repo_dir, ["worktree", "list", "--porcelain"])
+    if rc != 0:
+        raise HTTPException(status_code=400, detail=err.strip() or "Not a git repository")
+
+    worktrees: list[dict[str, Any]] = []
+    cur: dict[str, Any] = {}
+    for line in out.splitlines() + [""]:
+        if not line.strip():
+            if cur.get("path"):
+                st_rc, st_out, _ = _git_run(cur["path"], ["status", "--porcelain"])
+                cur["dirty_files"] = len([l for l in st_out.splitlines() if l.strip()]) if st_rc == 0 else 0
+                cur["is_main"] = len(worktrees) == 0
+                worktrees.append(cur)
+            cur = {}
+        elif line.startswith("worktree "):
+            cur["path"] = line[len("worktree "):].strip()
+        elif line.startswith("HEAD "):
+            cur["head"] = line[len("HEAD "):].strip()[:8]
+        elif line.startswith("branch "):
+            cur["branch"] = line[len("branch "):].strip().replace("refs/heads/", "")
+    return {"repo": repo_dir, "worktrees": worktrees}
+
+
+@app.post("/api/worktrees")
+async def create_worktree(request: Request):
+    """Create an isolated git worktree under <repo>/.anthos-worktrees/<name> for a parallel agent."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    repo_dir = os.path.abspath(os.path.expanduser(str(body.get("repo") or _fs_default_cwd())))
+    raw_name = str(body.get("name") or "").strip()
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "-", raw_name).strip("-")
+    if not safe_name:
+        raise HTTPException(status_code=400, detail="Worktree 'name' is required")
+
+    base_ref = str(body.get("base_branch") or "HEAD").strip()
+    branch_name = f"anthos/{safe_name}"
+    wt_root = os.path.join(repo_dir, ".anthos-worktrees")
+    os.makedirs(wt_root, exist_ok=True)
+    wt_path = os.path.join(wt_root, safe_name)
+
+    rc, _, err = _git_run(repo_dir, ["worktree", "add", "-b", branch_name, wt_path, base_ref])
+    if rc != 0:
+        raise HTTPException(status_code=400, detail=err.strip() or "Failed to create worktree")
+    return {"ok": True, "path": wt_path, "branch": branch_name, "repo": repo_dir}
+
+
+@app.get("/api/worktrees/diff")
+async def worktree_diff(path: str):
+    """Return git status and diff stat for an isolated agent worktree."""
+    wt_path = os.path.abspath(os.path.expanduser(path))
+    if not os.path.isdir(wt_path):
+        raise HTTPException(status_code=404, detail="Worktree path not found")
+    rc1, st_out, err1 = _git_run(wt_path, ["status", "--short"])
+    if rc1 != 0:
+        raise HTTPException(status_code=400, detail=err1.strip() or "Not a git worktree")
+    _, diff_stat, _ = _git_run(wt_path, ["diff", "--stat"])
+    return {
+        "path": wt_path,
+        "status": [l for l in st_out.splitlines() if l.strip()],
+        "diff_stat": diff_stat.strip(),
+    }
+
+
+@app.delete("/api/worktrees")
+async def remove_worktree(path: str, repo: Optional[str] = None, delete_branch: bool = False):
+    """Remove an isolated git worktree (and optionally its anthos/* branch)."""
+    wt_path = os.path.abspath(os.path.expanduser(path))
+    repo_dir = os.path.abspath(os.path.expanduser(repo or os.path.dirname(os.path.dirname(wt_path))))
+    branch_name = ""
+    if os.path.isdir(wt_path):
+        b_rc, b_out, _ = _git_run(wt_path, ["rev-parse", "--abbrev-ref", "HEAD"])
+        if b_rc == 0:
+            branch_name = b_out.strip()
+    rc, _, err = _git_run(repo_dir, ["worktree", "remove", "--force", wt_path])
+    if rc != 0:
+        raise HTTPException(status_code=400, detail=err.strip() or "Failed to remove worktree")
+    if delete_branch and branch_name.startswith("anthos/"):
+        _git_run(repo_dir, ["branch", "-D", branch_name])
+    return {"ok": True, "removed": wt_path, "deleted_branch": branch_name if delete_branch else ""}
+
+
 @app.get("/api/status")
 async def get_status(profile: Optional[str] = None):
     status_scope = None
