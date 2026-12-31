@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useState } from 'react'
 
 import introCopyJsonl from './intro-copy.jsonl?raw'
 
@@ -154,9 +154,59 @@ function resolveCopy(personality?: string, seed?: number): IntroCopy {
   return pickCopy(copies, seed)
 }
 
+type LocalStatus = {
+  ollama_running: boolean
+  has_anthos_model: boolean
+  recommended_model: string
+  configured: boolean
+  pulling: boolean
+  pull_status: string
+}
+
 export function Intro({ personality, seed }: IntroProps) {
   const [mountSeed] = useState(() => Math.floor(Math.random() * 100000))
+  const [localStatus, setLocalStatus] = useState<LocalStatus | null>(null)
+  const [busy, setBusy] = useState(false)
   const copy = resolveCopy(personality, mountSeed + (seed ?? 0))
+
+  const refreshLocalStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/local/status')
+      if (res.ok) {
+        setLocalStatus((await res.json()) as LocalStatus)
+      }
+    } catch {
+      // Non-fatal: desktop works even if local status endpoint is unavailable.
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshLocalStatus()
+  }, [refreshLocalStatus])
+
+  useEffect(() => {
+    if (!localStatus?.pulling) return
+    const id = window.setInterval(() => void refreshLocalStatus(), 3000)
+    return () => window.clearInterval(id)
+  }, [localStatus?.pulling, refreshLocalStatus])
+
+  const handleOneClickSetup = async (pull: boolean) => {
+    setBusy(true)
+    try {
+      await fetch('/api/local/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pull })
+      })
+      await refreshLocalStatus()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const needsSetup =
+    localStatus !== null &&
+    (!localStatus.ollama_running || !localStatus.has_anthos_model || !localStatus.configured || localStatus.pulling)
 
   return (
     <div
@@ -198,6 +248,55 @@ export function Intro({ personality, seed }: IntroProps) {
             <path d="M31 43C20 42 14 34 15 21C21 21 26 24 29 29" stroke="url(#anthos-intro-gold)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </p>
+
+        {needsSetup && localStatus && (
+          <div className="pointer-events-auto mx-auto mt-5 flex max-w-md flex-col items-center gap-2.5 rounded-lg border border-[#C9A84C]/30 bg-[#111520]/90 px-4 py-3 text-xs text-[#F0F4FF]">
+            {!localStatus.ollama_running ? (
+              <>
+                <span className="text-[#8B9BB4]">
+                  Local Ollama not detected on port 11434. Start Ollama to run Anthos 1.6 locally at $0/mo.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void refreshLocalStatus()}
+                  className="rounded border border-[#C9A84C]/50 px-3 py-1 font-medium text-[#C9A84C] hover:bg-[#C9A84C]/10"
+                >
+                  Retry Detection
+                </button>
+              </>
+            ) : localStatus.pulling ? (
+              <span className="font-mono text-[#C9A84C]">{localStatus.pull_status || 'Pulling Anthos 1.6...'}</span>
+            ) : !localStatus.has_anthos_model ? (
+              <>
+                <span className="text-[#8B9BB4]">
+                  Ollama is ready. Install <strong className="text-[#F0F4FF]">Anthos 1.6 (8B VL)</strong> locally in one click.
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleOneClickSetup(true)}
+                  className="rounded bg-[#C9A84C] px-3.5 py-1.5 font-semibold text-[#0A0800] hover:opacity-90 disabled:opacity-50"
+                >
+                  {busy ? 'Starting...' : 'Install Anthos 1.6 (8B VL)'}
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="text-[#8B9BB4]">
+                  Apply fast local defaults (8K context, lean 13-tool stack) for your installed Anthos model.
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleOneClickSetup(false)}
+                  className="rounded bg-[#C9A84C] px-3.5 py-1.5 font-semibold text-[#0A0800] hover:opacity-90 disabled:opacity-50"
+                >
+                  {busy ? 'Applying...' : 'Apply Local Defaults'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

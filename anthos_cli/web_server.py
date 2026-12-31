@@ -1779,6 +1779,135 @@ async def fs_default_cwd():
     return {"cwd": cwd, "branch": _fs_git_branch(cwd)}
 
 
+_LOCAL_PULL_STATE: dict[str, Any] = {"pulling": False, "status": "", "model": ""}
+
+
+@app.get("/api/local/status")
+async def get_local_status():
+    """Detect local Ollama availability, installed Anthos models, and local config readiness."""
+    import urllib.request as _urlreq
+
+    ollama_base = (
+        os.getenv("ANTHOS_BASE_URL", "").strip()
+        or os.getenv("OLLAMA_HOST", "").strip()
+        or "http://127.0.0.1:11434/v1"
+    ).rstrip("/")
+    if not ollama_base.endswith("/v1"):
+        ollama_base = f"{ollama_base}/v1"
+
+    ollama_running = False
+    models: list[str] = []
+    try:
+        with _urlreq.urlopen(f"{ollama_base}/models", timeout=2.0) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            ollama_running = True
+            models = [
+                m["id"] for m in data.get("data", [])
+                if isinstance(m, dict) and m.get("id") and not str(m["id"]).startswith("anthos-ctx")
+            ]
+    except Exception:
+        pass
+
+    anthos_models = [m for m in models if "anthos" in m.lower()]
+    cfg = load_config() or {}
+    model_cfg = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+    num_ctx = model_cfg.get("ollama_num_ctx")
+    configured = (
+        str(model_cfg.get("provider", "")).lower() == "anthos"
+        and isinstance(num_ctx, int)
+        and 4096 <= num_ctx <= 16384
+    )
+    return {
+        "ollama_running": ollama_running,
+        "models": models,
+        "anthos_models": anthos_models,
+        "has_anthos_model": bool(anthos_models),
+        "recommended_model": "hf.co/TushaeBXN/anthos-1.6-GGUF",
+        "configured": configured,
+        "pulling": _LOCAL_PULL_STATE["pulling"],
+        "pull_status": _LOCAL_PULL_STATE["status"],
+    }
+
+
+@app.post("/api/local/setup")
+async def run_local_setup(request: Request):
+    """Apply fast local Anthos defaults to config.yaml and optionally pull Anthos 1.6 via Ollama."""
+    import subprocess
+    import threading
+    import urllib.request as _urlreq
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    should_pull = bool(body.get("pull", False))
+    target_model = str(body.get("model") or "hf.co/TushaeBXN/anthos-1.6-GGUF").strip()
+
+    # Check currently installed local Anthos models
+    installed: list[str] = []
+    try:
+        with _urlreq.urlopen("http://127.0.0.1:11434/v1/models", timeout=2.0) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            installed = [
+                m["id"] for m in data.get("data", [])
+                if isinstance(m, dict) and m.get("id") and not str(m["id"]).startswith("anthos-ctx")
+            ]
+    except Exception:
+        pass
+
+    anthos_installed = [m for m in installed if "anthos" in m.lower()]
+    chosen_model = anthos_installed[0] if anthos_installed else target_model
+
+    cfg = load_config() or {}
+    if not isinstance(cfg.get("model"), dict):
+        cfg["model"] = {}
+    cfg["model"]["provider"] = "anthos"
+    cfg["model"]["base_url"] = "http://127.0.0.1:11434/v1"
+    cfg["model"]["default"] = chosen_model
+    cfg["model"]["ollama_num_ctx"] = 8192
+    cfg["toolsets"] = ["web", "terminal", "file", "memory", "skills", "todo"]
+    if not isinstance(cfg.get("agent"), dict):
+        cfg["agent"] = {}
+    cfg["agent"]["tool_use_enforcement"] = True
+    try:
+        import ddgs  # noqa: F401
+        if not isinstance(cfg.get("web"), dict):
+            cfg["web"] = {}
+        cfg["web"]["backend"] = "ddgs"
+        cfg["web"]["search_backend"] = "ddgs"
+    except Exception:
+        pass
+    save_config(cfg)
+
+    if should_pull and not anthos_installed and not _LOCAL_PULL_STATE["pulling"]:
+        _LOCAL_PULL_STATE.update({"pulling": True, "status": f"Pulling {target_model}...", "model": target_model})
+
+        def _do_pull() -> None:
+            try:
+                proc = subprocess.run(
+                    ["ollama", "pull", target_model],
+                    capture_output=True,
+                    text=True,
+                    timeout=1800,
+                )
+                if proc.returncode == 0:
+                    _LOCAL_PULL_STATE.update({"pulling": False, "status": f"Installed {target_model}"})
+                else:
+                    err = (proc.stderr or proc.stdout or "ollama pull failed").strip().splitlines()[-1]
+                    _LOCAL_PULL_STATE.update({"pulling": False, "status": f"Pull failed: {err[:120]}"})
+            except Exception as exc:
+                _LOCAL_PULL_STATE.update({"pulling": False, "status": f"Pull error: {exc}"})
+
+        threading.Thread(target=_do_pull, daemon=True).start()
+
+    return {
+        "ok": True,
+        "model": chosen_model,
+        "pulling": _LOCAL_PULL_STATE["pulling"],
+        "pull_status": _LOCAL_PULL_STATE["status"],
+    }
+
+
 @app.get("/api/status")
 async def get_status(profile: Optional[str] = None):
     status_scope = None
