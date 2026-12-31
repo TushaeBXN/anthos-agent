@@ -100,6 +100,7 @@ import { SidebarPanelLabel } from '../../shell/sidebar-label'
 import type { SidebarNavItem } from '../../types'
 
 import { SidebarCronJobsSection } from './cron-jobs-section'
+import { SidebarWorktreesSection } from './worktrees-section'
 import { SidebarLoadMoreRow } from './load-more-row'
 import { resolveManualSessionOrderIds } from './order'
 import { ProfileRail } from './profile-switcher'
@@ -1073,6 +1074,8 @@ export function ChatSidebar({
                 open={cronOpen}
               />
             )}
+
+            {!trimmedQuery && <SidebarWorktreesSection />}
           </div>
         )}
 
