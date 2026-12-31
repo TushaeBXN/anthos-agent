@@ -2007,6 +2007,109 @@ async def remove_worktree(path: str, repo: Optional[str] = None, delete_branch: 
     return {"ok": True, "removed": wt_path, "deleted_branch": branch_name if delete_branch else ""}
 
 
+_HARNESS_SPECS = [
+    {"id": "anthos", "label": "Anthos Agent", "bin": None, "builtin": True},
+    {"id": "claude", "label": "Claude Code", "bin": "claude", "builtin": False},
+    {"id": "codex", "label": "OpenAI Codex", "bin": "codex", "builtin": False},
+    {"id": "opencode", "label": "OpenCode", "bin": "opencode", "builtin": False},
+    {"id": "aider", "label": "Aider", "bin": "aider", "builtin": False},
+]
+
+_SANDBOX_BACKENDS = ("local", "docker", "ssh", "modal", "daytona", "singularity")
+
+
+@app.get("/api/harnesses")
+async def list_harnesses():
+    """Auto-detect installed coding-agent harnesses on this machine."""
+    import shutil
+
+    items = []
+    for spec in _HARNESS_SPECS:
+        if spec["builtin"]:
+            items.append({"id": spec["id"], "label": spec["label"], "installed": True, "path": "builtin"})
+        else:
+            found = shutil.which(spec["bin"])
+            items.append({"id": spec["id"], "label": spec["label"], "installed": bool(found), "path": found or ""})
+    return {"harnesses": items}
+
+
+@app.post("/api/harnesses/run")
+async def run_external_harness(request: Request):
+    """Run a one-shot prompt through an installed external CLI harness inside a chosen cwd/worktree."""
+    import shutil
+    import subprocess
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    harness_id = str(body.get("harness") or "").strip().lower()
+    prompt = str(body.get("prompt") or "").strip()
+    cwd = os.path.abspath(os.path.expanduser(str(body.get("cwd") or _fs_default_cwd())))
+    if not prompt:
+        raise HTTPException(status_code=400, detail="prompt is required")
+    if not os.path.isdir(cwd):
+        raise HTTPException(status_code=400, detail="cwd does not exist")
+
+    cmd_map = {
+        "claude": ["claude", "-p", prompt],
+        "codex": ["codex", "exec", prompt],
+        "opencode": ["opencode", "run", prompt],
+        "aider": ["aider", "--message", prompt, "--yes-always", "--no-auto-commits"],
+    }
+    if harness_id not in cmd_map:
+        raise HTTPException(status_code=400, detail=f"Unsupported external harness: {harness_id}")
+    if not shutil.which(cmd_map[harness_id][0]):
+        raise HTTPException(status_code=404, detail=f"Harness CLI '{cmd_map[harness_id][0]}' is not installed")
+
+    proc = subprocess.run(cmd_map[harness_id], cwd=cwd, capture_output=True, text=True, timeout=300)
+    return {
+        "ok": proc.returncode == 0,
+        "harness": harness_id,
+        "cwd": cwd,
+        "exit_code": proc.returncode,
+        "stdout": proc.stdout[-8000:],
+        "stderr": proc.stderr[-4000:],
+    }
+
+
+@app.get("/api/sandboxes")
+async def list_sandboxes():
+    """Return available terminal/sandbox backends and the currently active backend."""
+    import shutil
+
+    cfg = load_config() or {}
+    term_cfg = cfg.get("terminal") if isinstance(cfg.get("terminal"), dict) else {}
+    active = str(term_cfg.get("backend") or "local").strip().lower()
+    items = [
+        {"id": "local", "label": "Local Machine", "available": True, "active": active == "local"},
+        {"id": "docker", "label": "Docker Sandbox", "available": bool(shutil.which("docker")), "active": active == "docker"},
+        {"id": "ssh", "label": "Remote SSH", "available": bool(shutil.which("ssh")), "active": active == "ssh"},
+        {"id": "modal", "label": "Modal Cloud", "available": bool(shutil.which("modal")), "active": active == "modal"},
+        {"id": "daytona", "label": "Daytona", "available": bool(shutil.which("daytona")), "active": active == "daytona"},
+        {"id": "singularity", "label": "Singularity", "available": bool(shutil.which("singularity")), "active": active == "singularity"},
+    ]
+    return {"active": active, "sandboxes": items}
+
+
+@app.post("/api/sandboxes/select")
+async def select_sandbox(request: Request):
+    """Switch the active terminal/sandbox backend in config.yaml."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    backend = str(body.get("backend") or "").strip().lower()
+    if backend not in _SANDBOX_BACKENDS:
+        raise HTTPException(status_code=400, detail=f"Unsupported sandbox backend: {backend}")
+    cfg = load_config() or {}
+    if not isinstance(cfg.get("terminal"), dict):
+        cfg["terminal"] = {}
+    cfg["terminal"]["backend"] = backend
+    save_config(cfg)
+    return {"ok": True, "active": backend}
+
+
 @app.get("/api/status")
 async def get_status(profile: Optional[str] = None):
     status_scope = None
