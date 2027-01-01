@@ -2303,6 +2303,92 @@ async def delete_document(doc_id: str):
     return {"ok": True, "deleted": md_path.stem}
 
 
+def _email_drafts_root() -> Path:
+    root = get_anthos_home() / "drafts"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+@app.get("/api/email/drafts")
+async def list_email_drafts():
+    """List saved local email drafts."""
+    root = _email_drafts_root()
+    drafts = []
+    for p in sorted(root.glob("*.json"), key=lambda x: x.stat().st_mtime, reverse=True)[:30]:
+        try:
+            drafts.append(json.loads(p.read_text(encoding="utf-8")))
+        except Exception:
+            continue
+    return {"drafts": drafts}
+
+
+@app.post("/api/email/draft")
+async def draft_email(request: Request):
+    """Draft an email using the active local Anthos model (Ollama) and save it locally."""
+    import urllib.request as _urlreq
+    from datetime import datetime, timezone
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    to_addr = str(body.get("to") or "").strip()
+    tone = str(body.get("tone") or "professional").strip()
+    context = str(body.get("context") or "").strip()
+    if not context:
+        raise HTTPException(status_code=400, detail="context is required")
+
+    cfg = load_config() or {}
+    model_cfg = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+    base_url = str(model_cfg.get("base_url") or "http://127.0.0.1:11434/v1").rstrip("/")
+    model_id = str(body.get("model") or model_cfg.get("default") or "anthos-1.6-q8:latest").strip()
+
+    prompt = (
+        f"Write a {tone} email"
+        + (f" to {to_addr}" if to_addr else "")
+        + f" based on these notes:\n{context}\n\n"
+        "Return ONLY two sections:\n"
+        "Subject: <short clear subject line>\n\n"
+        "<email body ready to send>"
+    )
+    payload = json.dumps({
+        "model": model_id,
+        "messages": [
+            {"role": "system", "content": "You write crisp, clear, ready-to-send emails with no filler."},
+            {"role": "user", "content": prompt},
+        ],
+        "max_tokens": 512,
+    }).encode("utf-8")
+
+    try:
+        req = _urlreq.Request(f"{base_url}/chat/completions", data=payload, headers={"Content-Type": "application/json"})
+        with _urlreq.urlopen(req, timeout=60) as resp:
+            out = json.loads(resp.read().decode("utf-8"))
+        text = str(out["choices"][0]["message"].get("content") or "").strip()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Local model error: {exc}")
+
+    subject = ""
+    email_body = text
+    lines = text.splitlines()
+    if lines and lines[0].lower().startswith("subject:"):
+        subject = lines[0].split(":", 1)[1].strip()
+        email_body = "\n".join(lines[1:]).strip()
+
+    draft_id = f"draft-{int(time.time())}"
+    record = {
+        "id": draft_id,
+        "to": to_addr,
+        "subject": subject,
+        "body": email_body,
+        "tone": tone,
+        "model": model_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    (_email_drafts_root() / f"{draft_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+    return {"ok": True, "draft": record}
+
+
 @app.get("/api/status")
 async def get_status(profile: Optional[str] = None):
     status_scope = None

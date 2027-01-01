@@ -103,6 +103,7 @@ import { SidebarCronJobsSection } from './cron-jobs-section'
 import { SidebarWorktreesSection } from './worktrees-section'
 import { SidebarHarnessesSection } from './harnesses-section'
 import { SidebarDocumentsSection } from './documents-section'
+import { SidebarEmailDraftSection } from './email-draft-section'
 import { SidebarLoadMoreRow } from './load-more-row'
 import { resolveManualSessionOrderIds } from './order'
 import { ProfileRail } from './profile-switcher'
@@ -1080,6 +1081,7 @@ export function ChatSidebar({
             {!trimmedQuery && <SidebarWorktreesSection />}
             {!trimmedQuery && <SidebarHarnessesSection />}
             {!trimmedQuery && <SidebarDocumentsSection />}
+            {!trimmedQuery && <SidebarEmailDraftSection />}
           </div>
         )}
 
