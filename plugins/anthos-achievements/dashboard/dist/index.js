@@ -339,7 +339,7 @@
         tier_part: tierPart,
         name: achievement.name,
       });
-      return tmpl + "\n\n@NousResearch · https://anthos-agent.nousresearch.com";
+      return tmpl + "\n\n@AnthosAgent · https://github.com/TushaeBXN/anthos-agent";
     }
 
     function shareOnX() {
