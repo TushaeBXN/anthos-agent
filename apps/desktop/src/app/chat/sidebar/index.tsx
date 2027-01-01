@@ -1146,9 +1146,10 @@ interface SidebarSectionHeaderProps {
   action?: React.ReactNode
   meta?: React.ReactNode
   icon?: React.ReactNode
+  glyph?: 'default' | 'flower' | 'pinned'
 }
 
-function SidebarSectionHeader({ label, open, onToggle, action, meta, icon }: SidebarSectionHeaderProps) {
+function SidebarSectionHeader({ label, open, onToggle, action, meta, icon, glyph = 'default' }: SidebarSectionHeaderProps) {
   return (
     <div className="group/section flex shrink-0 items-center justify-between pb-1 pt-1.5">
       <button
@@ -1157,7 +1158,7 @@ function SidebarSectionHeader({ label, open, onToggle, action, meta, icon }: Sid
         type="button"
       >
         {icon}
-        <SidebarPanelLabel>{label}</SidebarPanelLabel>
+        <SidebarPanelLabel glyph={glyph}>{label}</SidebarPanelLabel>
         {meta && <SidebarCount>{meta}</SidebarCount>}
         <DisclosureCaret
           className="text-(--ui-text-tertiary) opacity-0 transition group-hover/section-label:opacity-100"
@@ -1412,6 +1413,7 @@ function SidebarSessionsSection({
             </div>
           ) : undefined
         }
+        glyph={pinned ? 'pinned' : labelIcon ? 'default' : 'flower'}
         icon={labelIcon}
         label={label}
         meta={labelMeta}
