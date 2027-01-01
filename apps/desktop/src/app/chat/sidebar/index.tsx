@@ -340,6 +340,21 @@ export function ChatSidebar({
   const pinsOpen = useStore($sidebarPinsOpen)
   const agentsOpen = useStore($sidebarRecentsOpen)
   const cronOpen = useStore($sidebarCronOpen)
+  const [proMode, setProMode] = useState(() => {
+    try {
+      return window.localStorage.getItem('anthos.desktop.proMode') === 'true'
+    } catch {
+      return false
+    }
+  })
+  const toggleProMode = useCallback((next: boolean) => {
+    setProMode(next)
+    try {
+      window.localStorage.setItem('anthos.desktop.proMode', String(next))
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  }, [])
   const selectedSessionId = useStore($selectedStoredSessionId)
   const sessions = useStore($sessions)
   const cronSessions = useStore($cronSessions)
@@ -1066,7 +1081,7 @@ export function ChatSidebar({
                 )
               })}
 
-            {!trimmedQuery && cronJobs.length > 0 && (
+            {!trimmedQuery && proMode && cronJobs.length > 0 && (
               <SidebarCronJobsSection
                 jobs={cronJobs}
                 label={s.cronJobs}
@@ -1078,17 +1093,42 @@ export function ChatSidebar({
               />
             )}
 
-            {!trimmedQuery && <SidebarWorktreesSection />}
-            {!trimmedQuery && <SidebarHarnessesSection />}
             {!trimmedQuery && <SidebarDocumentsSection />}
             {!trimmedQuery && <SidebarEmailDraftSection />}
+            {!trimmedQuery && proMode && <SidebarWorktreesSection />}
+            {!trimmedQuery && proMode && <SidebarHarnessesSection />}
           </div>
         )}
 
         {contentVisible && !showSessionSections && <div className="min-h-0 flex-1" />}
 
         {contentVisible && (
-          <div className="shrink-0 px-0.5 pb-1 pt-0.5">
+          <div className="shrink-0 space-y-1.5 px-0.5 pb-1 pt-0.5">
+            <div className="mx-1.5 flex items-center justify-between rounded-md border border-(--ui-stroke-secondary) bg-(--ui-row-hover-background)/50 px-2 py-1 text-[11px]">
+              <span className="text-(--ui-text-tertiary)">Mode</span>
+              <div className="inline-flex rounded bg-background/60 p-0.5">
+                <button
+                  className={cn(
+                    'rounded px-2 py-0.5 text-[10px] font-medium transition-colors',
+                    !proMode ? 'bg-[#C9A84C] text-[#0A0800]' : 'text-(--ui-text-tertiary) hover:text-foreground'
+                  )}
+                  onClick={() => toggleProMode(false)}
+                  type="button"
+                >
+                  Simple
+                </button>
+                <button
+                  className={cn(
+                    'rounded px-2 py-0.5 text-[10px] font-medium transition-colors',
+                    proMode ? 'bg-[#C9A84C] text-[#0A0800]' : 'text-(--ui-text-tertiary) hover:text-foreground'
+                  )}
+                  onClick={() => toggleProMode(true)}
+                  type="button"
+                >
+                  Pro
+                </button>
+              </div>
+            </div>
             <ProfileRail />
           </div>
         )}
