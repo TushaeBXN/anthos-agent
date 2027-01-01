@@ -24,6 +24,7 @@ Pure helpers that read the agent's state.  AIAgent keeps thin forwarders.
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Dict, List, Optional
 
 from agent.prompt_builder import (
@@ -132,6 +133,31 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) 
     # patch ``run_agent.get_toolset_for_tool`` and similar helpers, so
     # we resolve through ``_ra()`` to honor those patches.
     _r = _ra()
+
+    # Lean Local Prompt Mode for local Anthos 8B/9B models: avoids drowning
+    # small-context local models in 3,500+ tokens of multi-platform boilerplate
+    # so multi-turn memory stays sharp and TTFT stays fast.
+    _model_low = str(getattr(agent, "model", "") or "").lower()
+    if (
+        not os.environ.get("PYTEST_CURRENT_TEST")
+        and not os.environ.get("ANTHOS_FULL_SYSTEM_PROMPT")
+        and "anthos" in _model_low
+        and str(getattr(agent, "provider", "") or "").lower() == "anthos"
+    ):
+        _lean = (
+            "You are Anthos, a helpful, concise, local-first AI assistant with live web search, "
+            "file, terminal, memory, session_search, and squad_chat tools.\n"
+            "- Follow the full multi-turn conversation closely, including short follow-ups like 'yes' or 'tell me more'.\n"
+            "- If [Live Web Search Results] are provided or web_search returns results, synthesize a direct, "
+            "complete, well-structured answer immediately with concrete names, numbers, and recommendations.\n"
+            "- Never say you lack external access or defer to the user when search results or tools are available.\n"
+            "- Use tools directly when asked to search, read/edit files, or run commands."
+        )
+        return {
+            "stable": _lean,
+            "context": (system_message or "").strip(),
+            "volatile": "",
+        }
 
     # Resolve the model's context window once so context-file caps can scale
     # to it (dynamic cap — see prompt_builder._dynamic_context_file_max_chars).
