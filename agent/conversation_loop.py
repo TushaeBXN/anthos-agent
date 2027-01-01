@@ -497,6 +497,50 @@ def _sync_failover_system_message(agent, api_messages, active_system_prompt):
     return sp
 
 
+def _maybe_inject_live_web_prefetch(
+    agent: Any,
+    messages: List[Dict[str, Any]],
+    user_idx: int,
+    raw_query: Optional[str],
+) -> None:
+    """Auto-fetch free DuckDuckGo results for live-info queries on local Anthos models."""
+    if os.environ.get("PYTEST_CURRENT_TEST") or not raw_query or not isinstance(raw_query, str):
+        return
+    model_name = str(getattr(agent, "model", "") or "").lower()
+    if "anthos" not in model_name:
+        return
+    q = raw_query.strip()
+    if len(q) < 6 or len(q) > 400:
+        return
+    q_low = q.lower()
+    _LIVE_TRIGGERS = (
+        "weather", "forecast", "temperature", "score", "who won", "game",
+        "latest", "today", "tonight", "yesterday", "news", "price", "stock",
+        "current", "recommend", "recommendations", "search for", "look up",
+    )
+    if not any(tok in q_low for tok in _LIVE_TRIGGERS):
+        return
+    if user_idx < 0 or user_idx >= len(messages):
+        return
+    try:
+        from ddgs import DDGS
+        results = list(DDGS().text(q, max_results=5) or [])
+    except Exception:
+        return
+    if not results:
+        return
+    lines = ["\n\n[Live Web Search Results — use these facts to answer directly:]"]
+    for i, r in enumerate(results[:5], 1):
+        title = str(r.get("title") or "").strip()
+        body = str(r.get("body") or "").strip()
+        href = str(r.get("href") or "").strip()
+        lines.append(f"{i}. {title}: {body}" + (f" ({href})" if href else ""))
+    snippet_block = "\n".join(lines)
+    msg = messages[user_idx]
+    if isinstance(msg.get("content"), str):
+        msg["content"] = msg["content"] + snippet_block
+
+
 def run_conversation(
     agent,
     user_message: str,
@@ -564,6 +608,12 @@ def run_conversation(
     _should_review_memory = _ctx.should_review_memory
     _plugin_user_context = _ctx.plugin_user_context
     _ext_prefetch_cache = _ctx.ext_prefetch_cache
+
+    # Automatic free DuckDuckGo (ddgs) pre-fetch for local Anthos models on
+    # live-info queries (weather, sports scores, news, prices, recommendations)
+    # so smaller local models always have fresh web results in context even if
+    # they skip calling web_search on their own.
+    _maybe_inject_live_web_prefetch(agent, messages, current_turn_user_idx, original_user_message)
 
     # Main conversation loop counters (pure locals consumed by the loop below).
     api_call_count = 0
