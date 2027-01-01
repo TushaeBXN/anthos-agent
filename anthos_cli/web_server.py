@@ -2110,6 +2110,285 @@ async def select_sandbox(request: Request):
     return {"ok": True, "active": backend}
 
 
+def _docs_root() -> Path:
+    root = get_anthos_home() / "documents"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def _safe_doc_id(raw: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "-", str(raw or "").strip()).strip("-.")
+    if not cleaned:
+        raise HTTPException(status_code=400, detail="Valid document id/title is required")
+    return cleaned[:96]
+
+
+def _doc_paths(doc_id: str) -> tuple[Path, Path]:
+    safe = _safe_doc_id(doc_id)
+    root = _docs_root()
+    return root / f"{safe}.md", root / f"{safe}.sig.json"
+
+
+def _sha256_bytes(data: bytes) -> str:
+    import hashlib
+    return hashlib.sha256(data).hexdigest()
+
+
+@app.get("/api/documents")
+async def list_documents():
+    """List local Anthos documents and their cryptographic signature status."""
+    root = _docs_root()
+    items = []
+    for md_path in sorted(root.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True):
+        doc_id = md_path.stem
+        sig_path = root / f"{doc_id}.sig.json"
+        sig_data = None
+        valid = False
+        if sig_path.is_file():
+            try:
+                sig_data = json.loads(sig_path.read_text(encoding="utf-8"))
+                valid = sig_data.get("content_sha256") == _sha256_bytes(md_path.read_bytes())
+            except Exception:
+                sig_data = None
+        items.append({
+            "id": doc_id,
+            "title": doc_id.replace("-", " "),
+            "size": md_path.stat().st_size,
+            "updated_at": md_path.stat().st_mtime,
+            "signed": bool(sig_data),
+            "signature_valid": valid,
+            "signer": (sig_data or {}).get("signer_name", ""),
+            "signed_at": (sig_data or {}).get("signed_at", ""),
+        })
+    return {"documents": items}
+
+
+@app.post("/api/documents")
+async def save_document(request: Request):
+    """Create or update a local Markdown document."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    doc_id = _safe_doc_id(body.get("id") or body.get("title") or "")
+    content = str(body.get("content") or "")
+    md_path, _ = _doc_paths(doc_id)
+    md_path.write_text(content, encoding="utf-8")
+    return {
+        "ok": True,
+        "id": doc_id,
+        "sha256": _sha256_bytes(content.encode("utf-8")),
+        "size": len(content.encode("utf-8")),
+    }
+
+
+@app.get("/api/documents/{doc_id}")
+async def get_document(doc_id: str):
+    """Read a local document and its signature envelope."""
+    md_path, sig_path = _doc_paths(doc_id)
+    if not md_path.is_file():
+        raise HTTPException(status_code=404, detail="Document not found")
+    raw = md_path.read_bytes()
+    content_hash = _sha256_bytes(raw)
+    sig_data = None
+    if sig_path.is_file():
+        try:
+            sig_data = json.loads(sig_path.read_text(encoding="utf-8"))
+        except Exception:
+            sig_data = None
+    return {
+        "id": md_path.stem,
+        "content": raw.decode("utf-8", errors="replace"),
+        "sha256": content_hash,
+        "signed": bool(sig_data),
+        "signature": sig_data,
+        "signature_valid": bool(sig_data and sig_data.get("content_sha256") == content_hash),
+    }
+
+
+@app.post("/api/documents/{doc_id}/sign")
+async def sign_document(doc_id: str, request: Request):
+    """Sign a local document with a tamper-evident SHA-256 + HMAC signature envelope."""
+    import hashlib
+    import hmac
+    from datetime import datetime, timezone
+
+    md_path, sig_path = _doc_paths(doc_id)
+    if not md_path.is_file():
+        raise HTTPException(status_code=404, detail="Document not found")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    signer_name = str(body.get("signer_name") or "").strip()
+    if not signer_name:
+        raise HTTPException(status_code=400, detail="signer_name is required")
+    signer_email = str(body.get("signer_email") or "").strip()
+
+    content_hash = _sha256_bytes(md_path.read_bytes())
+    signed_at = datetime.now(timezone.utc).isoformat()
+    key_path = _docs_root() / ".signing_key"
+    if not key_path.is_file():
+        key_path.write_bytes(os.urandom(32))
+        try:
+            os.chmod(key_path, 0o600)
+        except OSError:
+            pass
+    signing_key = key_path.read_bytes()
+    payload = f"{md_path.stem}|{content_hash}|{signer_name}|{signer_email}|{signed_at}".encode("utf-8")
+    mac = hmac.new(signing_key, payload, hashlib.sha256).hexdigest()
+
+    envelope = {
+        "version": 1,
+        "algorithm": "HMAC-SHA256",
+        "document_id": md_path.stem,
+        "content_sha256": content_hash,
+        "signer_name": signer_name,
+        "signer_email": signer_email,
+        "signed_at": signed_at,
+        "signature": mac,
+    }
+    sig_path.write_text(json.dumps(envelope, indent=2), encoding="utf-8")
+    return {"ok": True, "signature": envelope}
+
+
+@app.get("/api/documents/{doc_id}/verify")
+async def verify_document(doc_id: str):
+    """Verify a document's SHA-256 content hash and HMAC signature against tampering."""
+    import hashlib
+    import hmac
+
+    md_path, sig_path = _doc_paths(doc_id)
+    if not md_path.is_file():
+        raise HTTPException(status_code=404, detail="Document not found")
+    if not sig_path.is_file():
+        return {"signed": False, "valid": False, "reason": "Document is not signed"}
+
+    sig_data = json.loads(sig_path.read_text(encoding="utf-8"))
+    current_hash = _sha256_bytes(md_path.read_bytes())
+    hash_match = current_hash == sig_data.get("content_sha256")
+
+    mac_match = False
+    key_path = _docs_root() / ".signing_key"
+    if key_path.is_file():
+        payload = (
+            f"{sig_data.get('document_id')}|{sig_data.get('content_sha256')}|"
+            f"{sig_data.get('signer_name')}|{sig_data.get('signer_email', '')}|{sig_data.get('signed_at')}"
+        ).encode("utf-8")
+        expected_mac = hmac.new(key_path.read_bytes(), payload, hashlib.sha256).hexdigest()
+        mac_match = hmac.compare_digest(expected_mac, str(sig_data.get("signature") or ""))
+
+    valid = bool(hash_match and mac_match)
+    reason = "Signature valid and document untampered" if valid else (
+        "Document content was modified after signing" if not hash_match else "Signature verification failed"
+    )
+    return {
+        "signed": True,
+        "valid": valid,
+        "reason": reason,
+        "signer_name": sig_data.get("signer_name", ""),
+        "signed_at": sig_data.get("signed_at", ""),
+        "content_sha256": current_hash,
+    }
+
+
+@app.delete("/api/documents/{doc_id}")
+async def delete_document(doc_id: str):
+    """Delete a local document and its signature envelope."""
+    md_path, sig_path = _doc_paths(doc_id)
+    if md_path.is_file():
+        md_path.unlink()
+    if sig_path.is_file():
+        sig_path.unlink()
+    return {"ok": True, "deleted": md_path.stem}
+
+
+def _email_drafts_root() -> Path:
+    root = get_anthos_home() / "drafts"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+@app.get("/api/email/drafts")
+async def list_email_drafts():
+    """List saved local email drafts."""
+    root = _email_drafts_root()
+    drafts = []
+    for p in sorted(root.glob("*.json"), key=lambda x: x.stat().st_mtime, reverse=True)[:30]:
+        try:
+            drafts.append(json.loads(p.read_text(encoding="utf-8")))
+        except Exception:
+            continue
+    return {"drafts": drafts}
+
+
+@app.post("/api/email/draft")
+async def draft_email(request: Request):
+    """Draft an email using the active local Anthos model (Ollama) and save it locally."""
+    import urllib.request as _urlreq
+    from datetime import datetime, timezone
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    to_addr = str(body.get("to") or "").strip()
+    tone = str(body.get("tone") or "professional").strip()
+    context = str(body.get("context") or "").strip()
+    if not context:
+        raise HTTPException(status_code=400, detail="context is required")
+
+    cfg = load_config() or {}
+    model_cfg = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+    base_url = str(model_cfg.get("base_url") or "http://127.0.0.1:11434/v1").rstrip("/")
+    model_id = str(body.get("model") or model_cfg.get("default") or "anthos-1.6-q8:latest").strip()
+
+    prompt = (
+        f"Write a {tone} email"
+        + (f" to {to_addr}" if to_addr else "")
+        + f" based on these notes:\n{context}\n\n"
+        "Return ONLY two sections:\n"
+        "Subject: <short clear subject line>\n\n"
+        "<email body ready to send>"
+    )
+    payload = json.dumps({
+        "model": model_id,
+        "messages": [
+            {"role": "system", "content": "You write crisp, clear, ready-to-send emails with no filler."},
+            {"role": "user", "content": prompt},
+        ],
+        "max_tokens": 512,
+    }).encode("utf-8")
+
+    try:
+        req = _urlreq.Request(f"{base_url}/chat/completions", data=payload, headers={"Content-Type": "application/json"})
+        with _urlreq.urlopen(req, timeout=60) as resp:
+            out = json.loads(resp.read().decode("utf-8"))
+        text = str(out["choices"][0]["message"].get("content") or "").strip()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Local model error: {exc}")
+
+    subject = ""
+    email_body = text
+    lines = text.splitlines()
+    if lines and lines[0].lower().startswith("subject:"):
+        subject = lines[0].split(":", 1)[1].strip()
+        email_body = "\n".join(lines[1:]).strip()
+
+    draft_id = f"draft-{int(time.time())}"
+    record = {
+        "id": draft_id,
+        "to": to_addr,
+        "subject": subject,
+        "body": email_body,
+        "tone": tone,
+        "model": model_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    (_email_drafts_root() / f"{draft_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+    return {"ok": True, "draft": record}
+
+
 @app.get("/api/status")
 async def get_status(profile: Optional[str] = None):
     status_scope = None
