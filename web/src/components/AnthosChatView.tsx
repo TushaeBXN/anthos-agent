@@ -96,7 +96,7 @@ export function AnthosChatView({
   const [attachedImage, setAttachedImage] = useState<string | null>(null);
   const [activeArtifact, setActiveArtifact] = useState<CodeArtifact | null>(null);
   const [copiedArtifact, setCopiedArtifact] = useState(false);
-  const [activeModel, setActiveModel] = useState("Anthos 1 (4B) · Local");
+  const [activeModel, setActiveModel] = useState("Anthos (Local)");
   const [thinkingIdx, setThinkingIdx] = useState(0);
   const [artifactWidth, setArtifactWidth] = useState(480);
   const draggingRef = useRef(false);
@@ -223,8 +223,7 @@ export function AnthosChatView({
         model: data.model || undefined,
       };
       if (data.model) {
-        const isLocalAnthos = String(data.model).toLowerCase().includes("anthos");
-        setActiveModel(isLocalAnthos ? "Anthos 1 (4B) · Local" : String(data.model));
+        setActiveModel(String(data.model));
       }
       setMessages((prev) => [...prev, assistantMsg]);
 
