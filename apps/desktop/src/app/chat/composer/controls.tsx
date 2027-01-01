@@ -109,7 +109,10 @@ export function ComposerControls({
         <Tip label={c.startVoice}>
           <Button
             aria-label={c.startVoice}
-            className={PRIMARY_ICON_BTN}
+            className={cn(
+              PRIMARY_ICON_BTN,
+              'bg-gradient-to-b from-[#E6CFA0] via-[#C9A84C] to-[#8A6E2F] text-[#0A0800] shadow-[0_0_10px_rgba(201,168,76,0.35)] hover:brightness-110'
+            )}
             disabled={disabled}
             onClick={() => {
               triggerHaptic('open')
@@ -118,7 +121,15 @@ export function ComposerControls({
             size="icon"
             type="button"
           >
-            <AudioLines size={15} />
+            <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+              <path
+                d="M12 4.5V7.2M12 16.8V19.5M4.5 12H7.2M16.8 12H19.5M7.2 7.2L9.1 9.1M14.9 14.9L16.8 16.8M16.8 7.2L14.9 9.1M9.1 14.9L7.2 16.8"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="2"
+              />
+            </svg>
           </Button>
         </Tip>
       ) : (

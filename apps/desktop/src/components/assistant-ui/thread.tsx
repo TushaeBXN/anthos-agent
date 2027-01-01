@@ -356,14 +356,51 @@ const StatusRow: FC<{ children: ReactNode; label: string } & React.ComponentProp
 // Fixed label while auto-compaction runs — decoupled from backend status text.
 const COMPACTION_LABEL = 'Summarizing thread'
 
+const THINKING_VERBS = [
+  'forging',
+  'sizing the field',
+  'hammering plans',
+  'tempering steel',
+  'plotting impact',
+  'raising the shield',
+  'synthesizing',
+  'deliberating',
+  'connecting the dots',
+  'crafting response'
+] as const
+
+function useThinkingVerb(active = true): string {
+  const [index, setIndex] = useState(0)
+
+  useEffect(() => {
+    if (!active) {
+      setIndex(0)
+      return
+    }
+
+    const id = window.setInterval(() => {
+      setIndex(prev => (prev + 1) % THINKING_VERBS.length)
+    }, 2400)
+
+    return () => window.clearInterval(id)
+  }, [active])
+
+  return THINKING_VERBS[index]
+}
+
 const CompactionHint: FC = () => (
   <span className="shimmer min-w-0 truncate text-muted-foreground/55">{COMPACTION_LABEL}</span>
+)
+
+const ThinkingVerbHint: FC<{ verb: string }> = ({ verb }) => (
+  <span className="shimmer min-w-0 truncate text-[#E6CFA0]/85">{verb}…</span>
 )
 
 const ResponseLoadingIndicator: FC = () => {
   const { t } = useI18n()
   const elapsed = useElapsedSeconds()
   const compacting = useStore($compactionActive)
+  const verb = useThinkingVerb(!compacting)
 
   return (
     <StatusRow
@@ -371,7 +408,7 @@ const ResponseLoadingIndicator: FC = () => {
       label={compacting ? COMPACTION_LABEL : t.assistant.thread.loadingResponse}
     >
       <span aria-hidden="true" className="dither inline-block size-3 rounded-[2px] text-midground/80 animate-pulse" />
-      {compacting && <CompactionHint />}
+      {compacting ? <CompactionHint /> : <ThinkingVerbHint verb={verb} />}
       <ActivityTimerText seconds={elapsed} />
     </StatusRow>
   )
@@ -417,6 +454,7 @@ const StreamStallIndicator: FC = () => {
 
   const active = stalled || compacting
   const elapsed = useElapsedSeconds(active)
+  const verb = useThinkingVerb(active && !compacting)
 
   if (!active) {
     return null
@@ -429,7 +467,7 @@ const StreamStallIndicator: FC = () => {
       label={compacting ? COMPACTION_LABEL : 'Anthos is thinking'}
     >
       <span aria-hidden="true" className="dither inline-block size-3 rounded-[2px] text-midground/80 animate-pulse" />
-      {compacting && <CompactionHint />}
+      {compacting ? <CompactionHint /> : <ThinkingVerbHint verb={verb} />}
       <ActivityTimerText seconds={elapsed} />
     </StatusRow>
   )
