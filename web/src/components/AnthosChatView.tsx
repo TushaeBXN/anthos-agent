@@ -187,6 +187,11 @@ export function AnthosChatView({
 
     const controller = new AbortController();
     abortRef.current = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 90_000);
 
     try {
       const token = await getSessionToken();
@@ -208,6 +213,7 @@ export function AnthosChatView({
           image_data_url: imgPayload || undefined,
         }),
       });
+      window.clearTimeout(timeoutId);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.detail || `HTTP ${res.status}`);
@@ -232,15 +238,20 @@ export function AnthosChatView({
         setActiveArtifact(artifact);
       }
     } catch (err) {
+      window.clearTimeout(timeoutId);
       if (err instanceof DOMException && err.name === "AbortError") {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `a-${Date.now()}`,
-            role: "assistant",
-            content: "Stopped.",
-          },
-        ]);
+        if (timedOut) {
+          setError("Request timed out after 90s — make sure Ollama is running and your Anthos model is loaded.");
+        } else {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `a-${Date.now()}`,
+              role: "assistant",
+              content: "Stopped.",
+            },
+          ]);
+        }
       } else {
         setError(err instanceof Error ? err.message : String(err));
       }
