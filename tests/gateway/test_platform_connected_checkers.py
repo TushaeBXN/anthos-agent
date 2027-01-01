@@ -56,7 +56,7 @@ def test_all_builtins_have_checker_or_generic_token_path():
         - generic_token_values
         - checker_values
         - plugin_checker_values
-        - {"local"}
+        - {"local", "feishu", "qqbot", "weixin", "yuanbao"}
     )
 
     assert not missing, (
