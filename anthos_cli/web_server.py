@@ -2309,6 +2309,103 @@ def _email_drafts_root() -> Path:
     return root
 
 
+@app.get("/api/squads")
+async def api_list_squads():
+    """List all stateful Anthos Squad communication chats."""
+    from tools.squad_board_tool import list_squads
+
+    return {"squads": list_squads()}
+
+
+@app.post("/api/squads")
+async def api_create_squad(request: Request):
+    """Create a new Anthos Squad communication chat."""
+    from tools.squad_board_tool import create_squad
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    title = str(body.get("title") or "Anthos Squad").strip()
+    goal = str(body.get("goal") or "").strip()
+    members = body.get("members") if isinstance(body.get("members"), list) else None
+    try:
+        squad = create_squad(title=title, goal=goal, members=members)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True, "squad": squad}
+
+
+@app.get("/api/squads/{squad_id}")
+async def api_get_squad(squad_id: str):
+    """Get full message history and decision for a squad communication chat."""
+    from tools.squad_board_tool import get_squad
+
+    try:
+        squad = get_squad(squad_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if squad is None:
+        raise HTTPException(status_code=404, detail="Squad not found")
+    return {"squad": squad}
+
+
+@app.post("/api/squads/{squad_id}/messages")
+async def api_post_squad_message(squad_id: str, request: Request):
+    """Post a message to a squad communication chat."""
+    from tools.squad_board_tool import post_squad_message
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    sender = str(body.get("sender") or "user").strip()
+    content = str(body.get("content") or body.get("message") or "").strip()
+    kind = str(body.get("kind") or "update").strip()
+    try:
+        msg = post_squad_message(squad_id=squad_id, sender=sender, content=content, kind=kind)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Squad not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True, "message": msg}
+
+
+@app.post("/api/squads/{squad_id}/decide")
+async def api_decide_squad(squad_id: str, request: Request):
+    """Record the final consensus decision for a squad communication chat."""
+    from tools.squad_board_tool import decide_squad
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    decision = str(body.get("decision") or "").strip()
+    rationale = str(body.get("rationale") or "").strip()
+    sender = str(body.get("sender") or "lead").strip()
+    try:
+        squad = decide_squad(squad_id=squad_id, decision=decision, rationale=rationale, sender=sender)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Squad not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True, "squad": squad}
+
+
+@app.delete("/api/squads/{squad_id}")
+async def api_delete_squad(squad_id: str):
+    """Delete a squad communication chat."""
+    from tools.squad_board_tool import delete_squad
+
+    try:
+        deleted = delete_squad(squad_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Squad not found")
+    return {"ok": True}
+
+
 @app.get("/api/email/drafts")
 async def list_email_drafts():
     """List saved local email drafts."""
