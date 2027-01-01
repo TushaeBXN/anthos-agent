@@ -5088,18 +5088,6 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
         "env_vars": ("DINGTALK_CLIENT_ID", "DINGTALK_CLIENT_SECRET"),
         "required_env": ("DINGTALK_CLIENT_ID", "DINGTALK_CLIENT_SECRET"),
     },
-    "feishu": {
-        "name": "Feishu / Lark",
-        "description": "Use Anthos inside Feishu / Lark.",
-        "docs_url": "https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/reference/im-v1/intro",
-        "env_vars": (
-            "FEISHU_APP_ID",
-            "FEISHU_APP_SECRET",
-            "FEISHU_ENCRYPT_KEY",
-            "FEISHU_VERIFICATION_TOKEN",
-        ),
-        "required_env": ("FEISHU_APP_ID", "FEISHU_APP_SECRET"),
-    },
     "wecom": {
         "name": "WeCom (group bot)",
         "description": "Send-only WeCom group bot via webhook.",
@@ -5124,13 +5112,6 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
             "WECOM_CALLBACK_AGENT_ID",
         ),
     },
-    "weixin": {
-        "name": "Weixin / WeChat (Personal)",
-        "description": "Connect a personal WeChat account through Tencent's iLink Bot API.",
-        "docs_url": "https://github.com/TushaeBXN/anthos-agent#readme",
-        "env_vars": ("WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN", "WEIXIN_BASE_URL"),
-        "required_env": ("WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN"),
-    },
     "bluebubbles": {
         "name": "BlueBubbles (iMessage)",
         "description": "Use Anthos through iMessage via a BlueBubbles server.",
@@ -5141,19 +5122,6 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
             "BLUEBUBBLES_ALLOWED_USERS",
         ),
         "required_env": ("BLUEBUBBLES_SERVER_URL", "BLUEBUBBLES_PASSWORD"),
-    },
-    "qqbot": {
-        "name": "QQ Bot",
-        "description": "Connect Anthos to a QQ Bot from the QQ Open Platform.",
-        "docs_url": "https://q.qq.com",
-        "env_vars": ("QQ_APP_ID", "QQ_CLIENT_SECRET", "QQ_ALLOWED_USERS"),
-        "required_env": ("QQ_APP_ID", "QQ_CLIENT_SECRET"),
-    },
-    "yuanbao": {
-        "name": "Yuanbao (元宝)",
-        "description": "Connect Anthos to Tencent Yuanbao.",
-        "docs_url": "",
-        "required_env": (),
     },
     "api_server": {
         "name": "API server",
@@ -5192,12 +5160,8 @@ _PLATFORM_ORDER: tuple[str, ...] = (
     "email",
     "sms",
     "dingtalk",
-    "feishu",
     "wecom",
     "wecom_callback",
-    "weixin",
-    "qqbot",
-    "yuanbao",
     "api_server",
     "webhook",
 )
