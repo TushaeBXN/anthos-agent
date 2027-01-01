@@ -281,33 +281,6 @@ TOOLSETS = {
         "includes": [],
     },
 
-    "yuanbao": {
-        "description": "Yuanbao platform tools - group info, member queries, DM, stickers",
-        "tools": [
-            "yb_query_group_info",
-            "yb_query_group_members",
-            "yb_send_dm",
-            "yb_search_sticker",
-            "yb_send_sticker",
-        ],
-        "includes": []
-    },
-
-    "feishu_doc": {
-        "description": "Read Feishu/Lark document content",
-        "tools": ["feishu_doc_read"],
-        "includes": []
-    },
-
-    "feishu_drive": {
-        "description": "Feishu/Lark document comment operations (list, reply, add)",
-        "tools": [
-            "feishu_drive_list_comments", "feishu_drive_list_comment_replies",
-            "feishu_drive_reply_comment", "feishu_drive_add_comment",
-        ],
-        "includes": []
-    },
-
     "spotify": {
         "description": "Native Spotify playback, search, playlist, album, and library tools",
         "tools": [
@@ -506,30 +479,6 @@ TOOLSETS = {
         "includes": []
     },
 
-    "anthos-feishu": {
-        "description": "Feishu/Lark bot toolset - enterprise messaging via Feishu/Lark (full access)",
-        "tools": _ANTHOS_CORE_TOOLS + [
-            "feishu_doc_read",
-            "feishu_drive_list_comments",
-            "feishu_drive_list_comment_replies",
-            "feishu_drive_reply_comment",
-            "feishu_drive_add_comment",
-        ],
-        "includes": []
-    },
-
-    "anthos-weixin": {
-        "description": "Weixin bot toolset - personal WeChat messaging via iLink (full access)",
-        "tools": _ANTHOS_CORE_TOOLS,
-        "includes": []
-    },
-
-    "anthos-qqbot": {
-        "description": "QQBot toolset - QQ messaging via Official Bot API v2 (full access)",
-        "tools": _ANTHOS_CORE_TOOLS,
-        "includes": []
-    },
-
     "anthos-wecom": {
         "description": "WeCom bot toolset - enterprise WeChat messaging (full access)",
         "tools": _ANTHOS_CORE_TOOLS,
@@ -539,19 +488,6 @@ TOOLSETS = {
     "anthos-wecom-callback": {
         "description": "WeCom callback toolset - enterprise self-built app messaging (full access)",
         "tools": _ANTHOS_CORE_TOOLS,
-        "includes": []
-    },
-
-    "anthos-yuanbao": {
-        "description": "Yuanbao Bot 元宝消息平台工具集 - 群信息、成员查询、私聊、贴纸表情",
-        "tools": _ANTHOS_CORE_TOOLS + [
-            "yb_query_group_info",
-            "yb_query_group_members",
-            "yb_send_dm",
-            "yb_search_sticker",
-            "yb_send_sticker",
-        ],
-        "module": "tools.yuanbao_tools",
         "includes": []
     },
 
@@ -570,7 +506,7 @@ TOOLSETS = {
     "anthos-gateway": {
         "description": "Gateway toolset - union of all messaging platform tools",
         "tools": [],
-        "includes": ["anthos-telegram", "anthos-discord", "anthos-whatsapp", "anthos-slack", "anthos-signal", "anthos-bluebubbles", "anthos-homeassistant", "anthos-email", "anthos-sms", "anthos-mattermost", "anthos-matrix", "anthos-dingtalk", "anthos-feishu", "anthos-wecom", "anthos-wecom-callback", "anthos-weixin", "anthos-qqbot", "anthos-webhook", "anthos-yuanbao"]
+        "includes": ["anthos-telegram", "anthos-discord", "anthos-whatsapp", "anthos-slack", "anthos-signal", "anthos-bluebubbles", "anthos-homeassistant", "anthos-email", "anthos-sms", "anthos-mattermost", "anthos-matrix", "anthos-dingtalk", "anthos-wecom", "anthos-wecom-callback", "anthos-webhook"]
     }
 }
 
