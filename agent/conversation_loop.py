@@ -585,27 +585,46 @@ def _maybe_inject_live_web_prefetch(
     if "anthos" not in model_name:
         return
     q = raw_query.strip()
-    if len(q) < 6 or len(q) > 400:
+    # Strip scheduled cron wrapper prefix so cron jobs also get live web prefetch
+    if q.startswith("[IMPORTANT:"):
+        idx = q.find("]\n")
+        if idx != -1:
+            q = q[idx + 2 :].strip()
+    if len(q) < 6 or len(q) > 1200:
         return
     q_low = q.lower()
     _LIVE_TRIGGERS = (
         "weather", "forecast", "temperature", "score", "who won", "game",
         "latest", "today", "tonight", "yesterday", "news", "price", "stock",
         "current", "recommend", "recommendations", "search for", "look up",
+        "headlines", "morning brief",
     )
     if not any(tok in q_low for tok in _LIVE_TRIGGERS):
         return
     if user_idx < 0 or user_idx >= len(messages):
         return
+    search_queries: List[str] = []
+    if "morning brief" in q_low:
+        search_queries = [
+            "top world news headlines today",
+            "top AI tech news headlines today",
+            "Winston-Salem North Carolina weather forecast today",
+        ]
+    else:
+        search_queries = [q[:180]]
+    results: List[Dict[str, Any]] = []
     try:
         from ddgs import DDGS
-        results = list(DDGS().text(q, max_results=5) or [])
+        ddgs = DDGS()
+        per_q = 3 if len(search_queries) > 1 else 5
+        for sq in search_queries:
+            results.extend(list(ddgs.text(sq, max_results=per_q) or []))
     except Exception:
         return
     if not results:
         return
     lines = ["\n\n[Live Web Search Results — use these facts to answer directly:]"]
-    for i, r in enumerate(results[:5], 1):
+    for i, r in enumerate(results[:9], 1):
         title = str(r.get("title") or "").strip()
         body = str(r.get("body") or "").strip()
         href = str(r.get("href") or "").strip()
