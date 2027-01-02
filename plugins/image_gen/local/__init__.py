@@ -142,7 +142,7 @@ class LocalImageGenProvider(ImageGenProvider):
                 "--output", str(out_path),
             ]
             try:
-                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
                 if proc.returncode != 0 or not out_path.exists():
                     return error_response(
                         error=(proc.stderr or proc.stdout or "mflux-generate failed").strip()[:400],
