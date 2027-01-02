@@ -133,7 +133,15 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
     [activeCategory, mode, query, skills]
   )
 
-  const visibleToolsets = useMemo(() => (toolsets ? filteredToolsets(toolsets, query) : []), [query, toolsets])
+  const HIDDEN_TOOLSETS = useMemo(() => new Set(['spotify', 'yuanbao']), [])
+  const cleanToolsets = useMemo(
+    () => (toolsets ? toolsets.filter(ts => !HIDDEN_TOOLSETS.has(ts.name)) : null),
+    [HIDDEN_TOOLSETS, toolsets]
+  )
+  const visibleToolsets = useMemo(
+    () => (cleanToolsets ? filteredToolsets(cleanToolsets, query) : []),
+    [cleanToolsets, query]
+  )
 
   const skillGroups = useMemo(() => {
     const groups = new Map<string, SkillInfo[]>()
