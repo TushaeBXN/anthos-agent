@@ -497,6 +497,81 @@ def _sync_failover_system_message(agent, api_messages, active_system_prompt):
     return sp
 
 
+_LEAN_LOCAL_TOOL_ALLOWLIST = frozenset({
+    "web_search",
+    "terminal",
+    "read_file",
+    "write_file",
+    "patch",
+    "squad_chat",
+})
+
+_LEAN_TOOL_DESC = {
+    "web_search": "Search the live web for current facts, specs, prices, weather, news, or scores.",
+    "terminal": "Run a shell command in the local workspace.",
+    "read_file": "Read contents of a local file.",
+    "write_file": "Create or overwrite a local file.",
+    "patch": "Edit an existing file using search/replace or unified diff.",
+    "squad_chat": "Coordinate multi-agent tasks (create, post, read, decide, list).",
+}
+
+
+def _compact_local_anthos_tools(agent: Any, tools: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Trim 28 verbose tool schemas (~12.5K tokens) down to 6 compact core tools (~500 tokens)
+    for local Anthos 8B/9B models so Ollama's 8192-token window NEVER truncates multi-turn
+    conversation history or triggers KV-cache thrashing.
+    """
+    if (
+        os.environ.get("PYTEST_CURRENT_TEST")
+        or os.environ.get("ANTHOS_FULL_TOOLS")
+        or not isinstance(tools, list)
+    ):
+        return tools
+    model_low = str(getattr(agent, "model", "") or "").lower()
+    prov_low = str(getattr(agent, "provider", "") or "").lower()
+    if "anthos" not in model_low or prov_low != "anthos":
+        return tools
+
+    compact: List[Dict[str, Any]] = []
+    for t in tools:
+        fn = t.get("function") if isinstance(t, dict) else None
+        if not isinstance(fn, dict):
+            continue
+        name = fn.get("name")
+        if name not in _LEAN_LOCAL_TOOL_ALLOWLIST:
+            continue
+        params = fn.get("parameters") or {}
+        props = params.get("properties") or {}
+        req = params.get("required") or []
+        # Keep exact parameter names & types with concise 1-line descriptions
+        slim_props: Dict[str, Any] = {}
+        for pk, pv in props.items():
+            if not isinstance(pv, dict):
+                continue
+            entry: Dict[str, Any] = {"type": pv.get("type", "string")}
+            if "enum" in pv:
+                entry["enum"] = pv["enum"]
+            if "items" in pv:
+                entry["items"] = pv["items"]
+            desc = str(pv.get("description") or "").split("\n")[0].strip()
+            if desc:
+                entry["description"] = desc[:90]
+            slim_props[pk] = entry
+        compact.append({
+            "type": "function",
+            "function": {
+                "name": name,
+                "description": _LEAN_TOOL_DESC.get(name, str(fn.get("description") or "")[:120]),
+                "parameters": {
+                    "type": "object",
+                    "properties": slim_props,
+                    "required": list(req),
+                },
+            },
+        })
+    return compact if compact else tools
+
+
 def _maybe_inject_live_web_prefetch(
     agent: Any,
     messages: List[Dict[str, Any]],
@@ -1091,6 +1166,11 @@ def run_conversation(
                     if _anthos_vault.total_redacted > _prev_redacted:
                         _delta = _anthos_vault.total_redacted - _prev_redacted
                         agent._emit_status(f"⚕ Privacy vault scrubbed {_delta} item(s)")
+                if (
+                    isinstance(api_kwargs.get("tools"), list)
+                    and api_kwargs["tools"]
+                ):
+                    api_kwargs["tools"] = _compact_local_anthos_tools(agent, api_kwargs["tools"])
                 if (
                     _anthos_budget_cfg is not None
                     and getattr(_anthos_budget_cfg, "enabled", False)
