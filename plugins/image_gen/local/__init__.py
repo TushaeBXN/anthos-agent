@@ -33,12 +33,20 @@ from agent.image_gen_provider import (
 DEFAULT_MODEL = "local-flux-schnell"
 
 _ASPECT_TO_DIMS: Dict[str, tuple[int, int]] = {
-    "1:1": (1024, 1024),
-    "16:9": (1280, 720),
-    "9:16": (720, 1280),
-    "4:3": (1024, 768),
-    "3:4": (768, 1024),
+    "1:1": (512, 512),
+    "16:9": (768, 448),
+    "9:16": (448, 768),
+    "4:3": (640, 480),
+    "3:4": (480, 640),
 }
+
+
+def _find_mflux_bin() -> Optional[str]:
+    found = shutil.which("mflux-generate")
+    if found:
+        return found
+    candidate = Path.home() / ".local" / "bin" / "mflux-generate"
+    return str(candidate) if candidate.is_file() else None
 
 
 def _cache_images_dir() -> Path:
@@ -53,7 +61,7 @@ class LocalImageGenProvider(ImageGenProvider):
     display_name = "Local (MLX Flux / Draw Things)"
 
     def is_available(self) -> bool:
-        return bool(shutil.which("mflux-generate") or os.environ.get("LOCAL_IMAGE_GEN_URL"))
+        return bool(_find_mflux_bin() or os.environ.get("LOCAL_IMAGE_GEN_URL"))
 
     def list_models(self) -> List[Dict[str, Any]]:
         return [
@@ -128,21 +136,23 @@ class LocalImageGenProvider(ImageGenProvider):
                 )
 
         # Path 2: Apple Silicon MLX mflux-generate
-        mflux_bin = shutil.which("mflux-generate")
+        mflux_bin = _find_mflux_bin()
         if mflux_bin:
             out_path = _cache_images_dir() / f"local_flux_{int(time.time())}_{uuid.uuid4().hex[:6]}.png"
             cmd = [
                 mflux_bin,
                 "--model", os.environ.get("MFLUX_MODEL", "schnell"),
                 "--quantize", os.environ.get("MFLUX_QUANTIZE", "4"),
-                "--steps", os.environ.get("MFLUX_STEPS", "4"),
+                "--steps", os.environ.get("MFLUX_STEPS", "2"),
                 "--width", str(width),
                 "--height", str(height),
                 "--prompt", prompt,
                 "--output", str(out_path),
             ]
             try:
-                proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+                env = os.environ.copy()
+                env.setdefault("HF_HOME", str(Path.home() / ".anthos" / "cache" / "hf"))
+                proc = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
                 if proc.returncode != 0 or not out_path.exists():
                     return error_response(
                         error=(proc.stderr or proc.stdout or "mflux-generate failed").strip()[:400],
