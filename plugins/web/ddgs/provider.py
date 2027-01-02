@@ -70,10 +70,13 @@ class DDGSWebSearchProvider(WebSearchProvider):
         # in case the package ignores the hint.
         safe_limit = max(1, int(limit))
 
+        web_results = []
+        last_exc: Exception | None = None
+
+        # Tier 1: DuckDuckGo Web Search
         try:
-            web_results = []
             with DDGS() as client:
-                for i, hit in enumerate(client.text(query, max_results=safe_limit)):
+                for i, hit in enumerate(client.text(query, max_results=safe_limit) or []):
                     if i >= safe_limit:
                         break
                     url = str(hit.get("href") or hit.get("url") or "")
@@ -85,9 +88,66 @@ class DDGSWebSearchProvider(WebSearchProvider):
                             "position": i + 1,
                         }
                     )
-        except Exception as exc:  # noqa: BLE001 — ddgs raises its own exceptions
-            logger.warning("DDGS search error: %s", exc)
-            return {"success": False, "error": f"DuckDuckGo search failed: {exc}"}
+        except Exception as exc:  # noqa: BLE001
+            last_exc = exc
+            logger.warning("DDGS text search error: %s", exc)
+
+        # Tier 2: DuckDuckGo News fallback when web search is empty/rate-limited
+        if not web_results:
+            try:
+                with DDGS() as client:
+                    for i, hit in enumerate(client.news(query, max_results=safe_limit) or []):
+                        if i >= safe_limit:
+                            break
+                        url = str(hit.get("url") or hit.get("href") or "")
+                        date_str = str(hit.get("date") or "").strip()
+                        body = str(hit.get("body") or "")
+                        desc = f"[{date_str}] {body}".strip() if date_str else body
+                        web_results.append(
+                            {
+                                "title": str(hit.get("title", "")),
+                                "url": url,
+                                "description": desc,
+                                "position": i + 1,
+                            }
+                        )
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                logger.warning("DDGS news fallback error: %s", exc)
+
+        # Tier 3: Free Google News RSS fallback (zero API key, reliable for news/live queries)
+        if not web_results:
+            try:
+                import urllib.parse
+                import urllib.request
+                import xml.etree.ElementTree as ET
+
+                rss_url = (
+                    "https://news.google.com/rss/search?q="
+                    + urllib.parse.quote_plus(query)
+                    + "&hl=en-US&gl=US&ceid=US:en"
+                )
+                req = urllib.request.Request(rss_url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    root = ET.fromstring(resp.read())
+                for i, item in enumerate(root.findall(".//item")[:safe_limit]):
+                    title = (item.findtext("title") or "").strip()
+                    link = (item.findtext("link") or "").strip()
+                    pub = (item.findtext("pubDate") or "").strip()
+                    web_results.append(
+                        {
+                            "title": title,
+                            "url": link,
+                            "description": f"Published: {pub}" if pub else title,
+                            "position": i + 1,
+                        }
+                    )
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                logger.warning("Google News RSS fallback error: %s", exc)
+
+        if not web_results and last_exc is not None:
+            return {"success": False, "error": f"DuckDuckGo search failed: {last_exc}"}
 
         logger.info("DDGS search '%s': %d results (limit %d)", query, len(web_results), limit)
         return {"success": True, "data": {"web": web_results}}
