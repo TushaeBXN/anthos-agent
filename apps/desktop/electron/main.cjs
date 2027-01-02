@@ -34,7 +34,11 @@ const {
   SESSION_WINDOW_MIN_WIDTH
 } = require('./session-windows.cjs')
 const { canImportAnthosCli, verifyAnthosCli } = require('./backend-probes.cjs')
-const { createLinkTitleWindow } = require('./link-title-window.cjs')
+const {
+  createLinkTitleWindow,
+  isResolvableLinkTitleUrl,
+  readLinkTitleSafely
+} = require('./link-title-window.cjs')
 const { probeGatewayWebSocket } = require('./gateway-ws-probe.cjs')
 const { adoptServedDashboardToken } = require('./dashboard-token.cjs')
 const { waitForDashboardPort } = require('./backend-ready.cjs')
@@ -3167,27 +3171,34 @@ function runRenderTitleJob(rawUrl) {
       return finish('')
     }
 
-    const readTitle = () => (!window || window.isDestroyed() ? '' : window.webContents?.getTitle?.() || '')
+    const readTitle = () => readLinkTitleSafely(window)
     const scheduleGrace = () => {
+      if (settled) return
       if (graceTimer) clearTimeout(graceTimer)
       graceTimer = setTimeout(() => finish(readTitle()), RENDER_TITLE_GRACE_MS)
     }
 
     hardTimer = setTimeout(() => finish(readTitle()), RENDER_TITLE_TIMEOUT_MS)
 
-    window.webContents.setUserAgent(TITLE_USER_AGENT)
-    window.webContents.on('page-title-updated', scheduleGrace)
-    window.webContents.on('did-finish-load', scheduleGrace)
-    window.webContents.on('did-fail-load', (_event, _code, _desc, _validatedURL, isMainFrame) => {
-      if (isMainFrame) finish('')
-    })
-
-    window
-      .loadURL(rawUrl, {
-        httpReferrer: 'https://www.google.com/',
-        userAgent: TITLE_USER_AGENT
+    try {
+      window.on('closed', () => finish(''))
+      window.webContents.setUserAgent(TITLE_USER_AGENT)
+      window.webContents.on('page-title-updated', scheduleGrace)
+      window.webContents.on('did-finish-load', scheduleGrace)
+      window.webContents.on('did-fail-load', (_event, _code, _desc, _validatedURL, isMainFrame) => {
+        if (isMainFrame) finish('')
       })
-      .catch(() => finish(''))
+      window.webContents.on('destroyed', () => finish(''))
+
+      window
+        .loadURL(rawUrl, {
+          httpReferrer: 'https://www.google.com/',
+          userAgent: TITLE_USER_AGENT
+        })
+        .catch(() => finish(''))
+    } catch {
+      finish('')
+    }
   })
 }
 
@@ -3204,6 +3215,7 @@ const usableTitle = value => (value && !TITLE_ERROR_RE.test(value) ? value : '')
 
 function fetchLinkTitle(rawUrl) {
   const url = String(rawUrl || '').trim()
+  if (!isResolvableLinkTitleUrl(url)) return Promise.resolve('')
   const key = canonicalTitleCacheKey(url)
   if (!key) return Promise.resolve('')
   if (titleCache.has(key)) return Promise.resolve(titleCache.get(key))
