@@ -614,20 +614,28 @@ def _maybe_inject_live_web_prefetch(
         search_queries = [q[:180]]
     results: List[Dict[str, Any]] = []
     try:
-        from ddgs import DDGS
-        ddgs = DDGS()
+        from plugins.web.ddgs.provider import DDGSWebSearchProvider
+        provider = DDGSWebSearchProvider()
         per_q = 3 if len(search_queries) > 1 else 5
         for sq in search_queries:
-            results.extend(list(ddgs.text(sq, max_results=per_q) or []))
+            try:
+                res = provider.search(sq, limit=per_q)
+                if res.get("success"):
+                    for hit in (res.get("data", {}).get("web") or []):
+                        results.append(hit)
+            except Exception:
+                continue
     except Exception:
         return
     if not results:
         return
-    lines = ["\n\n[Live Web Search Results — use these facts to answer directly:]"]
+    lines = [
+        "\n\n[Live Web Search Results — use ONLY these verified live facts and headlines to answer directly; do NOT invent or fabricate any headline or temperature:]"
+    ]
     for i, r in enumerate(results[:9], 1):
         title = str(r.get("title") or "").strip()
-        body = str(r.get("body") or "").strip()
-        href = str(r.get("href") or "").strip()
+        body = str(r.get("description") or r.get("body") or "").strip()
+        href = str(r.get("url") or r.get("href") or "").strip()
         lines.append(f"{i}. {title}: {body}" + (f" ({href})" if href else ""))
     snippet_block = "\n".join(lines)
     msg = messages[user_idx]
