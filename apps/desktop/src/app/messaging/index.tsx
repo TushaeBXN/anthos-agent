@@ -271,7 +271,7 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
         <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[14rem_minmax(0,1fr)]">
           <aside className="min-h-0 overflow-y-auto p-2">
             {(() => {
-              const allowedOrder = ['telegram', 'discord', 'slack', 'signal', 'google_chat', 'homeassistant', 'email', 'bluebubbles', 'webhook']
+              const allowedOrder = ['telegram', 'discord', 'slack', 'signal', 'teams', 'google_chat', 'homeassistant', 'email', 'bluebubbles', 'webhook']
               const allowedSet = new Set(allowedOrder)
               const filtered = visiblePlatforms
                 .filter(p => allowedSet.has(p.id))
