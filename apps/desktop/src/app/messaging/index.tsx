@@ -103,7 +103,6 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
   const [platforms, setPlatforms] = useState<MessagingPlatformInfo[] | null>(null)
   const [edits, setEdits] = useState<EditMap>({})
   const [query, setQuery] = useState('')
-  const [showMorePlatforms, setShowMorePlatforms] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [saving, setSaving] = useState<string | null>(null)
   const platformIds = useMemo(() => platforms?.map(p => p.id) ?? [], [platforms])
@@ -272,49 +271,23 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
         <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[14rem_minmax(0,1fr)]">
           <aside className="min-h-0 overflow-y-auto p-2">
             {(() => {
-              const primaryIds = new Set(['telegram', 'slack', 'signal', 'discord', 'whatsapp', 'email'])
-              const primary = visiblePlatforms.filter(p => primaryIds.has(p.id))
-              const optional = visiblePlatforms.filter(p => !primaryIds.has(p.id))
-              const showOptional = showMorePlatforms || query.trim().length > 0 || optional.some(p => p.id === selected?.id)
+              const allowedOrder = ['telegram', 'discord', 'slack', 'signal', 'homeassistant', 'email', 'bluebubbles']
+              const allowedSet = new Set(allowedOrder)
+              const filtered = visiblePlatforms
+                .filter(p => allowedSet.has(p.id))
+                .sort((a, b) => allowedOrder.indexOf(a.id) - allowedOrder.indexOf(b.id))
               return (
-                <>
-                  <ul className="space-y-1">
-                    {primary.map(platform => (
-                      <li key={platform.id}>
-                        <PlatformRow
-                          active={selected?.id === platform.id}
-                          onSelect={() => setSelectedId(platform.id)}
-                          platform={platform}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                  {optional.length > 0 && (
-                    <div className="mt-3 border-t border-(--ui-stroke-secondary) pt-2">
-                      <button
-                        className="mb-1 flex w-full items-center justify-between px-2 py-1 text-[11px] font-medium text-(--ui-text-tertiary) hover:text-foreground"
-                        onClick={() => setShowMorePlatforms(prev => !prev)}
-                        type="button"
-                      >
-                        <span>More integrations ({optional.length})</span>
-                        <span>{showOptional ? '−' : '+'}</span>
-                      </button>
-                      {showOptional && (
-                        <ul className="space-y-1">
-                          {optional.map(platform => (
-                            <li key={platform.id}>
-                              <PlatformRow
-                                active={selected?.id === platform.id}
-                                onSelect={() => setSelectedId(platform.id)}
-                                platform={platform}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </>
+                <ul className="space-y-1">
+                  {filtered.map(platform => (
+                    <li key={platform.id}>
+                      <PlatformRow
+                        active={selected?.id === platform.id}
+                        onSelect={() => setSelectedId(platform.id)}
+                        platform={platform}
+                      />
+                    </li>
+                  ))}
+                </ul>
               )
             })()}
           </aside>
