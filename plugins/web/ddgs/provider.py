@@ -112,7 +112,8 @@ class DDGSWebSearchProvider(WebSearchProvider):
                             }
                         )
             except Exception as exc:  # noqa: BLE001
-                last_exc = exc
+                if last_exc is None:
+                    last_exc = exc
                 logger.warning("DDGS news fallback error: %s", exc)
 
         # Tier 3: Free Google News RSS fallback (zero API key, reliable for news/live queries)
@@ -143,7 +144,8 @@ class DDGSWebSearchProvider(WebSearchProvider):
                         }
                     )
             except Exception as exc:  # noqa: BLE001
-                last_exc = exc
+                if last_exc is None:
+                    last_exc = exc
                 logger.warning("Google News RSS fallback error: %s", exc)
 
         if not web_results and last_exc is not None:

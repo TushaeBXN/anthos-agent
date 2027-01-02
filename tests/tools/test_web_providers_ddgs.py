@@ -18,12 +18,24 @@ import pytest
 from tests.tools.conftest import register_all_web_providers
 
 
-def _install_fake_ddgs(monkeypatch, *, text_results=None, text_raises=None):
+def _install_fake_ddgs(
+    monkeypatch,
+    *,
+    text_results=None,
+    text_raises=None,
+    news_results=None,
+    rss_xml: bytes = b"<rss><channel></channel></rss>",
+):
     """Install a stub ``ddgs`` module in sys.modules for the duration of a test.
 
     ``text_results``: iterable of dicts to yield from DDGS().text(...).
     ``text_raises``: if set, DDGS().text raises this exception instead.
+    ``news_results``: iterable of dicts to yield from DDGS().news(...).
+    ``rss_xml``: XML bytes returned by the Google News RSS fallback (no live network).
     """
+    import io
+    import urllib.request
+
     fake = types.ModuleType("ddgs")
 
     class _FakeDDGS:
@@ -36,9 +48,20 @@ def _install_fake_ddgs(monkeypatch, *, text_results=None, text_raises=None):
                 raise text_raises
             for hit in (text_results or []):
                 yield hit
+        def news(self, query, max_results=5):
+            for hit in (news_results or []):
+                yield hit
 
     fake.DDGS = _FakeDDGS
     monkeypatch.setitem(sys.modules, "ddgs", fake)
+
+    class _FakeResp(io.BytesIO):
+        def __enter__(self):
+            return self
+        def __exit__(self, *_a):
+            return False
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=10: _FakeResp(rss_xml))
     return fake
 
 
