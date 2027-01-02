@@ -1,0 +1,5 @@
+name: local
+version: 1.0.0
+description: "100% local image generation backend (Apple Silicon MLX mflux or local Draw Things / SD WebUI HTTP API). Saves generated images to $ANTHOS_HOME/cache/images/."
+author: TushaeBXN
+kind: backend

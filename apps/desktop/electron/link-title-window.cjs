@@ -39,4 +39,46 @@ function createLinkTitleWindow(BrowserWindow, partitionSession) {
   return window
 }
 
-module.exports = { createLinkTitleWindow, linkTitleWindowOptions }
+// Safely read the page title from a hidden BrowserWindow even if `window` or
+// its `webContents` was already destroyed during teardown (prevents uncaught
+// `TypeError: Object has been destroyed` exceptions inside timers).
+function readLinkTitleSafely(window) {
+  if (!window) return ''
+  try {
+    if (typeof window.isDestroyed === 'function' && window.isDestroyed()) return ''
+    const wc = window.webContents
+    if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return ''
+    return (typeof wc.getTitle === 'function' ? wc.getTitle() : '') || ''
+  } catch {
+    return ''
+  }
+}
+
+// Reject incomplete streaming URLs (e.g. `https://www/`, `https://www.note/`,
+// `https://www.notebookcheck/`) and non-http(s) schemes before spawning curl or
+// a hidden BrowserWindow.
+function isResolvableLinkTitleUrl(rawUrl) {
+  const value = String(rawUrl || '').trim()
+  if (!value) return false
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    const host = parsed.hostname.toLowerCase()
+    if (!host || host === 'www' || !host.includes('.')) return false
+    const labels = host.split('.').filter(Boolean)
+    if (labels.length < 2) return false
+    if (labels[0] === 'www' && labels.length < 3) return false
+    const tld = labels[labels.length - 1]
+    if (tld.length < 2) return false
+    return true
+  } catch {
+    return false
+  }
+}
+
+module.exports = {
+  createLinkTitleWindow,
+  isResolvableLinkTitleUrl,
+  linkTitleWindowOptions,
+  readLinkTitleSafely
+}
